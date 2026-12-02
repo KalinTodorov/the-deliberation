@@ -26,6 +26,14 @@ summarizer:
   model: nvidia/nemotron-3-ultra-550b-a55b:free
   temperature: 0.0
 
+# The Grader grades finished Decision Documents in an Eval
+# (deliberation eval); it takes no part in the debate and has no say in how it
+# ends. A different model family from both model sets, so no model grades its
+# own work, at 0 so its verdicts repeat. Model sets never replace it.
+grader:
+  model: anthropic/claude-haiku-5.5
+  temperature: 0.0
+
 # The model sets the viewer's live-run dialog offers, the first preselected.
 # Each names a model for every role and replaces only the models above;
 # temperatures and rules stay. The CLI always uses the models above.

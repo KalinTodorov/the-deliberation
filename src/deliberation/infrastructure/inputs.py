@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import get_args
 
+from deliberation.application.evaluation import GRADER
 from deliberation.domain.turns import Role
 from deliberation.infrastructure.errors import SetupError
 
@@ -71,6 +72,10 @@ def read_system_context(path: Path) -> str:
     return _read(path, "System Context").strip()
 
 
+# The Deliberation's three roles, then the Eval's Grader.
+PROMPT_ROLES = (*get_args(Role), GRADER)
+
+
 class FilePromptRepository:
     """One Markdown system prompt per role, read once from a folder, apart from
     the code (SPEC user story 57). A missing prompt fails at start-up, before
@@ -78,7 +83,7 @@ class FilePromptRepository:
 
     def __init__(self, folder: Path) -> None:
         self._prompts = {
-            role: _read(folder / f"{role}.md", "Prompt").strip() for role in get_args(Role)
+            role: _read(folder / f"{role}.md", "Prompt").strip() for role in PROMPT_ROLES
         }
 
     def get(self, role: str) -> str:

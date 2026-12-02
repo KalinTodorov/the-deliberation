@@ -24,10 +24,16 @@ class EngineConfig:
     summarizer: RoleConfig = field(
         default_factory=lambda: RoleConfig("anthropic/claude-haiku-5.5", 0.0)
     )
+    # Grades finished Decision Documents in an Eval; no part in the debate.
+    # A different model family from both configured model sets by default.
+    grader: RoleConfig = field(
+        default_factory=lambda: RoleConfig("anthropic/claude-haiku-5.5", 0.0)
+    )
     termination: TerminationConfig = field(default_factory=TerminationConfig)
     challenge_rules: ChallengeRules = field(default_factory=ChallengeRules)
 
     def models(self) -> dict[str, str]:
+        """The models of the Deliberation's three roles (not the Grader's)."""
         return {
             "proposer": self.proposer.model,
             "critic": self.critic.model,

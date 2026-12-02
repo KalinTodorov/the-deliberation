@@ -21,6 +21,14 @@ summarizer:
   model: deepseek/deepseek-v4.1-flash-1017
   temperature: 0.0
 
+# The Grader grades finished Decision Documents in an Eval
+# (deliberation eval); it takes no part in the debate and has no say in how it
+# ends. A different model family from both model sets, so no model grades its
+# own work, at 0 so its verdicts repeat. Model sets never replace it.
+grader:
+  model: anthropic/claude-haiku-5.5
+  temperature: 0.0
+
 termination:
   min_round: 2
   quiet_rounds: 2

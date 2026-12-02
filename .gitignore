@@ -11,3 +11,6 @@ __pycache__/
 # Live runs are local; curated golden runs live in runs/samples/ and are committed.
 runs/*
 !runs/samples/
+
+# Eval reports are local; a committed baseline is un-ignored by name.
+evals/*

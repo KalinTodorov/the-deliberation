@@ -14,6 +14,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Literal
 
+from deliberation.application.evaluation import FinishedRun
 from deliberation.domain.decision import DecisionDocument
 from deliberation.domain.events import FINAL_EVENT_TYPES, DecisionReady, Event
 from deliberation.infrastructure.markdown import render_decision_markdown
@@ -100,6 +101,18 @@ def trace_lines(folder: Path) -> list[str]:
 def read_trace(folder: Path) -> list[dict[str, Any]]:
     """Every event in a run's trace, in order."""
     return [json.loads(line) for line in trace_lines(folder)]
+
+
+def read_finished_run(folder: Path) -> FinishedRun | None:
+    """A run as the Eval re-grades it: its Decision Document and the models
+    that debated it. None if the run never reached a Decision Document."""
+    if not (folder / DECISION_JSON).is_file():
+        return None
+    document = DecisionDocument.model_validate_json(
+        (folder / DECISION_JSON).read_text(encoding="utf-8")
+    )
+    started = next((e for e in read_trace(folder) if e["type"] == "deliberation_started"), {})
+    return FinishedRun(run_id=folder.name, document=document, models=started.get("models", {}))
 
 
 Outcome = Literal["decision", "failed", "running", "interrupted"]

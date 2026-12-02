@@ -121,3 +121,19 @@ def summarizer_briefing(transcript: Sequence[str], ledger: Ledger, termination: 
             "Transcript:\n" + "\n\n".join(transcript),
         ]
     )
+
+
+def grader_briefing(
+    request: str, document: str, hidden_ambiguities: Sequence[str], target_question: str
+) -> str:
+    """The Feature Request, the rendered Decision Document and the yardstick.
+    Never the transcript: what is graded is what reaches the reader."""
+    numbered = "\n".join(f"{n}. {text}" for n, text in enumerate(hidden_ambiguities, start=1))
+    return "\n\n".join(
+        [
+            f"Feature Request:\n{request}",
+            f"Decision Document:\n{document}",
+            f"Hidden Ambiguities:\n{numbered}",
+            f"Target Question:\n{target_question}",
+        ]
+    )

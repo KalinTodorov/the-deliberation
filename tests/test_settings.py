@@ -31,3 +31,14 @@ def test_the_default_profile_offers_live_runs_a_free_and_a_paid_model_set():
     assert list(model_sets) == ["free", "paid"]
     assert all(model.endswith(":free") for model in model_sets["free"].values())
     assert set(model_sets["paid"].values()) == {"deepseek/deepseek-v4.1-flash-1017"}
+
+
+@pytest.mark.parametrize("name", ["engine.yaml", "engine.strong.yaml"])
+def test_the_grader_comes_from_another_model_family_than_the_debate(name: str):
+    settings = load_settings(CONFIG / name)
+    debate = {*settings.engine.models().values()}
+    debate |= {m for models in settings.model_sets.values() for m in models.values()}
+    grader = settings.engine.grader
+
+    assert grader.temperature == 0.0
+    assert grader.model.split("/")[0] not in {m.split("/")[0] for m in debate}

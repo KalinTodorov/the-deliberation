@@ -63,3 +63,7 @@ def test_the_critic_is_not_told_the_signal_is_barred_by_challenges_it_may_resolv
     critic_2 = llm.calls[3]
     assert "[blocking, open]" in critic_2.briefing
     assert "Satisfaction Signal possible this Round" in critic_2.briefing
+
+
+def test_the_grader_prompt_loads_with_the_agents_prompts():
+    assert FilePromptRepository(PROMPTS).get("grader")
