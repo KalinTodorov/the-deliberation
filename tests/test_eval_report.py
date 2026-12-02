@@ -104,3 +104,35 @@ def test_the_json_report_holds_the_whole_result(tmp_path: Path):
     assert data["headline"]["surfaced"] == 1
     assert data["results"][0]["ambiguities"][1]["verdict"] == "missed"
     assert data["results"][1]["status"] == "grading_failed"
+
+
+def test_quoted_evidence_cannot_break_the_verdict_table(tmp_path: Path):
+    # The Grader quotes the Decision Document, which has tables and line breaks.
+    quoted = GRADED.model_copy(
+        update={
+            "ambiguities": [
+                GradedAmbiguity(
+                    ambiguity="Who is alerted?",
+                    verdict="partly",
+                    evidence="| 2 | 3 | -1 |\nthe coordinator",
+                    reason="Names a role | not a rule.",
+                )
+            ],
+            "target_verdict": TargetQuestionVerdict(
+                verdict="not_reached", evidence="", reason="Only a threshold is chosen."
+            ),
+        }
+    )
+    write_report(
+        tmp_path,
+        REPORT.model_copy(update={"results": [quoted], "headline": headline([quoted])}),
+    )
+    lines = (tmp_path / "report.md").read_text(encoding="utf-8").splitlines()
+
+    row = r"| 1 | Who is alerted? | **partly** | \| 2 \| 3 \| -1 \| the coordinator "
+    row += r"| Names a role \| not a rule. |"
+    assert row in lines
+    target = "**Target Question:** frequency, qualitative assessment, or a combination? "
+    target += "— **not reached**"
+    assert target in lines
+    assert "- Evidence: —" in lines

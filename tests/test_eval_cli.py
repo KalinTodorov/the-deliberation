@@ -14,7 +14,10 @@ from deliberation.interfaces import cli
 from fakes import ScriptedLlm
 
 ROOT = Path(__file__).resolve().parent.parent
+# The committed golden runs, by request file.
+RIGHT_CONTACT = "20261202-215330-we-need-a-better-way"
 GOES_COLD = "20261202-215334-the-crm-should-alert-us"
+ENGAGEMENT_HISTORY = "20261202-215345-project-managers-should-be-able"
 CONFIG = str(ROOT / "config" / "engine.yaml")
 
 
@@ -46,11 +49,53 @@ def surfaced_everything(ambiguities: int) -> dict[str, Any]:
     }
 
 
-def test_an_unknown_run_id_exits_2(monkeypatch: pytest.MonkeyPatch, capsys):
+@pytest.mark.parametrize(
+    "run_id",
+    ["20990101-000000-no-such-run", "../config", "samples", "not a run id"],
+    ids=["unknown", "path", "folder", "malformed"],
+)
+def test_an_unknown_run_id_exits_2(run_id: str, monkeypatch: pytest.MonkeyPatch, capsys):
     monkeypatch.setenv(API_KEY_VARIABLE, "test-key")
 
-    assert cli.main(["eval", "--config", CONFIG, "--grade", "20990101-000000-no-such-run"]) == 2
-    assert "20990101-000000-no-such-run" in capsys.readouterr().err
+    assert cli.main(["eval", "--config", CONFIG, "--grade", run_id]) == 2
+    assert f"No run '{run_id}'" in capsys.readouterr().err
+
+
+def test_one_unknown_run_among_good_ones_exits_2_before_grading_any(
+    monkeypatch: pytest.MonkeyPatch, project: Path, capsys
+):
+    monkeypatch.setenv(API_KEY_VARIABLE, "test-key")
+
+    code = cli.main(
+        ["eval", "--config", CONFIG, "--grade", GOES_COLD, "20990101-000000-no-such-run"]
+    )
+
+    assert code == 2
+    assert not (project / "evals").exists()
+
+
+def test_a_run_without_a_decision_document_exits_2(
+    project: Path, monkeypatch: pytest.MonkeyPatch, capsys
+):
+    failed = project / "runs" / "20261202-120000-the-crm-should-alert-us"
+    failed.mkdir(parents=True)
+    events = [
+        {
+            "type": "deliberation_started",
+            "request": "The CRM should alert us when our relationship with a country goes cold.",
+            "models": {},
+            "round_ceiling": 6,
+        },
+        {"type": "run_failed", "error": "proposer: OpenRouter could not be reached"},
+    ]
+    (failed / "trace.jsonl").write_text(
+        "".join(json.dumps(e) + "\n" for e in events), encoding="utf-8"
+    )
+    monkeypatch.setattr(cli, "RUNS_DIR", project / "runs")
+    monkeypatch.setenv(API_KEY_VARIABLE, "test-key")
+
+    assert cli.main(["eval", "--config", CONFIG, "--grade", failed.name]) == 2
+    assert "has no Decision Document to grade" in capsys.readouterr().err
 
 
 def test_a_missing_api_key_exits_2(capsys):
@@ -100,9 +145,49 @@ def test_grading_a_golden_run_writes_the_report(
         GOES_COLD,
         "graded",
     )
+    assert (result["termination_reason"], result["rounds"]) == ("satisfied", 2)
     assert result["models"]["critic"] == "deepseek/deepseek-v4.1-flash-1017"
-    assert result["run_stats"]["cost"] > 0
+    assert result["run_stats"]["prompt_tokens"] == 31981
     assert (folder / "report.md").read_text(encoding="utf-8").startswith("# Eval report")
     output = capsys.readouterr().out
     assert "5/5 Hidden Ambiguities surfaced" in output
     assert str(folder) in output
+
+
+def test_several_golden_runs_are_each_graded_against_their_own_request(
+    project: Path, monkeypatch: pytest.MonkeyPatch
+):
+    # The example requests list 6 Hidden Ambiguities for engagement-history and
+    # 5 for right-contact: a run matched to the wrong request would fail grading.
+    llm = ScriptedLlm([surfaced_everything(6), surfaced_everything(5)])
+    monkeypatch.setattr(cli, "OpenRouterClient", lambda api_key: llm)
+    monkeypatch.setenv(API_KEY_VARIABLE, "test-key")
+
+    code = cli.main(["eval", "--config", CONFIG, "--grade", ENGAGEMENT_HISTORY, RIGHT_CONTACT])
+
+    assert code == 0
+    assert "full history of engagement" in llm.calls[0].briefing
+    assert "right person to contact" in llm.calls[1].briefing
+    (folder,) = (project / "evals").iterdir()
+    report = json.loads((folder / "report.json").read_text(encoding="utf-8"))
+    assert [(r["name"], r["run_id"], r["status"]) for r in report["results"]] == [
+        ("engagement-history", ENGAGEMENT_HISTORY, "graded"),
+        ("right-contact", RIGHT_CONTACT, "graded"),
+    ]
+    assert [r["rounds"] for r in report["results"]] == [4, 2]
+    assert report["headline"]["surfaced"] == 11
+
+
+def test_a_grading_failure_is_reported_not_counted_as_missed(
+    project: Path, monkeypatch: pytest.MonkeyPatch, capsys
+):
+    llm = ScriptedLlm([{"ambiguities": []}, {"ambiguities": []}])
+    monkeypatch.setattr(cli, "OpenRouterClient", lambda api_key: llm)
+    monkeypatch.setenv(API_KEY_VARIABLE, "test-key")
+
+    assert cli.main(["eval", "--config", CONFIG, "--grade", GOES_COLD]) == 0
+
+    output = capsys.readouterr().out
+    assert "goes-cold (20261202-215334-the-crm-should-alert-us): grader produced invalid" in output
+    assert "0/0 Hidden Ambiguities surfaced (0 partly, 0 missed)" in output
+    assert "1 grading failed" in output

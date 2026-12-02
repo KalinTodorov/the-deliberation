@@ -25,6 +25,19 @@ def test_every_example_request_has_its_hidden_ambiguities_and_target_question():
         assert expectation.target_question
 
 
+def test_no_two_example_requests_share_a_feature_request():
+    # A graded run is matched to its expectation by its Feature Request.
+    requests = [e.request for e in load_expectations(EXAMPLES, INPUTS)]
+    assert len(set(requests)) == len(requests)
+
+
+def test_only_bullets_become_hidden_ambiguities():
+    for expectation in load_expectations(EXAMPLES, INPUTS):
+        for ambiguity in expectation.hidden_ambiguities:
+            assert ambiguity and not ambiguity.startswith(("-", ">", "**")), expectation.name
+            assert "**Question:**" not in ambiguity
+
+
 def test_the_first_section_is_read_as_written():
     first = load_expectations(EXAMPLES, INPUTS)[0]
 
@@ -36,6 +49,24 @@ def test_the_first_section_is_read_as_written():
         "should contact prioritization rest on seniority, project relevance, "
         "recent engagement, or a combination?"
     )
+
+
+def test_the_last_section_is_read_to_the_end_of_the_file():
+    last = load_expectations(EXAMPLES, INPUTS)[-1]
+
+    assert last.name == "shared-project-information"
+    assert last.title == "Shared project information"
+    assert (
+        last.request
+        == "All project teams should share information about their government engagements."
+    )
+    assert last.hidden_ambiguities == [
+        "All information, or selected information? Confidential meeting notes too?",
+        "Can teams restrict sharing? Who owns engagement records?",
+        "Does access depend on project membership?",
+        "How is cross-project collaboration supported?",
+    ]
+    assert last.target_question == "collaboration and sharing, or strict project-level boundaries?"
 
 
 SECTION = """\
@@ -56,6 +87,28 @@ SECTION = """\
         ("## 2. Missing — `no-such-file.md`\n\n- A gap.\n\n**Question:** what?\n", "not found"),
         ("## 2. No gaps — `goes-cold.md`\n\n**Question:** what?\n", "no Hidden Ambiguity"),
         ("## 2. No question — `goes-cold.md`\n\n- A gap.\n", "needs exactly one"),
+        (
+            "## 2. Two questions — `goes-cold.md`\n\n- A gap.\n\n"
+            "**Question:** this?\n\n**Question:** or that?\n",
+            "needs exactly one",
+        ),
+        (
+            "## 2. Empty question — `goes-cold.md`\n\n- A gap.\n\n**Question:**\n",
+            "needs exactly one",
+        ),
+        (
+            "## 2. Outside inputs — `../README.md`\n\n- A gap.\n\n**Question:** what?\n",
+            "names no request file",
+        ),
+    ],
+    ids=[
+        "no-file",
+        "missing-file",
+        "no-gaps",
+        "no-question",
+        "two-questions",
+        "empty-question",
+        "path",
     ],
 )
 def test_a_section_that_breaks_the_format_fails_naming_it(
@@ -67,3 +120,11 @@ def test_a_section_that_breaks_the_format_fails_naming_it(
     with pytest.raises(SetupError, match=problem) as error:
         load_expectations(examples, INPUTS)
     assert "## 2." in str(error.value)
+
+
+def test_a_file_with_no_sections_fails(tmp_path: Path):
+    examples = tmp_path / "example-requests.md"
+    examples.write_text("# Example requests\n\nNothing yet.\n", encoding="utf-8")
+
+    with pytest.raises(SetupError, match="no '## ' sections"):
+        load_expectations(examples, INPUTS)
