@@ -2,11 +2,14 @@
 // the finished debate; a live run fills in as events arrive and keeps the
 // newest turn in view. Turn cards are compact: clicking a turn's message
 // expands it, and clicking a Ledger ID (on an action or a Ledger row) selects
-// it, expanding and highlighting every place it appears.
+// it, expanding and highlighting every place it appears. The Eval tab grades
+// a finished run of an example Feature Request when asked.
 //   D                 the Decision Document tab, or back to the debate
+//   E                 the Eval tab, or back to the debate
 //   L                 show or hide the side panels
 //   N                 start a live run
 
+import { showGrade } from "./eval.js";
 import { FINAL_EVENTS, followRun, getJson, setupLauncher } from "./live.js";
 import { renderDecision, renderLedger, renderStats, renderTrajectory } from "./panels.js";
 import { REASON_LABELS, renderTimeline } from "./render.js";
@@ -23,6 +26,8 @@ const timelineNode = $("timeline");
 const debateTab = $("tab-debate");
 const decisionTab = $("tab-decision");
 const decisionNode = $("decision");
+const evalTab = $("tab-eval");
+const evalNode = $("eval");
 const panelsNode = $("panels");
 const panelsButton = $("toggle-panels");
 const chartNode = $("chart");
@@ -81,6 +86,7 @@ async function openRun(runId) {
   stopFollowing();
   const opened = ++state.opened;
   resetView();
+  showEvalNote("Loading the run…"); // never the previous run's grade
   let events;
   try {
     events = await getJson(`/api/runs/${encodeURIComponent(runId)}/trace`);
@@ -98,6 +104,7 @@ async function openRun(runId) {
   showTab("debate");
   render();
   timelineNode.scrollTop = 0; // a replay opens at the top of the debate
+  showGrade(evalNode, runId, () => opened === state.opened);
 }
 
 /** Show a run as it happens. The stream starts with every earlier event, so
@@ -112,6 +119,7 @@ function followLive(runId, request) {
   selectRun(runId, request);
   showTab("debate");
   showMessage("Starting the Deliberation…");
+  showEvalNote("The run can be graded once its Decision Document is ready.");
   liveBadge.hidden = false;
   state.following = followRun(runId, {
     onEvent(event) {
@@ -126,7 +134,9 @@ function followLive(runId, request) {
       liveBadge.hidden = true;
       await loadRuns().catch(() => {}); // the finished run, ready to replay
       // A run that failed before its folder was written is never listed.
-      if (shown()) selectRun(runId, request ?? events[0]?.request);
+      if (!shown()) return;
+      selectRun(runId, request ?? events[0]?.request);
+      showGrade(evalNode, runId, shown);
     },
   });
 }
@@ -248,16 +258,31 @@ function renderPanels() {
   decisionTab.classList.toggle("ready", panels.decision !== null);
 }
 
-/** Show the "debate" or the "decision" tab. */
-function showTab(tab) {
-  const decision = tab === "decision";
-  debateTab.setAttribute("aria-selected", String(!decision));
-  decisionTab.setAttribute("aria-selected", String(decision));
-  timelineNode.hidden = decision;
-  decisionNode.hidden = !decision;
+const TABS = {
+  debate: [debateTab, timelineNode],
+  decision: [decisionTab, decisionNode],
+  eval: [evalTab, evalNode],
+};
+
+/** Show the "debate", "decision" or "eval" tab. */
+function showTab(shown) {
+  for (const [name, [tab, panel]] of Object.entries(TABS)) {
+    tab.setAttribute("aria-selected", String(name === shown));
+    panel.hidden = name !== shown;
+  }
 }
 
 const toggleTab = () => showTab(decisionNode.hidden ? "decision" : "debate");
+const toggleEval = () => showTab(evalNode.hidden ? "eval" : "debate");
+
+function showEvalNote(text) {
+  const note = document.createElement("p");
+  note.textContent = text;
+  const box = document.createElement("div");
+  box.className = "panel-empty decision-empty";
+  box.append(note);
+  evalNode.replaceChildren(box);
+}
 
 function togglePanels() {
   panelsNode.hidden = !panelsNode.hidden;
@@ -276,6 +301,8 @@ function showMessage(text) {
 const KEYS = {
   d: toggleTab,
   D: toggleTab,
+  e: toggleEval,
+  E: toggleEval,
   l: togglePanels,
   L: togglePanels,
 };
@@ -305,6 +332,7 @@ window.addEventListener("hashchange", () => {
 });
 debateTab.addEventListener("click", () => showTab("debate"));
 decisionTab.addEventListener("click", () => showTab("decision"));
+evalTab.addEventListener("click", () => showTab("eval"));
 panelsButton.addEventListener("click", togglePanels);
 timelineNode.addEventListener("click", onViewClick);
 ledgerNode.addEventListener("click", onViewClick);

@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from deliberation.application.config import RoleConfig
 from deliberation.infrastructure.errors import SetupError
 from deliberation.infrastructure.inputs import FilePromptRepository
 from deliberation.infrastructure.settings import load_settings
@@ -35,14 +36,19 @@ def test_the_default_profile_offers_live_runs_a_free_and_a_paid_model_set():
 
 
 @pytest.mark.parametrize("name", ["engine.yaml", "engine.strong.yaml"])
-def test_the_grader_comes_from_another_model_family_than_the_debate(name: str):
-    settings = load_settings(CONFIG / name)
-    debate = {*settings.engine.models().values()}
-    debate |= {m for models in settings.model_sets.values() for m in models.values()}
-    grader = settings.engine.grader
+def test_the_grader_runs_at_zero_on_deepseek(name: str):
+    grader = load_settings(CONFIG / name).engine.grader
 
-    assert grader.temperature == 0.0
-    assert grader.model.split("/")[0] not in {m.split("/")[0] for m in debate}
+    assert grader == RoleConfig("deepseek/deepseek-v4.1-flash-1017", 0.0)
+
+
+def test_the_grader_comes_from_another_model_family_than_the_configured_debate():
+    # The baseline Eval runs on the configured models, so no model grades its
+    # own work there. The paid set is DeepSeek too: an Eval on it self-grades.
+    settings = load_settings(CONFIG / "engine.yaml")
+    debate = {m.split("/")[0] for m in settings.engine.models().values()}
+
+    assert settings.engine.grader.model.split("/")[0] not in debate
 
 
 def test_a_model_set_replaces_the_debate_models_and_overrides_still_win():
@@ -53,7 +59,7 @@ def test_a_model_set_replaces_the_debate_models_and_overrides_still_win():
         "critic": "x/critic",
         "summarizer": "deepseek/deepseek-v4.1-flash-1017",
     }
-    assert settings.engine.grader.model == "anthropic/claude-haiku-5.5"
+    assert settings.engine.grader.model == "deepseek/deepseek-v4.1-flash-1017"
     assert settings.engine.proposer.temperature == 0.7
 
 

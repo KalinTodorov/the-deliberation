@@ -12,7 +12,7 @@ import json
 import logging
 import mimetypes
 import threading
-from collections.abc import AsyncIterator, Callable, Iterator
+from collections.abc import AsyncIterator, Callable, Iterator, Sequence
 from dataclasses import asdict
 from datetime import datetime
 from pathlib import Path
@@ -25,7 +25,9 @@ from pydantic import BaseModel, Field
 from starlette.responses import Response
 from starlette.types import Scope
 
+from deliberation.application.evaluation import FinishedRun
 from deliberation.application.ports import LlmClient
+from deliberation.domain.evaluation import Expectation, RunGrade, find_expectation
 from deliberation.domain.events import FINAL_EVENT_TYPES, RunFailed
 from deliberation.infrastructure.inputs import (
     FilePromptRepository,
@@ -38,11 +40,14 @@ from deliberation.infrastructure.run_folder import (
     is_run_id,
     list_runs,
     new_run_folder,
+    read_finished_run,
+    read_grade,
     read_trace,
     trace_lines,
+    write_grade,
 )
 from deliberation.infrastructure.settings import API_KEY_VARIABLE, Settings
-from deliberation.interfaces.composition import run_deliberation
+from deliberation.interfaces.composition import grade_run, run_deliberation
 
 log = logging.getLogger(__name__)
 
@@ -78,10 +83,13 @@ def create_app(
     runs_dir: Path,
     presets_dir: Path,
     llm_factory: Callable[[str], LlmClient],
+    expectations: Sequence[Expectation] = (),
     clock: Callable[[], datetime] = datetime.now,
 ) -> FastAPI:
     """Prompts and the System Context are read now, so a setup problem stops
-    the server at start-up rather than failing the first run."""
+    the server at start-up rather than failing the first run. A finished run
+    of one of the ``expectations`` (the example Feature Requests) can be
+    graded from the viewer, as an Eval grades it."""
     prompts = FilePromptRepository(settings.prompts)
     system_context = read_system_context(settings.system_context)
     live: dict[str, LiveEventLog] = {}
@@ -174,6 +182,54 @@ def create_app(
 
         threading.Thread(target=deliberate, name=folder.name, daemon=True).start()
         return {"run_id": folder.name}
+
+    def gradable(folder: Path) -> tuple[Expectation, FinishedRun] | str:
+        """What grading the run needs, or why it cannot be graded."""
+        run = read_finished_run(folder)
+        if run is None:
+            return "This run has no Decision Document to grade."
+        expectation = find_expectation(run.document.request, expectations)
+        if expectation is None:
+            return (
+                "Only runs of the example Feature Requests can be graded: "
+                "they are the ones with Hidden Ambiguities and a Target Question."
+            )
+        return expectation, run
+
+    @app.get("/api/runs/{run_id}/grade")
+    def grade(run_id: str) -> dict[str, Any]:
+        """The run's grade if it has one, whether it can be graded, and the
+        model that would grade it now."""
+        folder = run_folder(run_id)
+        can = gradable(folder)
+        kept = read_grade(folder)
+        return {
+            "gradable": not isinstance(can, str),
+            "reason": can if isinstance(can, str) else None,
+            "grader_model": settings.engine.grader.model,
+            "grade": kept.model_dump(mode="json") if kept is not None else None,
+        }
+
+    @app.post("/api/runs/{run_id}/grade")
+    def grade_now(run_id: str) -> dict[str, Any]:
+        """Grade the run with the Grader and keep the grade in its folder."""
+        folder = run_folder(run_id)
+        can = gradable(folder)
+        if isinstance(can, str):
+            raise HTTPException(422, can)
+        if api_key is None:
+            raise HTTPException(503, f"Grading is unavailable: set {API_KEY_VARIABLE}.")
+        expectation, run = can
+        result = grade_run(
+            expectation=expectation,
+            run=run,
+            prompts=prompts,
+            config=settings.engine,
+            llm=llm_factory(api_key),
+        )
+        graded = RunGrade(grader_model=settings.engine.grader.model, result=result)
+        write_grade(folder, graded)
+        return graded.model_dump(mode="json")
 
     @app.get("/api/runs/{run_id}/stream")
     def stream(run_id: str) -> StreamingResponse:

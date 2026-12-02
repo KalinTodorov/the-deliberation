@@ -26,7 +26,7 @@ class EngineConfig:
     )
     # Grades finished Decision Documents in an Eval; no part in the debate.
     grader: RoleConfig = field(
-        default_factory=lambda: RoleConfig("anthropic/claude-haiku-5.5", 0.0)
+        default_factory=lambda: RoleConfig("deepseek/deepseek-v4.1-flash-1017", 0.0)
     )
     termination: TerminationConfig = field(default_factory=TerminationConfig)
     challenge_rules: ChallengeRules = field(default_factory=ChallengeRules)

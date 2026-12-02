@@ -54,6 +54,21 @@ def grade_runs(
     return _write_eval(service.grade(runs), config, evals_dir, now)
 
 
+def grade_run(
+    *,
+    expectation: Expectation,
+    run: FinishedRun,
+    prompts: PromptRepository,
+    config: EngineConfig,
+    llm: LlmClient,
+) -> RequestResult:
+    """Grade one finished run against its expectation, as an Eval grades each
+    of its runs; a failed grading is a result too, never an exception."""
+    service = EvalService(llm, prompts, config, render_decision_markdown)
+    (result,) = service.grade([(expectation, run)])
+    return result
+
+
 def run_and_grade(
     *,
     expectations: Sequence[Expectation],

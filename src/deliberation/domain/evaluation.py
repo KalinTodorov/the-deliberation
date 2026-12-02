@@ -148,6 +148,13 @@ def headline(results: Sequence[RequestResult]) -> Headline:
     )
 
 
+class RunGrade(BaseModel):
+    """One run graded on its own, from the viewer, and the model that graded it."""
+
+    grader_model: str
+    result: RequestResult
+
+
 class EvalReport(BaseModel):
     created: str
     grader_model: str

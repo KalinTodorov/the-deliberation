@@ -137,7 +137,7 @@ def _run(args: argparse.Namespace) -> int:
 
 def _serve(args: argparse.Namespace) -> int:
     """Without an API key the server still starts: replays work, live runs
-    are reported unavailable."""
+    and grading are reported unavailable."""
     try:
         import uvicorn
 
@@ -155,12 +155,15 @@ def _serve(args: argparse.Namespace) -> int:
             runs_dir=RUNS_DIR,
             presets_dir=PRESETS_DIR,
             llm_factory=OpenRouterClient,
+            expectations=load_expectations(EXAMPLE_REQUESTS, PRESETS_DIR),
         )
     except SetupError as error:
         print(f"error: {error}", file=sys.stderr)
         return 2
     if api_key is None:
-        print(f"Live runs unavailable: {API_KEY_VARIABLE} is not set. Replays still work.")
+        print(
+            f"Live runs and grading unavailable: {API_KEY_VARIABLE} is not set. Replays still work."
+        )
     uvicorn.run(app, host=args.host, port=args.port)
     return 0
 

@@ -15,7 +15,7 @@
       <select id="run-picker" aria-label="Run to replay"></select>
     </label>
     <span id="live-badge" class="live-badge" hidden>● Live</span>
-    <span class="keys">D document · L panels · N live run</span>
+    <span class="keys">D document · E eval · L panels · N live run</span>
     <button id="open-launcher" type="button" class="live-button" title="Start a live run (N)">● Live run</button>
     <button id="toggle-panels" type="button" aria-pressed="true" title="Show or hide the side panels (L)">Panels</button>
   </header>
@@ -25,11 +25,13 @@
       <nav class="tabs" role="tablist" aria-label="View">
         <button id="tab-debate" type="button" role="tab" aria-selected="true" aria-controls="timeline">Debate</button>
         <button id="tab-decision" type="button" role="tab" aria-selected="false" aria-controls="decision" title="Decision Document (D)">Decision Document</button>
+        <button id="tab-eval" type="button" role="tab" aria-selected="false" aria-controls="eval" title="Grade the run against its expectations (E)">Eval</button>
       </nav>
       <main id="timeline" role="tabpanel" aria-labelledby="tab-debate" aria-live="polite">
         <p class="empty">Loading runs…</p>
       </main>
       <article id="decision" class="decision" role="tabpanel" aria-labelledby="tab-decision" hidden></article>
+      <article id="eval" class="decision eval" role="tabpanel" aria-labelledby="tab-eval" aria-live="polite" hidden></article>
     </div>
 
     <aside id="panels" class="panels" aria-label="The state behind the debate">

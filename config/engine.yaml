@@ -7,7 +7,7 @@ prompts: ../prompts
 
 # One model per role. The Summarizer runs at 0.
 #
-# Free OpenRouter models (":free": no cost, about 50 requests a day on the
+# Free OpenRouter models (":free": no cost, about 1,000 requests a day on the
 # free tier; a Deliberation takes 2 per Round plus 1). Each must support
 # forced tool calls. Ideally the Critic comes from a different model family
 # than the Proposer, so it is not a model agreeing with itself (ADR 0003);
@@ -27,11 +27,14 @@ summarizer:
   temperature: 0.0
 
 # The Grader grades finished Decision Documents in an Eval
-# (deliberation eval); it takes no part in the debate and has no say in how it
-# ends. A different model family from both model sets, so no model grades its
-# own work, at 0 so its verdicts repeat. Model sets never replace it.
+# (deliberation eval, or Grade this run in the viewer); it takes no part in the
+# debate and has no say in how it ends. At 0 so its verdicts repeat; model sets
+# never replace it. DeepSeek is another model family than the configured
+# debate models above, so the baseline Eval never grades a model's own work;
+# an Eval on the paid set, which is DeepSeek too, does, and says so in its
+# report's models.
 grader:
-  model: anthropic/claude-haiku-5.5
+  model: deepseek/deepseek-v4.1-flash-1017
   temperature: 0.0
 
 # The model sets the viewer's live-run dialog offers, the first preselected,

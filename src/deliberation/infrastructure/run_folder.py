@@ -1,6 +1,7 @@
 """A run's own folder: the file sinks that write it (the JSON-lines trace of
 every event, and the Decision Document as validated JSON and Markdown once it
-is ready), and the readers that find and replay it.
+is ready), the readers that find and replay it, and the run's grade once the
+viewer has graded it.
 
 Local runs live in ``runs/``; committed golden runs in ``runs/samples/``. A
 run's ID is its folder name.
@@ -16,12 +17,14 @@ from typing import Any, Literal
 
 from deliberation.application.evaluation import FinishedRun
 from deliberation.domain.decision import DecisionDocument
+from deliberation.domain.evaluation import RunGrade
 from deliberation.domain.events import FINAL_EVENT_TYPES, DecisionReady, Event
 from deliberation.infrastructure.markdown import render_decision_markdown
 
 TRACE = "trace.jsonl"
 DECISION_JSON = "decision.json"
 DECISION_MARKDOWN = "decision.md"
+GRADE = "grade.json"
 GOLDEN = "samples"
 
 # Exactly what new_run_folder produces, so an ID can never name a path
@@ -113,6 +116,19 @@ def read_finished_run(folder: Path) -> FinishedRun | None:
     )
     started = next((e for e in read_trace(folder) if e["type"] == "deliberation_started"), {})
     return FinishedRun(run_id=folder.name, document=document, models=started.get("models", {}))
+
+
+def read_grade(folder: Path) -> RunGrade | None:
+    """The run's grade, if it has been graded (see write_grade)."""
+    path = folder / GRADE
+    if not path.is_file():
+        return None
+    return RunGrade.model_validate_json(path.read_text(encoding="utf-8"))
+
+
+def write_grade(folder: Path, grade: RunGrade) -> None:
+    """Keep a run's grade beside its Decision Document; a new grade replaces it."""
+    (folder / GRADE).write_text(grade.model_dump_json(indent=2) + "\n", encoding="utf-8")
 
 
 Outcome = Literal["decision", "failed", "running", "interrupted"]

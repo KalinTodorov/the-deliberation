@@ -22,11 +22,12 @@ summarizer:
   temperature: 0.0
 
 # The Grader grades finished Decision Documents in an Eval
-# (deliberation eval); it takes no part in the debate and has no say in how it
-# ends. A different model family from both model sets, so no model grades its
-# own work, at 0 so its verdicts repeat. Model sets never replace it.
+# (deliberation eval, or Grade this run in the viewer); it takes no part in the
+# debate and has no say in how it ends. At 0 so its verdicts repeat. Here it
+# shares the debate's model, so a grade of a run on this profile is DeepSeek
+# grading DeepSeek: read it as a check, not as independent evidence.
 grader:
-  model: anthropic/claude-haiku-5.5
+  model: deepseek/deepseek-v4.1-flash-1017
   temperature: 0.0
 
 termination:
