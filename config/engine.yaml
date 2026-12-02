@@ -5,16 +5,25 @@
 system_context: system_context.md
 prompts: ../prompts
 
-# One model per role, from different families by default so the Critic is
-# not a model agreeing with itself (ADR 0003). The Summarizer runs at 0.
+# One model per role. The Summarizer runs at 0.
+#
+# Free OpenRouter models (":free": no cost, about 50 requests a day on the
+# free tier; a Deliberation takes 2 per Round plus 1). Each must support
+# forced tool calls. Ideally the Critic comes from a different model family
+# than the Proposer, so it is not a model agreeing with itself (ADR 0003);
+# google/gemma-4-31b-it:free is the candidate when its provider is not
+# rate-limited.
+#
+# The paid defaults from the SPEC: proposer and summarizer
+# anthropic/claude-haiku-5.5, critic openai/gpt-4.1-mini.
 proposer:
-  model: anthropic/claude-haiku-5.5
+  model: nvidia/nemotron-3-ultra-550b-a55b:free
   temperature: 0.7
 critic:
-  model: openai/gpt-4.1-mini
+  model: nvidia/nemotron-3.5-super-vl:free
   temperature: 0.7
 summarizer:
-  model: anthropic/claude-haiku-5.5
+  model: nvidia/nemotron-3-ultra-550b-a55b:free
   temperature: 0.0
 
 termination:
