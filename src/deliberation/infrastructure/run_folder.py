@@ -88,6 +88,11 @@ def find_run(runs_dir: Path, run_id: str) -> Path | None:
     return None
 
 
+def is_golden(folder: Path) -> bool:
+    """Whether a run folder (from find_run) is a committed golden run."""
+    return folder.parent.name == GOLDEN
+
+
 def trace_lines(folder: Path) -> list[str]:
     """Each event of a run's trace as the JSON line it was written as. A line
     still being written by a run in progress is left out."""

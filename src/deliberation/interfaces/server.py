@@ -37,6 +37,7 @@ from deliberation.infrastructure.inputs import (
 from deliberation.infrastructure.live_log import LiveEventLog
 from deliberation.infrastructure.run_folder import (
     find_run,
+    is_golden,
     is_run_id,
     list_runs,
     new_run_folder,
@@ -70,6 +71,10 @@ class StartRun(BaseModel):
     request: str = Field(min_length=1, max_length=4000)
     # One of the configured model sets; none means the configured models.
     model_set: str | None = None
+
+
+class _Ungradable(Exception):
+    """Why a run cannot be graded from the viewer."""
 
 
 def _sse(event_json: str) -> str:
@@ -183,29 +188,37 @@ def create_app(
         threading.Thread(target=deliberate, name=folder.name, daemon=True).start()
         return {"run_id": folder.name}
 
-    def gradable(folder: Path) -> tuple[Expectation, FinishedRun] | str:
-        """What grading the run needs, or why it cannot be graded."""
+    def grading_target(folder: Path) -> tuple[Expectation, FinishedRun]:
+        """The run and its expectation, or _Ungradable with the reason. A
+        golden run's committed grade is never replaced from the viewer."""
         run = read_finished_run(folder)
         if run is None:
-            return "This run has no Decision Document to grade."
+            raise _Ungradable("This run has no Decision Document to grade.")
         expectation = find_expectation(run.document.request, expectations)
         if expectation is None:
-            return (
+            raise _Ungradable(
                 "Only runs of the example Feature Requests can be graded: "
                 "they are the ones with Hidden Ambiguities and a Target Question."
             )
+        if is_golden(folder) and read_grade(folder) is not None:
+            raise _Ungradable("This golden run keeps its committed grade.")
         return expectation, run
 
     @app.get("/api/runs/{run_id}/grade")
     def grade(run_id: str) -> dict[str, Any]:
-        """The run's grade if it has one, whether it can be graded, and the
-        model that would grade it now."""
+        """The run's grade if it has one, whether it can be graded (and why
+        not), whether grading is available, and the model that would grade."""
         folder = run_folder(run_id)
-        can = gradable(folder)
+        try:
+            grading_target(folder)
+            reason = None
+        except _Ungradable as refusal:
+            reason = str(refusal)
         kept = read_grade(folder)
         return {
-            "gradable": not isinstance(can, str),
-            "reason": can if isinstance(can, str) else None,
+            "gradable": reason is None,
+            "reason": reason,
+            "available": api_key is not None,
             "grader_model": settings.engine.grader.model,
             "grade": kept.model_dump(mode="json") if kept is not None else None,
         }
@@ -214,12 +227,12 @@ def create_app(
     def grade_now(run_id: str) -> dict[str, Any]:
         """Grade the run with the Grader and keep the grade in its folder."""
         folder = run_folder(run_id)
-        can = gradable(folder)
-        if isinstance(can, str):
-            raise HTTPException(422, can)
+        try:
+            expectation, run = grading_target(folder)
+        except _Ungradable as refusal:
+            raise HTTPException(422, str(refusal)) from refusal
         if api_key is None:
             raise HTTPException(503, f"Grading is unavailable: set {API_KEY_VARIABLE}.")
-        expectation, run = can
         result = grade_run(
             expectation=expectation,
             run=run,

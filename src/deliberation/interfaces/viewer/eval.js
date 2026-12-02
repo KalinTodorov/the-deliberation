@@ -30,14 +30,23 @@ export function showGrade(container, runId, isCurrent) {
       return;
     }
     if (!grade.gradable && !grade.grade) return draw(note(grade.reason));
-    draw(gradeView(grade.grade, grade.gradable ? gradeButton(grade) : null));
+    // A golden run shows its committed grade, and why it is not graded again.
+    const actions = grade.gradable ? gradeButton(grade) : el("p", "grade-hint", grade.reason);
+    draw(gradeView(grade.grade, actions));
   }
 
   function gradeButton(grade) {
     const label = grade.grade ? "Grade again" : "Grade this run";
     const button = el("button", "primary", label);
     button.type = "button";
-    const hint = el("span", "grade-hint", `One call to ${grade.grader_model}`);
+    const hint = el(
+      "span",
+      "grade-hint",
+      grade.available
+        ? `One call to ${grade.grader_model}`
+        : "Grading is off: the server has no OPENROUTER_API_KEY.",
+    );
+    button.disabled = !grade.available;
     const error = el("p", "card system failure grade-error");
     error.hidden = true;
     button.addEventListener("click", async () => {
@@ -62,7 +71,8 @@ export function showGrade(container, runId, isCurrent) {
   load();
 }
 
-function note(text) {
+/** A centred note in place of the tab's content. */
+export function note(text) {
   return el("div", "panel-empty decision-empty", el("p", null, text));
 }
 

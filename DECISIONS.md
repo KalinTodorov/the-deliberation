@@ -87,7 +87,7 @@ model's own work; an Eval on the DeepSeek paid set would, and its report names
 both. The committed baseline (`evals/20261203-004806/`, the configured default
 models): **21/21 runs completed · 63/95 Hidden Ambiguities surfaced (25 partly, 7 missed) · 20/21 Target Questions reached**.
 The debates find the decision that matters (the one miss is `right-contact`)
-more reliably than they cover every gap: a quarter of the Hidden Ambiguities
+more reliably than they cover every Hidden Ambiguity: a quarter of them
 are only partly raised, which is where prompt tuning should go next.
 
 ## 3. Other choices

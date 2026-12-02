@@ -36,6 +36,7 @@ def server(
     runs_dir: Path,
     grader: list[dict[str, Any] | Exception],
     api_key: str | None = "sk-test",
+    expectations: list[Expectation] | None = None,
 ) -> TestClient:
     """The server, whose model client answers as the Grader from ``grader``."""
 
@@ -48,14 +49,15 @@ def server(
         runs_dir=runs_dir,
         presets_dir=ROOT / "inputs",
         llm_factory=llm_factory,
-        expectations=[RIGHT_CONTACT],
+        expectations=[RIGHT_CONTACT] if expectations is None else expectations,
     )
     return TestClient(app)
 
 
-def finished_run(runs_dir: Path, run_id: str = RUN_ID) -> str:
-    """A finished local run of the example request, with its Decision Document."""
-    folder = runs_dir / run_id
+def finished_run(runs_dir: Path, run_id: str = RUN_ID, golden: bool = False) -> str:
+    """A finished run of the example request, with its Decision Document:
+    local, or golden as runs/samples/ holds them."""
+    folder = runs_dir / "samples" / run_id if golden else runs_dir / run_id
     run_scripted(SATISFIED_IN_ROUND_2, TraceSink(folder), DecisionSink(folder))
     return run_id
 
@@ -81,6 +83,7 @@ def test_a_finished_example_run_is_graded_and_its_grade_kept(runs_dir: Path):
 
     before = client.get(f"/api/runs/{run_id}/grade").json()
     assert before["gradable"] is True
+    assert before["available"] is True
     assert before["grade"] is None
 
     graded = client.post(f"/api/runs/{run_id}/grade")
@@ -103,15 +106,8 @@ def test_a_finished_example_run_is_graded_and_its_grade_kept(runs_dir: Path):
 
 def test_a_run_of_a_request_with_no_expectations_cannot_be_graded(runs_dir: Path):
     run_id = finished_run(runs_dir)
-    app = create_app(
-        settings=SETTINGS,
-        api_key="sk-test",
-        runs_dir=runs_dir,
-        presets_dir=ROOT / "inputs",
-        llm_factory=lambda key: ScriptedLlm([]),  # no Grader call may be made
-        expectations=[RIGHT_CONTACT.model_copy(update={"request": "Another request."})],
-    )
-    client = TestClient(app)
+    other = RIGHT_CONTACT.model_copy(update={"request": "Another request."})
+    client = server(runs_dir, [], expectations=[other])  # no Grader call may be made
 
     shown = client.get(f"/api/runs/{run_id}/grade").json()
     assert shown["gradable"] is False
@@ -136,7 +132,9 @@ def test_without_an_api_key_a_run_is_not_graded(runs_dir: Path):
     run_id = finished_run(runs_dir)
     client = server(runs_dir, [], api_key=None)
 
-    assert client.get(f"/api/runs/{run_id}/grade").json()["gradable"] is True
+    shown = client.get(f"/api/runs/{run_id}/grade").json()
+    assert shown["gradable"] is True
+    assert shown["available"] is False  # so the viewer can say why before a click
     refused = client.post(f"/api/runs/{run_id}/grade")
     assert refused.status_code == 503
     assert "OPENROUTER_API_KEY" in refused.json()["detail"]
@@ -155,3 +153,22 @@ def test_a_failed_grader_call_is_reported_as_a_grading_failure(runs_dir: Path):
     assert result["ambiguities"] == []
     # Kept like any grade, so the viewer shows why; grading again replaces it.
     assert client.get(f"/api/runs/{run_id}/grade").json()["grade"] == graded.json()
+
+
+def test_a_golden_run_keeps_its_committed_grade(runs_dir: Path):
+    run_id = finished_run(runs_dir, golden=True)
+    first = server(runs_dir, [answer("surfaced", "partly")])
+    # A golden run without a grade can be graded once, to commit the result.
+    graded = first.post(f"/api/runs/{run_id}/grade").json()
+    kept = runs_dir / "samples" / run_id / "grade.json"
+    committed = kept.read_text(encoding="utf-8")
+
+    client = server(runs_dir, [answer("missed", "missed")])
+    shown = client.get(f"/api/runs/{run_id}/grade").json()
+    assert shown["gradable"] is False
+    assert "golden" in shown["reason"]
+    assert shown["grade"] == graded
+
+    refused = client.post(f"/api/runs/{run_id}/grade")
+    assert refused.status_code == 422
+    assert kept.read_text(encoding="utf-8") == committed

@@ -485,7 +485,7 @@ summary.panel-title { cursor: pointer; margin: 0; }
 .trajectory { font-size: 0.85rem; max-width: 26rem; }
 .trajectory th, .trajectory td, .trajectory .number { text-align: center; }
 
-/* The Eval tab: a run's grade against its expectations */
+/* The Eval tab: a run's grade against its Hidden Ambiguities and Target Question */
 
 .decision.eval .doc-header .prose { color: var(--muted); font-size: 0.85rem; margin: 0.6rem 0 0; }
 .grade-actions { margin-top: 0.9rem; display: grid; gap: 0.5rem; }

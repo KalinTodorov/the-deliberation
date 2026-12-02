@@ -96,7 +96,9 @@ against its Hidden Ambiguities and Target Question, as `deliberation eval`
 does (see [The Eval](#the-eval)): **Grade this run** makes one Grader call,
 and the grade, every verdict with the evidence it quotes, is kept in the run
 folder as `grade.json` and shown again next time. A run of any other request,
-or one with no Decision Document, cannot be graded and the tab says why.
+or one with no Decision Document, cannot be graded and the tab says why. The
+golden runs carry committed grades, which the viewer shows but never replaces;
+without an API key the button is off and says so.
 
 Turn cards are compact, so a whole debate fits in a screen or two. Each card
 has a header line with the role, Round and Confidence, a message cut to two
@@ -147,8 +149,8 @@ work.
 | `GET /api/runs` | golden runs (`runs/samples/`) then local runs, with Termination Reason, Rounds and outcome |
 | `GET /api/runs/{id}/trace` | a run's full event list |
 | `POST /api/runs` `{"request": "...", "model_set": "paid"}` | starts a run in the background (`model_set` is optional; without it, the configured models); `202` with its `run_id` |
-| `GET /api/runs/{id}/grade` | whether the run can be graded (and why not), the Grader model, and its kept grade if any |
-| `POST /api/runs/{id}/grade` | grades the run with the Grader, keeps the grade in its run folder and returns it; `422` if it cannot be graded |
+| `GET /api/runs/{id}/grade` | whether the run can be graded (and why not), whether grading is available, the Grader model, and its kept grade if any |
+| `POST /api/runs/{id}/grade` | grades the run with the Grader, keeps the grade in its run folder and returns it; `422` if it cannot be graded, `503` without an API key |
 | `GET /api/runs/{id}/stream` | server-sent events: every earlier event, then the live ones; closes after `decision_ready` or `run_failed` |
 
 A run started here writes the same run folder as the CLI. The live stream and
@@ -191,11 +193,11 @@ The report goes to its own folder, `evals/<date>-<time>/`, as `report.md` and
   surfaced (5 partly, 4 missed) · 16/20 Target Questions reached`. A Hidden
   Ambiguity counts as surfaced wherever the document deals with it (scope,
   Assumptions, Success Criteria, rejected items or Open Questions); `partly`
-  is a gap half raised. The Target Question is graded apart, reached or not.
+  is a Hidden Ambiguity half raised. The Target Question is graded apart, reached or not.
   Runs that failed, and runs whose grading failed, are counted apart and never
   as missed.
-- **A section per request**: its run ID (open it in the viewer to see why it
-  scored as it did), Termination Reason, Rounds, models, debate and grading
+- **A section per request**: its run ID (for an Eval run on this machine,
+  open it in the viewer to see why it scored as it did), Termination Reason, Rounds, models, debate and grading
   cost, then a table of each Hidden Ambiguity with its verdict, the evidence
   quoted from the document and a one-line reason.
 

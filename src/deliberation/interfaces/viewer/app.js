@@ -9,7 +9,7 @@
 //   L                 show or hide the side panels
 //   N                 start a live run
 
-import { showGrade } from "./eval.js";
+import { note, showGrade } from "./eval.js";
 import { FINAL_EVENTS, followRun, getJson, setupLauncher } from "./live.js";
 import { renderDecision, renderLedger, renderStats, renderTrajectory } from "./panels.js";
 import { REASON_LABELS, renderTimeline } from "./render.js";
@@ -275,14 +275,7 @@ function showTab(shown) {
 const toggleTab = () => showTab(decisionNode.hidden ? "decision" : "debate");
 const toggleEval = () => showTab(evalNode.hidden ? "eval" : "debate");
 
-function showEvalNote(text) {
-  const note = document.createElement("p");
-  note.textContent = text;
-  const box = document.createElement("div");
-  box.className = "panel-empty decision-empty";
-  box.append(note);
-  evalNode.replaceChildren(box);
-}
+const showEvalNote = (text) => evalNode.replaceChildren(note(text));
 
 function togglePanels() {
   panelsNode.hidden = !panelsNode.hidden;

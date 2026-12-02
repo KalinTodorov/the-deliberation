@@ -62,7 +62,7 @@ moments:
 | Round 1, Critic | `new C1` (then `new C2`) | "Two blocking, one minor. C1: a fixed 60/90-day rule calls countries that are dormant *by design* permanently cold — the digest cries wolf until the real lapse is ignored. C2: 'last engagement 3 days ago' computed over records the coordinator cannot open is a disclosure, not an aggregate. Each Challenge carries a concrete CRM scenario, not a vague worry." |
 | Round 2, Proposer | `defend C3` | "Watch the actions, not just the prose. S1 gains a 'dormant by design' marker; A3 is rewritten to compute per recipient. But C3 — who receives alerts for a vacant post — is *defended*: that decision belongs to the Operations lead, and the Proposer refuses to invent policy. It also refuses per-country thresholds while revising: ~100 configurable numbers with no single answer to 'why is this country cold'." |
 | Round 2, Critic | `escalate C1` | "The Critic accepts the revisions but escalates all three to named humans — Operations lead, data protection officer — because agent-made policy is not the agents' to close. Selecting C1 lights up its whole history: raised in Round 1, revised, escalated, and its row in the Ledger. With nothing Blocking left open, the Critic signals satisfaction, and the engine accepts it." |
-| Round 2 header and the chart | none: read Disagreement Score 0 ▼ 5 | "The score is computed from the Ledger — 2 per open Blocking Challenge, 1 per Minor — not self-reported. The signal only counts from Round 2 with nothing Blocking open; the engine would reject it otherwise." |
+| Round 2, Critic | `escalate C1` again to clear it, then read the Round 2 header: Disagreement Score 0 ▼ 5 | "The score is computed from the Ledger — 2 per open Blocking Challenge, 1 per Minor — not self-reported. The signal only counts from Round 2 with nothing Blocking open; the engine would reject it otherwise." |
 | Decision Document tab | `D` | "Escalated Challenges become Open Questions with a suggested deciding role and the scenario that makes each matter. Key Tensions quotes the actual disagreement. The Summarizer wrote only the Summary prose; every fact and fate here comes from the Ledger, so it cannot invent or drop a decision." |
 
 If asked for a run where something goes wrong, switch to
@@ -95,15 +95,16 @@ Show [`docs/architecture.md`](architecture.md) (or the packages in
 Switch to the editor tab holding `evals/20261203-004806/report.md`:
 
 > "Prompts are measured, not eyeballed. `docs/example-requests.md` says, for
-> each of the 21 example requests, which gaps a good debate should bring out
+> each of the 21 example requests, which Hidden Ambiguities a good debate should bring out
 > and which decision it should reach. `deliberation eval` runs all 21 and a
 > separate Grader model checks each Decision Document against that list,
 > quoting its evidence. The committed baseline: 21/21 runs completed · 63/95 Hidden Ambiguities surfaced (25 partly, 7 missed) · 20/21 Target Questions reached. The Grader
 > reads only the finished document and has no say in how a debate ends."
 
-Back in tab B, press `E`: the golden run's Eval tab shows the same check for
-one run, each verdict with the passage it rests on. **Grade this run** makes
-one Grader call; a run graded before shows its kept grade.
+Back in tab B, press `E`: the golden run's Eval tab shows its committed
+grade, the same check for one run, each verdict with the passage it rests on.
+A golden run is never graded again from the viewer; the live run from tab A,
+once it has ended, offers **Grade this run** (one Grader call).
 
 ### 4:00–4:20 — Cost
 
@@ -134,7 +135,8 @@ The demo degrades gracefully; only the live run needs the network and a key.
 - **No network, or no API key.** Skip 0:40–1:10 entirely. The server starts
   without a key, the launcher says live runs are off and why, and the golden
   replays are the demo — the talk track above works unchanged from tab B.
-  Grading is off too, but the baseline report and any kept grade still show.
+  Grading is off too (the Eval tab says so), but the baseline report and the
+  golden runs' committed grades still show.
   Start the track at the problem, go straight to the finished run, and say:
   "These runs are committed to the repo, so the demo works offline."
 - **The live run fails mid-demo.** It ends on an error card (`run_failed`)
