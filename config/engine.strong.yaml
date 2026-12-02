@@ -1,4 +1,4 @@
-# Strong-model profile, for tuning the conversation (ticket 10) and for golden
+# Strong-model profile, for tuning the Deliberation (ticket 10) and for golden
 # runs. Paid: a Deliberation is 2 calls per Round plus 1. Run it with
 #   uv run deliberation run --config config/engine.strong.yaml --request-file inputs/goes-cold.md
 # Everything else matches engine.yaml; --set still overrides any value.

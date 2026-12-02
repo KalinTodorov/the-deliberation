@@ -89,9 +89,14 @@ def critic_briefing(
     config: TerminationConfig,
     per_round_limit: int,
 ) -> str:
-    signal_allowed = ledger.round >= config.min_round and not ledger.open_blocking()
+    # The signal is judged after this turn's verdicts and new Challenges, so the
+    # only fact known now is whether the Round is early enough to forbid it.
     open_ids = ", ".join(c.id for c in ledger.open_challenges()) or "none"
-    signal = "allowed" if signal_allowed else "not allowed yet"
+    signal = (
+        "possible this Round"
+        if ledger.round >= config.min_round
+        else f"not allowed before Round {config.min_round}"
+    )
     rules = (
         f"Round {ledger.round} rules: at most {per_round_limit} new Challenges; "
         f"Satisfaction Signal {signal}; "

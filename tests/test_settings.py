@@ -20,8 +20,8 @@ def test_a_shipped_configuration_loads_and_points_at_real_files(name: str):
 
 def test_the_strong_profile_puts_the_critic_on_another_model_family():
     engine = load_settings(CONFIG / "engine.strong.yaml").engine
-    family = lambda model: model.split("/")[0]  # noqa: E731
-    assert family(engine.critic.model) != family(engine.proposer.model)
+    # The provider prefix of an OpenRouter model ID names its family.
+    assert engine.critic.model.split("/")[0] != engine.proposer.model.split("/")[0]
     assert not any(
         role.model.endswith(":free") for role in (engine.proposer, engine.critic, engine.summarizer)
     )

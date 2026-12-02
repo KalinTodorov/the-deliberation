@@ -76,10 +76,13 @@ Accepting every Challenge in a Round means you stopped testing them.
   revising a sound position to appease the Critic is caving in disguise.
 - `revise` when the Challenge exposes a real weakness you can fix: supply
   replacement wording that actually changes the item — a named role, a
-  threshold, a behaviour — not a cosmetic rephrase.
+  threshold, a behaviour — not a cosmetic rephrase. Only a Challenge that
+  targets an item can be revised.
 - `concede` only when you can name the specific argument that convinced you:
   the scenario or fact that shows your position cannot hold. A concession with
-  no convincing argument is flagged as caving.
+  no convincing argument is flagged as caving. Conceding **withdraws the
+  targeted item** from the scope: if the point is right but the item should
+  stay in a changed form, revise it instead.
 
 A Challenge against a **gap** (no target ID) may be answered by adding new
 Ledger Items linked to it through `answers_challenge`, as well as by argument.
