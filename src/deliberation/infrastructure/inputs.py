@@ -1,0 +1,61 @@
+"""Inputs: the Feature Request, the System Context and the agents' prompts.
+
+The Feature Request is taken from the CLI argument, then a request file, then
+the environment variable, in that order. A request file may open with a
+Markdown heading naming it; the heading is not part of the request.
+"""
+
+from collections.abc import Mapping
+from pathlib import Path
+
+from deliberation.infrastructure.settings import SetupError
+
+REQUEST_VARIABLE = "DELIBERATION_REQUEST"
+ROLES = ("proposer", "critic", "summarizer")
+
+
+def _read(path: Path, what: str) -> str:
+    try:
+        return path.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        raise SetupError(f"{what} {path} not found") from None
+
+
+def read_request_file(path: Path) -> str:
+    lines = _read(path, "Request file").strip().splitlines()
+    if lines and lines[0].startswith("#"):
+        lines = lines[1:]
+    return "\n".join(lines).strip()
+
+
+def resolve_request(argument: str | None, file: Path | None, env: Mapping[str, str]) -> str:
+    if argument and argument.strip():
+        request = argument.strip()
+    elif file is not None:
+        request = read_request_file(file)
+        if not request:
+            raise SetupError(f"Request file {file} holds no Feature Request below its heading")
+    else:
+        request = env.get(REQUEST_VARIABLE, "").strip()
+    if not request:
+        raise SetupError(
+            "No Feature Request given. Pass it as an argument "
+            '(deliberation run "The CRM should ..."), as a file (--request-file '
+            f"inputs/goes-cold.md), or in the {REQUEST_VARIABLE} environment variable."
+        )
+    return request
+
+
+def read_system_context(path: Path) -> str:
+    return _read(path, "System Context").strip()
+
+
+class FilePromptRepository:
+    """One Markdown system prompt per role, read once from a folder. A missing
+    prompt fails at start-up, before any model is called."""
+
+    def __init__(self, folder: Path) -> None:
+        self._prompts = {role: _read(folder / f"{role}.md", "Prompt").strip() for role in ROLES}
+
+    def get(self, role: str) -> str:
+        return self._prompts[role]

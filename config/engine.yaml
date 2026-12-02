@@ -1,0 +1,27 @@
+# Engine configuration. Every value can be overridden on the command line:
+#   uv run deliberation run --set critic.model=openai/gpt-4.1 --round-ceiling 4
+# Relative paths are relative to this file. The API key goes in .env, never here.
+
+system_context: system_context.md
+prompts: ../prompts
+
+# One model per role, from different families by default so the Critic is
+# not a model agreeing with itself (ADR 0003). The Summarizer runs at 0.
+proposer:
+  model: anthropic/claude-haiku-5.5
+  temperature: 0.7
+critic:
+  model: openai/gpt-4.1-mini
+  temperature: 0.7
+summarizer:
+  model: anthropic/claude-haiku-5.5
+  temperature: 0.0
+
+termination:
+  min_round: 2       # no Satisfaction Signal is valid before this Round
+  quiet_rounds: 2    # consecutive Rounds without a Ledger change make a Stalemate
+  round_ceiling: 6   # the backstop
+
+challenges:
+  per_round_limit: 3 # new Challenges admitted per Round
+  late_round: 3      # from this Round on, new Challenges must be blocking and target a changed item

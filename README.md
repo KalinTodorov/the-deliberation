@@ -17,6 +17,32 @@ Requires [uv](https://docs.astral.sh/uv/) and Python 3.12.
 uv sync --all-extras
 ```
 
+## Running a Deliberation
+
+Copy `.env.example` to `.env` and set `OPENROUTER_API_KEY` (or export it), then:
+
+```bash
+uv run deliberation run --request-file inputs/goes-cold.md
+uv run deliberation run "The CRM should alert us when our relationship with a country goes cold."
+```
+
+The Feature Request is taken from the argument, then `--request-file` (a
+leading Markdown heading is ignored), then the `DELIBERATION_REQUEST`
+environment variable. `inputs/` holds the three example requests from the
+brief.
+
+Everything else comes from `config/engine.yaml`: the System Context document,
+the prompts folder, each role's model and temperature, and the termination and
+Challenge rules. Any value can be overridden for one run:
+
+```bash
+uv run deliberation run --request-file inputs/goes-cold.md --round-ceiling 4 \
+  --set critic.model=openai/gpt-4.1 --set critic.temperature=0.3
+```
+
+All model calls go through OpenRouter (ADR 0003). Each call forces the role's
+tool and is routed only to providers that support every parameter sent.
+
 ## Quality gates
 
 ```bash

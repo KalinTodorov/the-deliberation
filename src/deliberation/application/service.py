@@ -1,6 +1,7 @@
 """The deliberation service: a short, explicit loop over the LLM port
 (ADR 0001). It only emits events; sinks consume them. Invalid output is
-re-asked once with the validation error, then the run aborts cleanly.
+re-asked once with the validation error, then the run aborts cleanly; a
+failed model call aborts it the same way.
 """
 
 import time
@@ -18,7 +19,7 @@ from deliberation.application.briefings import (
     summarizer_briefing,
 )
 from deliberation.application.config import EngineConfig
-from deliberation.application.ports import EventSink, LlmClient, PromptRepository
+from deliberation.application.ports import EventSink, LlmClient, LlmError, PromptRepository
 from deliberation.domain.decision import DecisionDocument, assemble
 from deliberation.domain.events import (
     DecisionReady,
@@ -242,7 +243,7 @@ class DeliberationService:
                 if termination is not None:
                     break
 
-        except DeliberationError as error:
+        except (DeliberationError, LlmError) as error:
             self._emit(RunFailed(error=str(error)))
             raise
 
@@ -275,7 +276,7 @@ class DeliberationService:
                 usages=usages,
                 duration_ms=duration_ms,
             )
-        except DeliberationError as error:
+        except (DeliberationError, LlmError) as error:
             self._emit(RunFailed(error=str(error)))
             raise
         self._emit(DecisionReady(document=document.model_dump()))

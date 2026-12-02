@@ -14,6 +14,11 @@ class LlmResponse:
     usage: Usage = field(default_factory=Usage)
 
 
+class LlmError(Exception):
+    """A model call failed: the gateway refused it, or the reply carried no
+    usable tool call. The run cannot continue."""
+
+
 class LlmClient(Protocol):
     def complete(
         self,
