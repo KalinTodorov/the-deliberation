@@ -259,6 +259,15 @@ def test_every_asset_the_viewer_loads_is_served_with_a_type_the_browser_accepts(
     assert {Path(a).suffix for a in seen} >= set(expected)
 
 
+def test_the_viewer_is_revalidated_so_an_update_is_never_mixed_with_a_cached_module(
+    runs_dir: Path,
+):
+    client = server(runs_dir, api_key=None)
+
+    for asset in ("", "app.js", "timeline.js", "viewer.css"):
+        assert client.get(f"/{asset}").headers["cache-control"] == "no-cache", asset
+
+
 def test_the_viewer_loads_nothing_from_the_internet(runs_dir: Path):
     client = server(runs_dir, api_key=None)
     files = [p for p in VIEWER_DIR.iterdir() if p.is_file()]

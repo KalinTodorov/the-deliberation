@@ -1,5 +1,6 @@
-// The timeline model: a run's events, up to the current step, arranged for
-// display. Pure: no DOM and no fetching, so a live view can reuse it (ticket 09).
+// The view models: a run's events, up to the current step, arranged for
+// display, as the debate timeline and as the side panels' state. Pure: no DOM
+// and no fetching, so a live view can reuse them (ticket 09).
 
 /**
  * Arrange events[0..step] into the header, Rounds and ending.
@@ -79,4 +80,79 @@ function turnEntry(event) {
     confidenceReason: event.confidence_reason,
     actions,
   };
+}
+
+/**
+ * What the side panels show once events[0..step] have happened: the latest
+ * Ledger snapshot and what the current step changed in it, the scored Rounds,
+ * each turn's usage and, once written, the Decision Document.
+ */
+export function buildPanels(events, step) {
+  const panels = {
+    start: null,
+    ledger: null,
+    changed: new Set(),
+    rounds: [],
+    maxScore: 0,
+    turns: [],
+    decision: null,
+    failed: false,
+  };
+  // A replay knows its highest score up front, so the axis never rescales;
+  // a live run's axis grows only when a score outgrows it.
+  for (const event of events) {
+    if (event.type === "round_scored") panels.maxScore = Math.max(panels.maxScore, event.score);
+  }
+  events.slice(0, step + 1).forEach((event, index) => {
+    const showLedger = (ledger) => {
+      if (index === step) panels.changed = changedIds(panels.ledger, ledger);
+      panels.ledger = ledger;
+    };
+    switch (event.type) {
+      case "deliberation_started":
+        panels.start = event;
+        break;
+      case "turn_completed":
+        showLedger(event.ledger);
+        panels.turns.push({
+          round: event.round,
+          role: event.role,
+          model: panels.start?.models?.[event.role] ?? "",
+          usage: event.usage,
+        });
+        break;
+      case "round_scored":
+        panels.rounds.push({
+          round: event.round,
+          score: event.score,
+          proposer: event.proposer_confidence,
+          critic: event.critic_confidence,
+        });
+        break;
+      case "terminated":
+        // The Ledger with open Challenges closed (escalated or contested).
+        // A trace written before the event carried it keeps the last snapshot.
+        if (event.ledger?.items) showLedger(event.ledger);
+        break;
+      case "decision_ready":
+        panels.decision = event.document;
+        break;
+      case "run_failed":
+        panels.failed = true;
+        break;
+    }
+  });
+  return panels;
+}
+
+/** The IDs of the items and Challenges that differ between two snapshots. */
+function changedIds(before, after) {
+  const changed = new Set();
+  for (const kind of ["items", "challenges"]) {
+    const old = before?.[kind] ?? {};
+    for (const [id, entry] of Object.entries(after?.[kind] ?? {})) {
+      if (JSON.stringify(old[id]) !== JSON.stringify(entry)) changed.add(id);
+    }
+  }
+  return changed;
 }

@@ -64,6 +64,8 @@ class Terminated(BaseModel):
     reason: Literal["satisfied", "stalemate", "ceiling"]
     explanation: str
     round: int
+    # The Ledger once open Challenges are closed (escalated or contested).
+    ledger: dict[str, Any] = Field(default_factory=dict)
 
 
 class DecisionReady(BaseModel):

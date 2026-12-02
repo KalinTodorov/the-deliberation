@@ -1,7 +1,6 @@
-// The side panels: the state behind the debate at the current step. The
-// Ledger, the score chart, the Decision Document and the run's stats.
-// buildPanels is pure, like buildTimeline; the render functions draw DOM,
-// always setting model text as text, never as HTML.
+// Draws the side panels (see buildPanels in timeline.js) as DOM: the Ledger,
+// the score chart, the run's stats and the Decision Document. Model text is
+// always set as text, never as HTML.
 
 import { renderChart } from "./chart.js";
 import { el, ROLE_LABELS, REASON_LABELS } from "./render.js";
@@ -12,77 +11,6 @@ const GROUPS = [
   ["assumption", "Assumptions"],
   ["success_criterion", "Success criteria"],
 ];
-
-/** What the panels show once events[0..step] have happened. */
-export function buildPanels(events, step) {
-  const seen = events.slice(0, step + 1);
-  const panels = {
-    start: null,
-    ledger: null,
-    changed: new Set(),
-    rounds: [],
-    maxScore: 0,
-    turns: [],
-    decision: null,
-    decisionLater: events.some((e) => e.type === "decision_ready"),
-  };
-  for (const event of events) {
-    if (event.type === "round_scored") panels.maxScore = Math.max(panels.maxScore, event.score);
-  }
-  seen.forEach((event, index) => {
-    const current = index === step;
-    switch (event.type) {
-      case "deliberation_started":
-        panels.start = event;
-        break;
-      case "turn_completed":
-        panels.ledger = event.ledger;
-        if (current) panels.changed = new Set(event.actions.map((a) => a.split(" ")[1]));
-        panels.turns.push({
-          round: event.round,
-          role: event.role,
-          model: panels.start?.models?.[event.role] ?? "",
-          usage: event.usage,
-        });
-        break;
-      case "round_scored":
-        panels.rounds.push({
-          round: event.round,
-          score: event.score,
-          proposer: event.proposer_confidence,
-          critic: event.critic_confidence,
-        });
-        break;
-      case "terminated": {
-        // What the engine does to Challenges still open when it stops.
-        const closed = closeOpenChallenges(panels.ledger, event.reason);
-        panels.ledger = closed.ledger;
-        if (current) panels.changed = closed.changed;
-        break;
-      }
-      case "decision_ready":
-        panels.decision = event.document;
-        break;
-    }
-  });
-  return panels;
-}
-
-/** A satisfied run escalates the open Minor Challenges; any other ending
- * records every open Challenge as contested. */
-function closeOpenChallenges(ledger, reason) {
-  const changed = new Set();
-  if (!ledger) return { ledger, changed };
-  const challenges = {};
-  for (const [id, challenge] of Object.entries(ledger.challenges ?? {})) {
-    let status = challenge.status;
-    if (status === "open" && reason !== "satisfied") status = "contested";
-    if (status === "open" && challenge.severity === "minor") status = "escalated";
-    if (status !== challenge.status) changed.add(id);
-    challenges[id] = { ...challenge, status };
-  }
-  return { ledger: { ...ledger, challenges }, changed };
-}
 
 /* The Ledger panel */
 
@@ -109,31 +37,32 @@ function ledgerGroup(label, rows) {
 }
 
 function itemRow(item, changed) {
-  const row = el(
-    "li",
-    `ledger-row status-${item.status}`,
-    el("span", "ledger-id", item.id),
-    el("span", `chip ${item.status}`, item.status),
-    item.answers_challenge ? el("span", "target", `answers ${item.answers_challenge}`) : null,
-    el("span", "ledger-text", item.text),
-  );
-  row.title = item.text;
-  if (changed.has(item.id)) row.classList.add("changed");
-  return row;
+  const link = item.answers_challenge ? el("span", "target", `answers ${item.answers_challenge}`) : null;
+  return ledgerRow(item, item.text, changed, link);
 }
 
 function challengeRow(challenge, changed) {
-  const row = el(
-    "li",
-    `ledger-row status-${challenge.status}`,
-    el("span", "ledger-id", challenge.id),
-    el("span", `chip ${challenge.status}`, challenge.status),
+  return ledgerRow(
+    challenge,
+    challenge.challenge,
+    changed,
     el("span", `severity ${challenge.severity}`, challenge.severity),
     el("span", "target", `on ${challenge.target ?? challenge.gap}`),
-    el("span", "ledger-text", challenge.challenge),
   );
-  row.title = challenge.challenge;
-  if (changed.has(challenge.id)) row.classList.add("changed");
+}
+
+/** One Ledger entry: its ID, status chip, any tags, and its (clamped) text. */
+function ledgerRow(entry, text, changed, ...tags) {
+  const row = el(
+    "li",
+    `ledger-row status-${entry.status}`,
+    el("span", "ledger-id", entry.id),
+    el("span", `chip ${entry.status}`, entry.status),
+    tags,
+    el("span", "ledger-text", text),
+  );
+  row.title = text;
+  if (changed.has(entry.id)) row.classList.add("changed");
   return row;
 }
 
@@ -233,10 +162,10 @@ export function renderStats(container, panels) {
 export function renderDecision(container, panels, jumpToEnd) {
   const doc = panels.decision;
   if (!doc) {
-    const note = panels.decisionLater
-      ? "The Decision Document is written when the Deliberation ends."
-      : "This run has no Decision Document: it did not reach the end.";
-    const jump = panels.decisionLater ? el("button", "jump", "Jump to the end (End)") : null;
+    const note = panels.failed
+      ? "This run has no Decision Document: it failed before the end."
+      : "The Decision Document is written when the Deliberation ends.";
+    const jump = panels.failed ? null : el("button", "jump", "Jump to the latest step (End)");
     jump?.addEventListener("click", jumpToEnd);
     container.replaceChildren(el("div", "panel-empty decision-empty", el("p", null, note), jump));
     return;
@@ -273,23 +202,11 @@ export function renderDecision(container, panels, jumpToEnd) {
     ),
     docSection(
       "Open Questions",
-      doc.open_questions.length
-        ? el("div", "questions", doc.open_questions.map(openQuestion))
-        : el("p", "none", "None."),
+      orNone(doc.open_questions, (list) => el("div", "questions", list.map(openQuestion))),
     ),
-    docSection(
-      "Key Tensions",
-      doc.key_tensions.length
-        ? el("ul", "prose-list", doc.key_tensions.map((t) => el("li", null, t)))
-        : el("p", "none", "None."),
-    ),
+    docSection("Key Tensions", bullets(doc.key_tensions)),
     docSection("Trajectory", trajectoryTable(doc.trajectory)),
-    docSection(
-      "Confidence Gaps",
-      doc.confidence_gaps.length
-        ? el("ul", "prose-list", doc.confidence_gaps.map((g) => el("li", null, g)))
-        : el("p", "none", "None."),
-    ),
+    docSection("Confidence Gaps", bullets(doc.confidence_gaps)),
     docSection(
       "Run Stats",
       el(
@@ -306,9 +223,14 @@ function docSection(title, ...children) {
   return el("section", "doc-section", el("h2", null, title), children);
 }
 
-function entries(list, render) {
-  return list.length ? el("ul", "entries", list.map(render)) : el("p", "none", "None.");
+/** The list drawn by `draw`, or "None." for an empty one. */
+function orNone(list, draw) {
+  return list.length ? draw(list) : el("p", "none", "None.");
 }
+
+const entries = (list, render) => orNone(list, () => el("ul", "entries", list.map(render)));
+const bullets = (lines) =>
+  orNone(lines, () => el("ul", "prose-list", lines.map((line) => el("li", null, line))));
 
 function entry(id, text, chip = null, extra = null) {
   return el("li", "entry", el("span", "ledger-id", id), chip, el("span", "entry-text", text), extra);

@@ -271,7 +271,10 @@ class DeliberationService:
             ledger.mark_open_contested()
         self._emit(
             Terminated(
-                reason=termination.reason, explanation=termination.explanation, round=ledger.round
+                reason=termination.reason,
+                explanation=termination.explanation,
+                round=ledger.round,
+                ledger=ledger.snapshot(),
             )
         )
 

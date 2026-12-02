@@ -223,7 +223,7 @@ narrate.
 - Start a run: accepts a Feature Request and returns a run ID; the run happens in the background.
 - A run's live stream: a server-sent event stream that replays earlier events to late subscribers and closes on the decision or on failure.
 - Run IDs are validated against a strict pattern so they can't be used for path traversal.
-- The viewer is served as static files: plain HTML, CSS and JavaScript in three small modules, a hand-drawn SVG chart, no build step and no CDN.
+- The viewer is served as static files: plain HTML, CSS and JavaScript in a few small modules (pure view models apart from the DOM code), a hand-drawn SVG chart, no build step and no CDN.
 
 ## Testing Decisions
 

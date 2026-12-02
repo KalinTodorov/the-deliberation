@@ -22,6 +22,8 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
+from starlette.responses import Response
+from starlette.types import Scope
 
 from deliberation.application.ports import LlmClient
 from deliberation.domain.events import FINAL_EVENT_TYPES, RunFailed
@@ -46,6 +48,17 @@ log = logging.getLogger(__name__)
 
 # The viewer: plain HTML, CSS and JavaScript modules, served as they are.
 VIEWER_DIR = Path(__file__).parent / "viewer"
+
+
+class _RevalidatedFiles(StaticFiles):
+    """Static files the browser must revalidate (cheaply, by ETag) before
+    reuse. Without it a browser may keep a module from before an update and
+    mix it with new ones, and an ES import of a missing export breaks the page."""
+
+    async def get_response(self, path: str, scope: Scope) -> Response:
+        response = await super().get_response(path, scope)
+        response.headers["Cache-Control"] = "no-cache"
+        return response
 
 
 class StartRun(BaseModel):
@@ -165,7 +178,7 @@ def create_app(
     # Some Windows registries map .js to text/plain, and browsers refuse to
     # load an ES module served as anything but JavaScript.
     mimetypes.add_type("text/javascript", ".js")
-    app.mount("/", StaticFiles(directory=VIEWER_DIR, html=True), name="viewer")
+    app.mount("/", _RevalidatedFiles(directory=VIEWER_DIR, html=True), name="viewer")
     return app
 
 

@@ -9,7 +9,7 @@ from deliberation.application.config import EngineConfig
 from deliberation.application.ports import InvalidOutputError, LlmError
 from deliberation.application.service import DeliberationError
 from deliberation.domain.decision import DecisionDocument
-from deliberation.domain.events import SignalRejected
+from deliberation.domain.events import SignalRejected, Terminated
 from fakes import RecordingSink, ScriptedLlm, run_scripted
 from scripts import (
     CEILING_OF_3,
@@ -93,6 +93,25 @@ def test_a_valid_signal_escalates_the_minor_challenges_still_open():
     assert "Minor Challenges were escalated" in document.termination_explanation
     # C2 was minor and maintained: escalated to humans, not contested.
     assert open_questions(document) == [("C2", "minor", False)]
+
+
+def challenge_statuses(sink: RecordingSink) -> dict[str, str]:
+    """The Challenge statuses in the Ledger the terminated event carries."""
+    [terminated] = [e for e in sink.events if isinstance(e, Terminated)]
+    return {c["id"]: c["status"] for c in terminated.ledger["challenges"].values()}
+
+
+def test_the_terminated_event_carries_the_ledger_with_minor_challenges_escalated():
+    _, sink, _ = run(SATISFIED_IN_ROUND_2)
+
+    # A viewer shows the closed Ledger without re-implementing the rule.
+    assert challenge_statuses(sink) == {"C1": "resolved", "C2": "escalated", "C3": "resolved"}
+
+
+def test_the_terminated_event_carries_the_ledger_with_open_challenges_contested():
+    _, sink, _ = run(STALEMATE)
+
+    assert challenge_statuses(sink) == {"C1": "contested", "C2": "contested"}
 
 
 # -- Stalemate and the Round Ceiling --------------------------------------------
