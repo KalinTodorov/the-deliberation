@@ -86,7 +86,7 @@ Why a **Deliberation** ended: a valid **Satisfaction Signal**, a **Stalemate**, 
 _Avoid_: Exit code, status
 
 **Stalemate**:
-Two consecutive **Rounds** in which the **Ledger** does not change.
+Two consecutive **Rounds** that make no substantive change to the **Ledger**: no new item, revision, concession, new **Challenge**, resolution or **Escalation**. Defending and maintaining do not count.
 _Avoid_: Deadlock, impasse, loop
 
 **Round Ceiling**:

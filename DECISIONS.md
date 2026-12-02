@@ -10,13 +10,12 @@ judged on and what it pays for. The Proposer is a delivery-accountable product
 architect who bears the cost of scope creep, so it has a reason to hold a
 position. The Critic is a governance and risk architect,
 judged on Challenges that change the Proposal or draw a reasoned defence, not
-on how many it raises. It must argue through concrete CRM scenarios
-(confidentiality, cross-team visibility, contacts who leave, countries dormant
-by design, false positives), which keeps its Challenges specific. The facts of
+on how many it raises. Arguing through concrete CRM scenarios (confidentiality,
+contacts who leave, countries dormant by design) keeps its Challenges specific. The facts of
 each Round go into a briefing, never into the prompt.
 
-The first drafts failed as the brief predicts. Four changes, each tested on
-real runs:
+The first drafts failed as the brief predicts. Changes 2–4 in the tuning log,
+each tested on real runs, fixed four problems:
 
 - **Inflated severity.** In the baseline, 34 of 37 Challenges were blocking.
   The Critic met every revision with a new one, and three of five runs hit
@@ -25,10 +24,10 @@ real runs:
 - **Agents writing policy.** The Proposer invented confidentiality rules, and
   the Critic spent Rounds probing them. Fix: the Proposer names a deciding role
   instead, and the Critic escalates agent-made policy. Every run in the next
-  batch escalated policy to a named role.
-- **A loop I wrote myself.** Two prompt lines kept late Rounds going: the
+  six runs escalated policy to a named role.
+- **A chain I wrote myself.** Two prompt lines kept late Rounds going: the
   Proposer volunteered its own flaws, and the Critic withheld the signal while
-  waiting for something to attack. Removing both ended the chain.
+  waiting for something to attack. Removing both ended it.
 - **Defences recorded as agreement.** Once runs ended in Round 2, the Proposer
   defended in only one of six. The Critic's boundary Challenges granted the
   boundary and asked for a compensating control, which invites a revision. Now
@@ -66,24 +65,25 @@ Alternatives considered:
   another, costs a call every Round, and takes the signal from the Critic,
   which the brief says must give it.
 - **Convergence only.** Stopping when the Ledger stops changing cannot tell
-  agreement from deadlock. It survives as Stalemate, which ends with
+  agreement from two sides that have stopped moving. It survives as Stalemate, which ends with
   Contested questions, not with agreement.
 - **Trusting the Critic's flag alone.** "Satisfied" would then mean nothing
   that can be checked.
 
-After tuning, 11 of 12 runs and all nine golden-batch runs ended satisfied in
-2–4 Rounds. No real run produced a rejected signal, so only the scripted tests
+After tuning, all 12 runs ended satisfied, 11 in 2–3 Rounds, and so did all
+nine golden-batch runs, in 2–4. No real run produced a rejected signal, so only the scripted tests
 show that path; validation guarantees a valid ending rather than hoping for one.
 
 ## 3. Other choices
 
-- **The Ledger makes the output trustworthy.** The Disagreement Score
-  (2 × open Blocking + 1 × open Minor) is computed, not self-reported, and the
-  Decision Document is assembled from the Ledger: the Summarizer writes only
-  prose, so it cannot invent or drop a decision. The cost is heavier turns.
+- **The Ledger.** The Disagreement Score (2 × open Blocking + 1 × open Minor)
+  is computed, not self-reported, and the Decision Document is assembled from
+  the Ledger: the Summarizer writes only prose, so it cannot invent or drop a
+  decision. The cost is heavier turns.
 - **OpenRouter** (ADR 0003). One key gives every model family, so each role's
-  model is configuration. Proposer and Critic were meant to come from different
-  families; for cost, tuning ran DeepSeek in every role and gave that up.
+  model is configuration. Proposer and Critic should come from different
+  families, but for cost the tuning used DeepSeek in every role and the free
+  defaults are both Nvidia models: the separation is possible, not yet tested.
 - **One event stream.** The service only emits events; the console, the trace
   file and the live log are sinks. A live run and its replay are the same data,
   so the demo has an offline fallback.
@@ -95,19 +95,17 @@ show that path; validation guarantees a valid ending rather than hoping for one.
   two Critic reviews and one Proposer response.
 - **"Satisfied"** means no Blocking Challenge is open. Minor ones pass to humans
   rather than block the ending.
-- **"Cannot simply agree."** The prompts enforce it, and the engine flags
-  concessions under eight words and unanswered Challenges.
+- **"Cannot simply agree."** The prompts enforce it; the engine flags short
+  concessions and unanswered Challenges.
 - **Scoring.** Both kinds: a computed Disagreement Score, and self-reported
   Confidence checked against the open Blocking Challenges.
 - **"300 lines."** The engine (domain and application) is about 1,200 lines
-  without docstrings, mostly Ledger rules. I read the guidance as "keep the
-  orchestration simple", but the engine is still larger than the brief suggests.
+  without docstrings, mostly Ledger rules: larger than the brief suggests.
 
 ## 5. With more time
 
 I would catch turns whose message describes actions they did not record. In
 golden run 215345, both Round 2 turns described revisions and escalations in
-prose but recorded none, even after the re-ask. The Ledger stayed honest, but
-the Round was lost. The engine could re-ask for each Ledger ID the message names
+prose but recorded none, even after the re-ask. The Round was lost. The engine could re-ask for each Ledger ID the message names
 without a matching action. Unlike today's all-or-nothing re-ask, that would also
 catch a turn that answers only some Challenges (215338).

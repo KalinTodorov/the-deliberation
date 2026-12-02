@@ -6,7 +6,8 @@ How the Deliberation Engine is put together. Terms follow
 
 ## Components
 
-Four layers, ports and adapters. Each box is a module in `src/deliberation/`.
+Four layers, ports and adapters. Each box is a package in `src/deliberation/`,
+with its modules inside.
 
 ```
  ┌─ interfaces ──────────────────────────────────────────────────────────────┐
@@ -19,6 +20,7 @@ Four layers, ports and adapters. Each box is a module in `src/deliberation/`.
  │  openrouter.py ··· LlmClient       inputs.py ··· PromptRepository         │
  │  console.py, run_folder.py, live_log.py ··· EventSink                     │
  │  settings.py (YAML, .env)          markdown.py (Decision Document → .md)  │
+ │  errors.py (SetupError: what the engineer must fix before a run)          │
  └───────────────────────────────────┬───────────────────────────────────────┘
                                      │ implements ports
  ┌─ application ─────────────────────▼───────────────────────────────────────┐
@@ -63,7 +65,7 @@ One Deliberation, as `DeliberationService.run` executes it:
  deliberation_started
  for each Round, from 1 to the Round Ceiling:
    Proposer ── briefing ──▶ LlmClient ──▶ ProposerTurn ──▶ Ledger.apply_proposer_turn
-       rule_violation*         (invalid output: re-ask once, then run_failed)
+       rule_violation*
        turn_completed            (with a Ledger snapshot and usage)
    Critic   ── briefing ──▶ LlmClient ──▶ CriticTurn ──▶ apply verdicts, admit Challenges
        rule_violation*
@@ -76,8 +78,12 @@ One Deliberation, as `DeliberationService.run` executes it:
  decision_ready                  (assembled from the Ledger, scores and the prose)
 ```
 
-`*` repeats once per violation; `?` appears at most once a Round. Any failure
-ends the stream on `run_failed` instead of `decision_ready`.
+`*` repeats once per violation; `?` appears at most once a Round. Every call
+to a role goes through `DeliberationService._ask`, which re-asks once, before any
+event, for output that fails its schema (a second failure ends the stream on
+`run_failed` instead of `decision_ready`) and for a turn that leaves out every
+action it owes (the second answer is then accepted, and the Ledger flags what
+it left unanswered).
 
 The service only emits events. Sinks decide what to do with them:
 
