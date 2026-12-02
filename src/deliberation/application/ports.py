@@ -16,9 +16,15 @@ class LlmResponse:
 
 class LlmClient(Protocol):
     def complete(
-        self, *, system_prompt: str, briefing: str, tool_schema: dict[str, Any]
+        self,
+        *,
+        model: str,
+        temperature: float,
+        system_prompt: str,
+        briefing: str,
+        tool_schema: dict[str, Any],
     ) -> LlmResponse:
-        """Force a tool call and return its arguments plus usage."""
+        """Force a tool call on the given model and return its arguments plus usage."""
         ...
 
 

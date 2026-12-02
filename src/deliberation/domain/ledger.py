@@ -172,6 +172,14 @@ class Ledger:
             answered.add(response.challenge_id)
             violations.extend(self._apply_response(response))
         for new in turn.new_items:
+            if new.answers_challenge and new.answers_challenge not in self.challenges:
+                violations.append(
+                    RuleViolation(
+                        "unknown_id",
+                        f"new item links unknown Challenge {new.answers_challenge}",
+                    )
+                )
+                new = new.model_copy(update={"answers_challenge": None})
             self.add_item(new, self.round)
         for challenge in self.open_challenges():
             if challenge.id not in answered:
@@ -224,7 +232,8 @@ class Ledger:
             item.status = "revised"
             self._touch(item.id)
             return []
-        # concede
+        # concede: a substantive change even when the Challenge names a gap
+        self._touch(challenge.id)
         if item is not None:
             item.status = "withdrawn"
             self._touch(item.id)

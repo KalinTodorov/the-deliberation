@@ -15,7 +15,13 @@ class ScriptedLlm:
         self._script = list(script)
 
     def complete(
-        self, *, system_prompt: str, briefing: str, tool_schema: dict[str, Any]
+        self,
+        *,
+        model: str,
+        temperature: float,
+        system_prompt: str,
+        briefing: str,
+        tool_schema: dict[str, Any],
     ) -> LlmResponse:
         return LlmResponse(arguments=self._script.pop(0), usage=Usage())
 

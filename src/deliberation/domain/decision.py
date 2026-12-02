@@ -7,10 +7,10 @@ invented or dropped (SPEC, ticket 02).
 from pydantic import BaseModel, Field
 
 from deliberation.domain.events import Usage
-from deliberation.domain.ledger import Challenge, Ledger, ProposalItem
+from deliberation.domain.ledger import Challenge, Fate, Ledger, ProposalItem
 from deliberation.domain.scoring import RoundScore
-from deliberation.domain.termination import Termination
-from deliberation.domain.turns import SummarizerOutput
+from deliberation.domain.termination import Termination, TerminationReason
+from deliberation.domain.turns import Severity, SummarizerOutput
 
 
 class Provenance(BaseModel):
@@ -28,7 +28,7 @@ class ScopeEntry(BaseModel):
 class AssumptionEntry(BaseModel):
     id: str
     text: str
-    fate: str
+    fate: Fate
 
 
 class SuccessCriterionEntry(BaseModel):
@@ -44,7 +44,7 @@ class RejectedEntry(BaseModel):
 
 class OpenQuestion(BaseModel):
     challenge_id: str
-    severity: str
+    severity: Severity
     question: str
     why_it_matters: str
     deciding_role: str
@@ -68,7 +68,7 @@ class RunStats(BaseModel):
 
 class DecisionDocument(BaseModel):
     request: str
-    termination_reason: str
+    termination_reason: TerminationReason
     termination_explanation: str
     rounds: int
     summary: str

@@ -93,19 +93,33 @@ class DeliberationService:
     def _ask(self, role: str, schema: type[T], briefing: str, usages: list[Usage]) -> T:
         system_prompt = self._prompts.get(role)
         tool_schema = schema.model_json_schema()
+        role_config = {
+            "proposer": self._config.proposer,
+            "critic": self._config.critic,
+            "summarizer": self._config.summarizer,
+        }[role]
         response = self._llm.complete(
-            system_prompt=system_prompt, briefing=briefing, tool_schema=tool_schema
+            model=role_config.model,
+            temperature=role_config.temperature,
+            system_prompt=system_prompt,
+            briefing=briefing,
+            tool_schema=tool_schema,
         )
         usages.append(response.usage)
         try:
             return schema.model_validate(response.arguments)
         except ValidationError as first:
             retry = (
-                f"{briefing}\n\nYour previous output was invalid:\n{first}\n"
+                f"{briefing}\n\nYour previous output was invalid.\n"
+                f"Arguments: {response.arguments}\nErrors:\n{first}\n"
                 "Return corrected tool arguments."
             )
             second_response = self._llm.complete(
-                system_prompt=system_prompt, briefing=retry, tool_schema=tool_schema
+                model=role_config.model,
+                temperature=role_config.temperature,
+                system_prompt=system_prompt,
+                briefing=retry,
+                tool_schema=tool_schema,
             )
             usages.append(second_response.usage)
             try:
@@ -255,21 +269,25 @@ class DeliberationService:
             )
         )
 
-        summarizer_output = self._ask(
-            "summarizer",
-            SummarizerOutput,
-            summarizer_briefing("\n".join(transcript), ledger, termination),
-            usages,
-        )
-        duration_ms = int((time.monotonic() - start) * 1000)
-        document = assemble(
-            request=request,
-            ledger=ledger,
-            scores=scores,
-            summarizer=summarizer_output,
-            termination=termination,
-            usages=usages,
-            duration_ms=duration_ms,
-        )
+        try:
+            summarizer_output = self._ask(
+                "summarizer",
+                SummarizerOutput,
+                summarizer_briefing("\n".join(transcript), ledger, termination),
+                usages,
+            )
+            duration_ms = int((time.monotonic() - start) * 1000)
+            document = assemble(
+                request=request,
+                ledger=ledger,
+                scores=scores,
+                summarizer=summarizer_output,
+                termination=termination,
+                usages=usages,
+                duration_ms=duration_ms,
+            )
+        except DeliberationError as error:
+            self._emit(RunFailed(error=str(error)))
+            raise
         self._emit(DecisionReady(document=document.model_dump()))
         return document
