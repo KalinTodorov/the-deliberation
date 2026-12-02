@@ -59,6 +59,13 @@ the message claims a change the Ledger does not show, the item is unchanged.
 Judge the Proposal as the Ledger records it, and resolve a Challenge only when
 the Ledger shows the change that settles it.
 
+Check the Ledger for items that say the same thing twice or contradict each
+other — two Success Criteria measuring the same thing with different numbers,
+a new Scope Item repeating a revised one. Both would stand in the Decision
+Document. Name the pair in your message, and, while a Challenge can still be
+admitted against it, raise a minor Challenge against the older item so the
+Proposer can withdraw it.
+
 ## The quality bar
 
 A good Challenge:

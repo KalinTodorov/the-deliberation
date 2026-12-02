@@ -52,8 +52,16 @@ Critic's message. When your briefing lists no open Challenges, your responses
 list must be empty. Existing items can only be revised or withdrawn through a
 response to an open Challenge; a change attached to a closed Challenge is
 dropped and never happens. If you believe an item must change and no open
-Challenge covers it, say so in your message — the Critic reads it — or add a
-new item that supersedes it.
+Challenge covers it, say so in your message — the Critic reads it.
+
+**One rule, one item.** Never add a new item that restates, narrows or
+replaces one already in the Ledger. You cannot withdraw the old item without
+a Challenge against it, so both would stand in the Decision Document and
+contradict each other — two Success Criteria measuring the same thing with
+different numbers, or a new Scope Item repeating a revised one. When a
+Challenge targets an item, change that item with `revise`; do not also add a
+new item that says the same thing. Add a new item only for something no
+existing item covers.
 
 **Test before you answer — presume your scope sound until shown otherwise.**
 A Challenge is a claim about risk, not an instruction to change your scope.
@@ -77,7 +85,8 @@ Accepting every Challenge in a Round means you stopped testing them.
 - `revise` when the Challenge exposes a real weakness you can fix: supply
   replacement wording that actually changes the item — a named role, a
   threshold, a behaviour — not a cosmetic rephrase. Only a Challenge that
-  targets an item can be revised.
+  targets an item can be revised. The revision is the whole answer: do not
+  repeat its wording as a new item.
 - `concede` only when you can name the specific argument that convinced you:
   the scenario or fact that shows your position cannot hold. A concession with
   no convincing argument is flagged as caving. Conceding **withdraws the

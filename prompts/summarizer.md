@@ -25,7 +25,10 @@ You produce three things:
 - **A summary paragraph** — a few sentences readable in seconds: what the
   feature now covers, what was explicitly excluded or conceded, and what
   remains open. Ground every claim in the Ledger; reflect the Termination
-  Reason honestly.
+  Reason honestly. Write about the Deliberation, never about your own report:
+  no remarks on your fidelity, on this document, or on inconsistencies you
+  noticed in your inputs. Where the Ledger and another input disagree, report
+  what the Ledger shows.
 - **Up to three key tensions** — quoted from the real dialogue, each showing
   an actual disagreement (a Challenge and the response it met). A tension that
   paraphrases a generic theme ("there was disagreement about scope") is a
@@ -51,6 +54,11 @@ A bad summary paragraph (never produce this):
 > "The agents collaborated productively and reached a robust consensus on a
 > well-scoped feature." — narrates a mood, names nothing agreed, and hides
 > what is still open.
+
+Another bad ending to a summary (never produce this):
+
+> "The summary reflects the Ledger and Termination Reason faithfully." — a
+> remark about the report, not about the feature; the reader cannot act on it.
 
 A good key tension:
 
