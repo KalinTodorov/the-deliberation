@@ -104,10 +104,11 @@ def test_an_unknown_model_set_starts_no_run(runs_dir: Path):
     assert client.get("/api/runs").json() == []
 
 
-def test_presets_are_the_three_example_requests_from_the_brief(runs_dir: Path):
+def test_presets_are_the_example_requests_in_inputs(runs_dir: Path):
     presets = server(runs_dir).get("/api/presets").json()
 
-    assert {p["id"] for p in presets} == {"engagement-history", "goes-cold", "right-contact"}
+    assert len(presets) == 21
+    assert {"engagement-history", "goes-cold", "right-contact"} <= {p["id"] for p in presets}
     goes_cold = next(p for p in presets if p["id"] == "goes-cold")
     assert goes_cold == {
         "id": "goes-cold",

@@ -29,8 +29,9 @@ uv run deliberation run "The CRM should alert us when our relationship with a co
 
 The Feature Request is taken from the argument, then `--request-file` (a
 leading Markdown heading is ignored), then the `DELIBERATION_REQUEST`
-environment variable. `inputs/` holds the three example requests from the
-brief.
+environment variable. `inputs/` holds 21 example requests: the three from
+the brief and 18 more against the same System Context (`docs/example-requests.md`
+lists each with the ambiguity it hides and the question it should raise).
 
 Everything else comes from `config/engine.yaml`: the System Context document,
 the prompts folder, each role's model and temperature, and the termination and
@@ -43,8 +44,8 @@ uv run deliberation run --request-file inputs/goes-cold.md --round-ceiling 4 \
 
 `config/engine.yaml` runs on free OpenRouter models (about 50 requests a day,
 enough for a few runs). `config/engine.strong.yaml` is the paid profile used to
-tune the prompts: a Claude Sonnet Proposer against a GPT Critic, so the debate
-is not one model agreeing with itself:
+tune the prompts: DeepSeek V4.1 Flash in every role, cheap enough for repeated
+runs:
 
 ```bash
 uv run deliberation run --config config/engine.strong.yaml --request-file inputs/goes-cold.md
@@ -116,7 +117,8 @@ the code: `proposer.md`, `critic.md` and `summarizer.md` state the role's
 incentives, its quality bar and good and bad examples of a turn. The briefing
 each call receives carries only that Round's facts (the Ledger, the open
 Challenges, the other agent's latest turn); `tests/test_prompts.py` holds that
-line.
+line. `docs/tuning-log.md` records how the prompts were tuned on real runs:
+what each run showed, what changed and why, and the effect.
 
 ## Quality gates
 

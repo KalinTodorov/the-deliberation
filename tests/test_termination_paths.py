@@ -175,6 +175,66 @@ def test_a_reply_without_a_usable_tool_call_is_retried_once_and_recovers():
     assert "did not call the tool CriticTurn" in retry.briefing.removeprefix(first_try.briefing)
 
 
+# A turn that puts its actions only in the message, as DeepSeek sometimes does.
+EMPTY_PROPOSER_TURN = {
+    "message": "I revise S1, defend A2 and concede A1.",
+    "confidence": {"score": 0.6, "reason": "r"},
+}
+
+
+def test_a_proposer_turn_that_answers_no_open_challenge_is_asked_again():
+    script = [*SATISFIED_IN_ROUND_2[:2], EMPTY_PROPOSER_TURN, *SATISFIED_IN_ROUND_2[2:]]
+    document, sink, llm = run(script)
+
+    assert "run_failed" not in sink.types
+    assert document.termination_reason == "satisfied"
+    first_try, retry = llm.calls[2], llm.calls[3]
+    retry_note = retry.briefing.removeprefix(first_try.briefing)
+    assert "C1, C2, C3" in retry_note  # the Challenges it still owes an answer
+
+
+def test_an_opening_proposal_with_no_items_is_asked_again():
+    document, _, llm = run([EMPTY_PROPOSER_TURN, *SATISFIED_IN_ROUND_2])
+
+    assert document.termination_reason == "satisfied"
+    first_try, retry = llm.calls[0], llm.calls[1]
+    assert "new_items" in retry.briefing.removeprefix(first_try.briefing)
+
+
+def test_a_critic_turn_with_no_verdict_on_open_challenges_is_asked_again():
+    empty_critic = {"message": "C1 is settled.", "confidence": {"score": 0.5, "reason": "r"}}
+    script = [*SATISFIED_IN_ROUND_2[:3], empty_critic, *SATISFIED_IN_ROUND_2[3:]]
+    document, _, llm = run(script)
+
+    assert document.termination_reason == "satisfied"
+    first_try, retry = llm.calls[3], llm.calls[4]
+    assert "C1, C2, C3" in retry.briefing.removeprefix(first_try.briefing)
+
+
+def test_an_opening_review_that_raises_no_challenge_is_asked_again():
+    empty_review = {"message": "S1 is undefined.", "confidence": {"score": 0.5, "reason": "r"}}
+    script = [SATISFIED_IN_ROUND_2[0], empty_review, *SATISFIED_IN_ROUND_2[1:]]
+    document, _, llm = run(script)
+
+    assert document.termination_reason == "satisfied"
+    first_try, retry = llm.calls[1], llm.calls[2]
+    assert "new_challenges" in retry.briefing.removeprefix(first_try.briefing)
+
+
+def test_a_turn_still_missing_its_actions_after_the_retry_is_accepted():
+    script = [
+        *SATISFIED_IN_ROUND_2[:2],
+        EMPTY_PROPOSER_TURN,
+        EMPTY_PROPOSER_TURN,
+        *SATISFIED_IN_ROUND_2[3:],
+    ]
+    _, sink, _ = run(script)
+
+    assert "run_failed" not in sink.types
+    unanswered = [e for e in sink.events if e.type == "rule_violation"]
+    assert {e.kind for e in unanswered} == {"unanswered_challenge"}
+
+
 def test_a_failed_model_call_emits_run_failed_and_aborts_cleanly():
     refused = LlmError("OpenRouter refused the call: 402 Insufficient credits")
     sink = RecordingSink()

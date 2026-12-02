@@ -5,7 +5,7 @@ cleanly; a failed model call aborts it the same way.
 """
 
 import time
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import asdict
 from typing import TypeVar
 
@@ -106,16 +106,26 @@ class DeliberationService:
             )
         )
 
-    def _ask(self, role: Role, schema: type[T], briefing: str, usages: list[Usage]) -> T:
+    def _ask(
+        self,
+        role: Role,
+        schema: type[T],
+        briefing: str,
+        usages: list[Usage],
+        missing: Callable[[T], str | None] | None = None,
+    ) -> T:
         """Ask a role for its turn. Invalid output is re-asked once with the
-        problem attached; a second failure, or a failed call, aborts."""
+        problem attached; a second failure, or a failed call, aborts. A valid
+        turn that leaves out actions it owes (``missing`` names them) is also
+        re-asked once, but a second such turn is accepted: the Ledger flags
+        what it left unanswered."""
         role_config = {
             "proposer": self._config.proposer,
             "critic": self._config.critic,
             "summarizer": self._config.summarizer,
         }[role]
         problem: str | None = None
-        for _ in range(2):
+        for attempt in range(2):
             prompt = briefing
             if problem is not None:
                 prompt = (
@@ -138,9 +148,14 @@ class DeliberationService:
                 raise DeliberationError(f"{role}: {error}") from error
             usages.append(response.usage)
             try:
-                return schema.model_validate(response.arguments)
+                turn = schema.model_validate(response.arguments)
             except ValidationError as error:
                 problem = f"Arguments: {response.arguments}\nErrors:\n{error}"
+                continue
+            gap = missing(turn) if missing is not None and attempt == 0 else None
+            if gap is None:
+                return turn
+            problem = gap
         raise DeliberationError(f"{role} produced invalid output twice: {problem}")
 
     def run(self, request: str, system_context: str) -> DecisionDocument:
@@ -179,6 +194,7 @@ class DeliberationService:
                 ProposerTurn,
                 proposer_briefing(system_context, request, ledger, last_critic_turn),
                 usages,
+                missing=lambda turn: _missing_proposer_actions(turn, ledger),
             )
             self._emit_violations(round_number, ledger.apply_proposer_turn(proposer_turn))
             new_items = ledger.items_proposed_in(round_number)
@@ -207,6 +223,7 @@ class DeliberationService:
                     self._config.challenge_rules.per_round_limit,
                 ),
                 usages,
+                missing=lambda turn: _missing_critic_actions(turn, ledger),
             )
             violations = ledger.apply_verdicts(critic_turn.verdicts)
             admission = ledger.admit_challenges(
@@ -296,3 +313,35 @@ class DeliberationService:
         )
         self._emit(DecisionReady(document=document.model_dump()))
         return document
+
+
+def _missing_proposer_actions(turn: ProposerTurn, ledger: Ledger) -> str | None:
+    """The actions a Proposer turn owes but left out entirely, if any."""
+    if not ledger.items and not turn.new_items:
+        return (
+            "It proposed no Ledger Items: put the opening Proposal's items in "
+            "`new_items`, not only in the message."
+        )
+    owed = [c.id for c in ledger.open_challenges()]
+    if owed and not turn.responses:
+        return (
+            f"It answered none of the open Challenges ({', '.join(owed)}): put one "
+            "response per Challenge in `responses`, not only in the message."
+        )
+    return None
+
+
+def _missing_critic_actions(turn: CriticTurn, ledger: Ledger) -> str | None:
+    """The actions a Critic turn owes but left out entirely, if any."""
+    if not ledger.challenges and not turn.new_challenges:
+        return (
+            "Its opening review raised no Challenge: put the Challenges in "
+            "`new_challenges`, not only in the message."
+        )
+    owed = [c.id for c in ledger.open_challenges()]
+    if owed and not turn.verdicts:
+        return (
+            f"It gave no verdict on the open Challenges ({', '.join(owed)}): put one "
+            "verdict per Challenge in `verdicts`, not only in the message."
+        )
+    return None
