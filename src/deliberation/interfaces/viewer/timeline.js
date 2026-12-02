@@ -1,5 +1,5 @@
 // The timeline model: a run's events, up to the current step, arranged for
-// display. Pure: no DOM and no fetching, so live and replay share it.
+// display. Pure: no DOM and no fetching, so a live view can reuse it (ticket 09).
 
 /**
  * Arrange events[0..step] into the header, Rounds and ending.
@@ -24,7 +24,7 @@ export function buildTimeline(events, step) {
         timeline.start = { ...event, index };
         break;
       case "turn_completed":
-        roundFor(event.round)[event.role].push({ kind: "turn", index, ...turnView(event) });
+        roundFor(event.round)[event.role].push({ kind: "turn", index, ...turnEntry(event) });
         break;
       case "rule_violation": {
         // A violation is reported just before the turn it belongs to, so it
@@ -55,17 +55,19 @@ export function buildTimeline(events, step) {
 }
 
 /** A turn with each action resolved against the Ledger snapshot it produced. */
-function turnView(event) {
+function turnEntry(event) {
   const items = event.ledger?.items ?? {};
   const challenges = event.ledger?.challenges ?? {};
   const actions = event.actions.map((action) => {
     const [verb, id] = action.split(" ");
     const challenge = challenges[id];
     const item = items[id];
+    // A dropped Challenge never entered the Ledger; its rule violation says why.
+    const dropped = verb === "dropped" ? "not admitted to the Ledger (see the rule violation)" : "";
     return {
       verb,
       id,
-      text: challenge?.challenge ?? item?.text ?? "",
+      text: challenge?.challenge ?? item?.text ?? dropped,
       severity: verb === "new" ? challenge?.severity ?? null : null,
       target: verb === "new" ? challenge?.target ?? challenge?.gap ?? null : null,
     };

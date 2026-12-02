@@ -240,21 +240,23 @@ def test_the_viewer_page_is_served_at_the_root(runs_dir: Path):
 
 def test_every_asset_the_viewer_loads_is_served_with_a_type_the_browser_accepts(runs_dir: Path):
     client = server(runs_dir, api_key=None)
-    page = client.get("/").text
-    assets = re.findall(r'(?:src|href)="\./([^"]+)"', page)
-    # Imports between modules are relative too: follow them.
-    for asset in assets:
-        if asset.endswith(".js"):
-            source = client.get(f"/{asset}").text
-            assets += [a for a in re.findall(r'from "\./([^"]+)"', source) if a not in assets]
-
     expected = {".js": "text/javascript", ".css": "text/css"}
-    assert {Path(a).suffix for a in assets} == set(expected)
-    for asset in assets:
+    # Start from what the page links to, then follow the modules' own imports.
+    to_visit = re.findall(r'(?:src|href)="\./([^"]+)"', client.get("/").text)
+    seen: set[str] = set()
+    while to_visit:
+        asset = to_visit.pop()
+        if asset in seen:
+            continue
+        seen.add(asset)
         response = client.get(f"/{asset}")
         assert response.status_code == 200, asset
         # Browsers refuse an ES module served as anything but JavaScript.
         assert response.headers["content-type"].startswith(expected[Path(asset).suffix]), asset
+        if asset.endswith(".js"):
+            to_visit += re.findall(r'from "\./([^"]+)"', response.text)
+
+    assert {Path(a).suffix for a in seen} >= set(expected)
 
 
 def test_the_viewer_loads_nothing_from_the_internet(runs_dir: Path):

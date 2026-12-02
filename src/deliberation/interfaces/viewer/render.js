@@ -1,9 +1,9 @@
 // Draws a timeline (see timeline.js) as DOM. Agent and model text is always
 // set as text, never as HTML, so nothing a model writes can inject markup.
 
-const ROLE_LABELS = { proposer: "Proposer", critic: "Critic" };
+const ROLE_LABELS = { proposer: "Proposer", critic: "Critic", summarizer: "Summarizer" };
 
-const REASON_LABELS = {
+export const REASON_LABELS = {
   satisfied: "Satisfied",
   stalemate: "Stalemate",
   ceiling: "Round Ceiling reached",
@@ -72,7 +72,7 @@ export function renderTimeline(container, timeline, step) {
 
 function startView(start) {
   const models = Object.entries(start.models ?? {}).map(([role, model]) =>
-    el("span", "model", `${role}: ${model}`),
+    el("span", "model", `${ROLE_LABELS[role] ?? role}: ${model}`),
   );
   return el(
     "section",

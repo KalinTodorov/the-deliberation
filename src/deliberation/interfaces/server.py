@@ -46,9 +46,6 @@ log = logging.getLogger(__name__)
 
 # The viewer: plain HTML, CSS and JavaScript modules, served as they are.
 VIEWER_DIR = Path(__file__).parent / "viewer"
-# Some Windows registries map .js to text/plain, and browsers refuse to load
-# an ES module served as anything but JavaScript.
-mimetypes.add_type("text/javascript", ".js")
 
 
 class StartRun(BaseModel):
@@ -165,6 +162,9 @@ def create_app(
         )
 
     # Mounted last, so every /api route above wins over a file of the same name.
+    # Some Windows registries map .js to text/plain, and browsers refuse to
+    # load an ES module served as anything but JavaScript.
+    mimetypes.add_type("text/javascript", ".js")
     app.mount("/", StaticFiles(directory=VIEWER_DIR, html=True), name="viewer")
     return app
 

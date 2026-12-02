@@ -3,7 +3,7 @@
 //   Home / End        first / last event
 //   P                 auto-play on or off
 
-import { renderTimeline } from "./render.js";
+import { REASON_LABELS, renderTimeline } from "./render.js";
 import { buildTimeline } from "./timeline.js";
 
 const BASE_DELAY_MS = 3000; // one event per 3 s at 1× speed
@@ -16,7 +16,10 @@ const progress = $("progress");
 const playButton = $("play");
 const speed = $("speed");
 
-const state = { events: [], step: 0, timer: null };
+const state = { runs: [], events: [], step: 0, timer: null };
+
+// What the server's own stream adds to a trace that never ended.
+const INTERRUPTED = { type: "run_failed", error: "the run was interrupted before it ended" };
 
 async function getJson(url) {
   const response = await fetch(url);
@@ -26,12 +29,14 @@ async function getJson(url) {
 
 function runLabel(run) {
   const request = run.request.length > 70 ? `${run.request.slice(0, 69)}…` : run.request;
-  const ending = run.termination_reason ?? run.outcome;
+  const outcome = run.outcome[0].toUpperCase() + run.outcome.slice(1);
+  const ending = REASON_LABELS[run.termination_reason] ?? outcome;
   return `${request} · ${ending} · ${run.rounds} ${run.rounds === 1 ? "Round" : "Rounds"}`;
 }
 
 async function loadRuns() {
   const runs = await getJson("/api/runs");
+  state.runs = runs;
   const groups = [
     ["Golden runs", runs.filter((r) => r.golden)],
     ["Local runs", runs.filter((r) => !r.golden)],
@@ -51,6 +56,8 @@ async function openRun(runId) {
   stopPlaying();
   try {
     state.events = await getJson(`/api/runs/${encodeURIComponent(runId)}/trace`);
+    const run = state.runs.find((r) => r.id === runId);
+    if (run?.outcome === "interrupted") state.events.push(INTERRUPTED);
   } catch (error) {
     showMessage(`Could not load the run: ${error.message}`);
     return;
@@ -67,19 +74,24 @@ function goTo(step) {
   const current = renderTimeline(timelineNode, buildTimeline(state.events, state.step), state.step);
   current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   scrubber.value = state.step;
-  progress.textContent = `${state.step + 1} / ${state.events.length}`;
+  progress.textContent = state.events.length ? `${state.step + 1} / ${state.events.length}` : "0 / 0";
   if (state.step >= last) stopPlaying();
 }
 
+const next = () => goTo(state.step + 1);
+const previous = () => goTo(state.step - 1);
+const first = () => goTo(0);
+const last = () => goTo(state.events.length - 1);
+
 function scheduleNext() {
   state.timer = setTimeout(() => {
-    goTo(state.step + 1);
+    next();
     if (state.timer !== null) scheduleNext();
   }, BASE_DELAY_MS / Number(speed.value));
 }
 
 function startPlaying() {
-  if (state.step >= state.events.length - 1) goTo(0); // replay from the top
+  if (state.step >= state.events.length - 1) first(); // replay from the top
   playButton.textContent = "⏸ Pause";
   playButton.setAttribute("aria-pressed", "true");
   scheduleNext();
@@ -101,14 +113,15 @@ function showMessage(text) {
   timelineNode.replaceChildren(note);
 }
 
+// PageUp and PageDown are what a presentation clicker sends.
 const KEYS = {
-  ArrowRight: () => goTo(state.step + 1),
-  " ": () => goTo(state.step + 1),
-  PageDown: () => goTo(state.step + 1),
-  ArrowLeft: () => goTo(state.step - 1),
-  PageUp: () => goTo(state.step - 1),
-  Home: () => goTo(0),
-  End: () => goTo(state.events.length - 1),
+  ArrowRight: next,
+  " ": next,
+  PageDown: next,
+  ArrowLeft: previous,
+  PageUp: previous,
+  Home: first,
+  End: last,
   p: togglePlaying,
   P: togglePlaying,
 };
@@ -135,10 +148,10 @@ scrubber.addEventListener("input", () => goTo(Number(scrubber.value)));
 document.addEventListener("click", (event) => event.target.closest("button")?.blur());
 scrubber.addEventListener("change", () => scrubber.blur());
 playButton.addEventListener("click", togglePlaying);
-$("first").addEventListener("click", () => goTo(0));
-$("previous").addEventListener("click", () => goTo(state.step - 1));
-$("next").addEventListener("click", () => goTo(state.step + 1));
-$("last").addEventListener("click", () => goTo(state.events.length - 1));
+$("first").addEventListener("click", first);
+$("previous").addEventListener("click", previous);
+$("next").addEventListener("click", next);
+$("last").addEventListener("click", last);
 speed.addEventListener("change", () => {
   if (state.timer !== null) {
     stopPlaying();
