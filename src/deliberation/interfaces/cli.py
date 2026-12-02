@@ -1,15 +1,18 @@
 """The command line: ``deliberation run`` starts one real Deliberation
 through OpenRouter (SPEC user stories 1-11); ``deliberation serve`` starts
-the demo server; ``deliberation eval --grade`` grades finished runs against
-the example requests' Hidden Ambiguities and Target Questions.
+the demo server; ``deliberation eval`` deliberates the example requests anew
+and grades each against its Hidden Ambiguities and Target Question, or with
+``--grade`` re-grades finished runs with no new debate.
 
     uv run deliberation run "The CRM should alert us when ..."
     uv run deliberation run --request-file inputs/goes-cold.md --round-ceiling 4
     uv run deliberation run --set critic.model=openai/gpt-4.1 --set critic.temperature=0.3
     uv run deliberation serve --port 8000
+    uv run deliberation eval --only goes-cold right-contact --model-set paid --jobs 2
     uv run deliberation eval --grade 20261202-215334-the-crm-should-alert-us
 
-Setup problems (no API key, no request, a bad setting, an unknown run) are
+Setup problems (no API key, no request, a bad setting, an unknown run,
+request name or model set) are
 reported before any model is called, with exit code 2. A Deliberation that
 aborts exits with 1.
 """
@@ -22,9 +25,9 @@ from pathlib import Path
 
 from deliberation.application.evaluation import FinishedRun
 from deliberation.application.service import DeliberationError
-from deliberation.domain.evaluation import Expectation, find_expectation
+from deliberation.domain.evaluation import Expectation, RequestResult, find_expectation
 from deliberation.infrastructure.errors import SetupError
-from deliberation.infrastructure.eval_report import headline_text
+from deliberation.infrastructure.eval_report import headline_text, result_line
 from deliberation.infrastructure.expectations import load_expectations
 from deliberation.infrastructure.inputs import (
     FilePromptRepository,
@@ -40,7 +43,7 @@ from deliberation.infrastructure.settings import (
     optional_api_key,
     require_api_key,
 )
-from deliberation.interfaces.composition import grade_runs, run_deliberation
+from deliberation.interfaces.composition import grade_runs, run_and_grade, run_deliberation
 
 RUNS_DIR = Path("runs")
 PRESETS_DIR = Path("inputs")
@@ -76,14 +79,25 @@ def _parser() -> argparse.ArgumentParser:
     serve.add_argument("--port", type=int, default=8000, help="the port to listen on")
     _add_settings_arguments(serve)
     evaluate = commands.add_parser(
-        "eval", help="grade finished runs against the example requests' expectations"
+        "eval", help="deliberate the example requests and grade each against its expectations"
+    )
+    evaluate.add_argument(
+        "--only",
+        nargs="+",
+        metavar="NAME",
+        help="run only these example requests, by input file name (e.g. goes-cold)",
+    )
+    evaluate.add_argument(
+        "--model-set", help="debate on this configured model set instead of the configured models"
+    )
+    evaluate.add_argument(
+        "--jobs", type=int, default=4, help="Deliberations run at once (default 4)"
     )
     evaluate.add_argument(
         "--grade",
         nargs="+",
-        required=True,
         metavar="RUN_ID",
-        help="re-grade these existing runs (golden or local); no new debate",
+        help="re-grade these existing runs (golden or local) instead; no new debate",
     )
     _add_settings_arguments(evaluate)
     return parser
@@ -173,7 +187,38 @@ def _runs_to_grade(
     return matched
 
 
+def _selected(
+    names: Sequence[str] | None, expectations: Sequence[Expectation]
+) -> list[Expectation]:
+    """The named example requests, in the order of the examples; all of them
+    when none are named."""
+    if not names:
+        return list(expectations)
+    known = {e.name for e in expectations}
+    unknown = [name for name in names if name not in known]
+    if unknown:
+        raise SetupError(
+            f"No example request '{unknown[0]}' in {EXAMPLE_REQUESTS}; "
+            f"the names are the request files in {PRESETS_DIR}, e.g. goes-cold"
+        )
+    return [e for e in expectations if e.name in names]
+
+
 def _eval(args: argparse.Namespace) -> int:
+    if args.grade and (args.only or args.model_set):
+        print(
+            "error: --grade re-grades existing runs on the models they ran on; "
+            "--only and --model-set choose fresh runs",
+            file=sys.stderr,
+        )
+        return 2
+    if args.jobs < 1:
+        print("error: --jobs must be at least 1", file=sys.stderr)
+        return 2
+    return _grade(args) if args.grade else _run_and_grade(args)
+
+
+def _grade(args: argparse.Namespace) -> int:
     try:
         env = load_environment()
         settings = load_settings(args.config, args.set)
@@ -194,8 +239,47 @@ def _eval(args: argparse.Namespace) -> int:
         now=datetime.now(),
     )
     for result in report.results:
-        outcome = result.error if result.status != "graded" else "graded"
-        print(f"{result.name} ({result.run_id}): {outcome}")
+        print(result_line(result))
+    print(f"\n{headline_text(report.headline)}\nReport: {folder}")
+    return 0
+
+
+def _run_and_grade(args: argparse.Namespace) -> int:
+    try:
+        env = load_environment()
+        settings = load_settings(args.config, args.set, model_set=args.model_set)
+        expectations = _selected(args.only, load_expectations(EXAMPLE_REQUESTS, PRESETS_DIR))
+        api_key = require_api_key(env)
+        prompts = FilePromptRepository(settings.prompts)
+        system_context = read_system_context(settings.system_context)
+    except SetupError as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 2
+
+    models = ", ".join(f"{role}={model}" for role, model in settings.engine.models().items())
+    print(
+        f"Eval of {len(expectations)} example requests, {args.jobs} at a time\n"
+        f"  Models: {models}\n  Grader: {settings.engine.grader.model}"
+    )
+    finished = 0
+
+    def progress(result: RequestResult) -> None:
+        nonlocal finished
+        finished += 1
+        print(f"[{finished}/{len(expectations)}] {result_line(result)}", flush=True)
+
+    folder, report = run_and_grade(
+        expectations=expectations,
+        system_context=system_context,
+        prompts=prompts,
+        config=settings.engine,
+        llm=OpenRouterClient(api_key),
+        runs_dir=RUNS_DIR,
+        evals_dir=EVALS_DIR,
+        jobs=args.jobs,
+        clock=datetime.now,
+        progress=progress,
+    )
     print(f"\n{headline_text(report.headline)}\nReport: {folder}")
     return 0
 

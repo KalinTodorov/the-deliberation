@@ -26,8 +26,8 @@ API_KEY_VARIABLE = "OPENROUTER_API_KEY"
 class Settings:
     """Where the System Context and prompts live, the engine's own
     configuration, validated against the domain's types, and the named model
-    sets a live run started from the viewer may choose instead of the
-    configured models (each names a model for every role)."""
+    sets a live run started from the viewer, or an Eval, may choose instead of
+    the configured models (each names a model for every role)."""
 
     system_context: Path
     prompts: Path
@@ -75,9 +75,26 @@ def _apply_override(data: dict[str, Any], override: str) -> None:
     node[leaf] = yaml.safe_load(raw)
 
 
-def load_settings(path: Path, overrides: Sequence[str] = ()) -> Settings:
-    """Read the configuration file, apply the overrides in order, and validate.
-    Relative paths in the file are relative to the file itself."""
+def _apply_model_set(data: dict[str, Any], name: str) -> None:
+    """Put the named model set's models in place of the configured ones."""
+    model_sets = data.get("model_sets") or {}
+    models = model_sets.get(name) if isinstance(model_sets, dict) else None
+    if not isinstance(models, dict):
+        known = ", ".join(model_sets) if isinstance(model_sets, dict) else ""
+        raise SetupError(f"No model set '{name}' is configured (known: {known or 'none'})")
+    for role, model in models.items():
+        role_section = data.setdefault(role, {})
+        if isinstance(role_section, dict):
+            role_section["model"] = model
+
+
+def load_settings(
+    path: Path, overrides: Sequence[str] = (), model_set: str | None = None
+) -> Settings:
+    """Read the configuration file, put the named model set's models in place
+    of the configured ones, apply the overrides in order, and validate. So an
+    override wins over the model set. Relative paths in the file are relative
+    to the file itself."""
     try:
         data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
     except FileNotFoundError:
@@ -86,6 +103,8 @@ def load_settings(path: Path, overrides: Sequence[str] = ()) -> Settings:
         raise SetupError(f"Configuration file {path} is not valid YAML: {error}") from error
     if not isinstance(data, dict):
         raise SetupError(f"Configuration file {path} must be a mapping of settings")
+    if model_set is not None:
+        _apply_model_set(data, model_set)
     for override in overrides:
         _apply_override(data, override)
     missing = [key for key in PATH_KEYS if not data.get(key)]

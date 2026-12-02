@@ -34,9 +34,11 @@ grader:
   model: anthropic/claude-haiku-5.5
   temperature: 0.0
 
-# The model sets the viewer's live-run dialog offers, the first preselected.
-# Each names a model for every role and replaces only the models above;
-# temperatures and rules stay. The CLI always uses the models above.
+# The model sets the viewer's live-run dialog offers, the first preselected,
+# and that `deliberation eval --model-set NAME` may choose. Each names a model
+# for every role and replaces only the models above; temperatures and rules
+# stay, and --set overrides still win. `deliberation run`, and an Eval with no
+# model set named, use the models above.
 # DeepSeek V4.1 Flash 1017 is the paid set: cheap, and it supports forced
 # tool calls (OpenRouter catalogue, checked 2026-12-02). It puts the Proposer
 # and Critic on one model, so it trades story 31's separation for cost.

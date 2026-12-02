@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from deliberation.infrastructure.errors import SetupError
 from deliberation.infrastructure.inputs import FilePromptRepository
 from deliberation.infrastructure.settings import load_settings
 
@@ -42,3 +43,22 @@ def test_the_grader_comes_from_another_model_family_than_the_debate(name: str):
 
     assert grader.temperature == 0.0
     assert grader.model.split("/")[0] not in {m.split("/")[0] for m in debate}
+
+
+def test_a_model_set_replaces_the_debate_models_and_overrides_still_win():
+    settings = load_settings(CONFIG / "engine.yaml", ["critic.model=x/critic"], model_set="paid")
+
+    assert settings.engine.models() == {
+        "proposer": "deepseek/deepseek-v4.1-flash-1017",
+        "critic": "x/critic",
+        "summarizer": "deepseek/deepseek-v4.1-flash-1017",
+    }
+    assert settings.engine.grader.model == "anthropic/claude-haiku-5.5"
+    assert settings.engine.proposer.temperature == 0.7
+
+
+def test_an_unknown_model_set_is_a_setup_error_naming_the_known_ones():
+    with pytest.raises(
+        SetupError, match=r"No model set 'cheap' is configured \(known: free, paid\)"
+    ):
+        load_settings(CONFIG / "engine.yaml", model_set="cheap")

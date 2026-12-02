@@ -26,7 +26,7 @@ with its modules inside.
                                      │ implements ports
  ┌─ application ─────────────────────▼───────────────────────────────────────┐
  │  service.py   the Deliberation loop: ask, apply, score, decide            │
- │  evaluation.py the Eval: grade finished Decision Documents                │
+ │  evaluation.py the Eval: run Deliberations, grade their Decision Documents│
  │  briefings.py what each role sees in a Round                              │
  │  ports.py     LlmClient, EventSink, PromptRepository                      │
  │  config.py    models, termination and Challenge rules                     │

@@ -32,6 +32,26 @@ def headline_text(headline: Headline) -> str:
     return line
 
 
+def result_line(result: RequestResult) -> str:
+    """One line on how one request went, as the terminal shows it, e.g.
+    ``goes-cold (<run ID>): 4/5 surfaced (1 partly, 0 missed) · Target
+    Question reached``."""
+    if result.status == "run_failed":
+        outcome = f"run failed: {result.error}"
+    elif result.status == "grading_failed":
+        outcome = f"grading failed: {result.error}"
+    else:
+        kinds = [a.verdict for a in result.ambiguities]
+        target = result.target_verdict
+        reached = target is not None and target.verdict == "reached"
+        outcome = (
+            f"{kinds.count('surfaced')}/{len(kinds)} surfaced "
+            f"({kinds.count('partly')} partly, {kinds.count('missed')} missed) · "
+            f"Target Question {'reached' if reached else 'not reached'}"
+        )
+    return f"{result.name} ({result.run_id}): {outcome}"
+
+
 def _cell(text: str) -> str:
     """Text safe inside a Markdown table cell."""
     return " ".join(text.split()).replace("|", "\\|") or "—"

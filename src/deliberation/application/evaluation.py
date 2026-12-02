@@ -3,12 +3,17 @@ Ambiguities and Target Question of their Feature Requests, one forced Grader
 call each through the LLM port. The Grader runs only after a Deliberation has
 ended and has no say in how it ends.
 
+A fresh Eval first deliberates each request through the deliberation service,
+several at once. A Deliberation that aborts is reported as a failed run, with
+its error, and is never graded.
+
 Like the agents, the Grader is re-asked once with the error when its answer
 fails validation; a second failure, or a failed call, is a grading failure,
 never a "missed".
 """
 
 from collections.abc import Callable, Mapping, Sequence
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 
 from pydantic import ValidationError
@@ -16,11 +21,13 @@ from pydantic import ValidationError
 from deliberation.application.briefings import grader_briefing
 from deliberation.application.config import EngineConfig
 from deliberation.application.ports import (
+    EventSink,
     InvalidOutputError,
     LlmClient,
     LlmError,
     PromptRepository,
 )
+from deliberation.application.service import DeliberationError, DeliberationService
 from deliberation.domain.decision import DecisionDocument
 from deliberation.domain.evaluation import (
     GRADER,
@@ -44,6 +51,11 @@ class FinishedRun:
     models: Mapping[str, str]
 
 
+# Opens the record of a fresh run of an expectation's Feature Request: its run
+# ID and the sinks that keep its events (in the CLI, its normal run folder).
+RecordRun = Callable[[Expectation], tuple[str, Sequence[EventSink]]]
+
+
 class GradingError(Exception):
     """The Grader gave no usable answer: invalid twice, or a failed call."""
 
@@ -64,6 +76,50 @@ class EvalService:
     def grade(self, runs: Sequence[tuple[Expectation, FinishedRun]]) -> list[RequestResult]:
         """Grade each finished run against its expectation, in order."""
         return [self._grade_one(expectation, run) for expectation, run in runs]
+
+    def run_and_grade(
+        self,
+        expectations: Sequence[Expectation],
+        system_context: str,
+        *,
+        record: RecordRun,
+        jobs: int,
+        progress: Callable[[RequestResult], None],
+    ) -> list[RequestResult]:
+        """Deliberate each expectation's Feature Request anew, then grade it,
+        up to ``jobs`` at once. ``progress`` hears of each result as it is
+        ready, on the caller's thread; the results keep the expectations'
+        order."""
+        with ThreadPoolExecutor(max_workers=jobs) as pool:
+            futures = {
+                pool.submit(self._run_and_grade_one, expectation, system_context, record): n
+                for n, expectation in enumerate(expectations)
+            }
+            results: dict[int, RequestResult] = {}
+            for future in as_completed(futures):
+                result = future.result()
+                progress(result)
+                results[futures[future]] = result
+        return [results[n] for n in range(len(expectations))]
+
+    def _run_and_grade_one(
+        self, expectation: Expectation, system_context: str, record: RecordRun
+    ) -> RequestResult:
+        run_id, sinks = record(expectation)
+        service = DeliberationService(self._llm, self._prompts, sinks, self._config)
+        try:
+            document = service.run(expectation.request, system_context)
+        except DeliberationError as error:
+            return RequestResult(
+                name=expectation.name,
+                title=expectation.title,
+                run_id=run_id,
+                status="run_failed",
+                error=str(error),
+                models=self._config.models(),
+                target_question=expectation.target_question,
+            )
+        return self._grade_one(expectation, FinishedRun(run_id, document, self._config.models()))
 
     def _grade_one(self, expectation: Expectation, run: FinishedRun) -> RequestResult:
         document = run.document
