@@ -93,6 +93,16 @@ Challenge, and a collapsible table of tokens, latency and cost per turn. The
 Decision Document tab renders the final document once the Deliberation has
 ended.
 
+Turn cards are compact, so a whole debate fits in a screen or two. Each card
+has a header line with the role, Round and Confidence, a message cut to two
+lines, and one line per action (verb, Ledger ID, severity, target and text cut
+short). Click a message to read it in full with the Confidence reason; click
+again to collapse it. Click an action, or a row of the Ledger, to select its
+Ledger ID: every action and Ledger row with that ID expands and is
+highlighted, and the Ledger panel scrolls to the row. Only one ID is selected
+at a time, and clicking it again clears the selection. Messages, actions and
+Ledger rows are buttons, so `Tab` and `Enter` or `Space` work too.
+
 ![The viewer showing the "goes cold" golden run's current state: the finished
 debate with the Proposer's card in blue and the Critic's in amber, the full
 5 → 0 Disagreement Score chart, and the final Ledger with S1 marked
@@ -103,7 +113,9 @@ free or the paid models (DeepSeek V4.1 Flash 1017 for every role; the sets are
 `model_sets` in `config/engine.yaml`), then pick one of the example requests or
 type your own. Its events arrive in the same timeline a replay uses: the view
 fills in as they arrive and keeps the newest turn in view, with a ● Live badge
-in the header while the run streams. While an agent works, a placeholder card
+in the header while the run streams. While an ID is selected, new events keep
+the selection and the view stays where it is; clear the selection to follow
+the newest turn again. While an agent works, a placeholder card
 says who is writing. A failure ends on an
 error card, and the finished run is in the run picker at once, ready to replay.
 Without `OPENROUTER_API_KEY` the dialog says live runs are off and why.

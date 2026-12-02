@@ -1,6 +1,8 @@
 // Current-state mode: pick a run and see it as it stands. A replay opens on
 // the finished debate; a live run fills in as events arrive and keeps the
-// newest turn in view.
+// newest turn in view. Turn cards are compact: clicking a turn's message
+// expands it, and clicking a Ledger ID (on an action or a Ledger row) selects
+// it, expanding and highlighting every place it appears.
 //   D                 the Decision Document tab, or back to the debate
 //   L                 show or hide the side panels
 //   N                 start a live run
@@ -32,10 +34,14 @@ const launcherDialog = $("launcher");
 
 // `following` stops the live stream of the run being shown, if there is one;
 // `quiet` holds once that stream has paused (see QUIET_MS); `opened` counts
-// the runs opened, so a slow load can tell it was overtaken.
+// the runs opened, so a slow load can tell it was overtaken. `selected` is
+// the one selected Ledger ID, or null; `expanded` holds the keys of the
+// turns whose message is shown in full. Both survive new live events.
 const state = {
   runs: [],
   events: [],
+  selected: null,
+  expanded: new Set(),
   following: null,
   quiet: false,
   quietTimer: null,
@@ -74,6 +80,7 @@ async function loadRuns() {
 async function openRun(runId) {
   stopFollowing();
   const opened = ++state.opened;
+  resetView();
   let events;
   try {
     events = await getJson(`/api/runs/${encodeURIComponent(runId)}/trace`);
@@ -98,6 +105,7 @@ async function openRun(runId) {
 function followLive(runId, request) {
   stopFollowing();
   const opened = ++state.opened;
+  resetView();
   const shown = () => opened === state.opened; // not overtaken by another run
   const events = [];
   state.events = events;
@@ -163,14 +171,66 @@ async function startLive(runId, request) {
 /** Draw the run's current state: every event so far and, once a live stream
  * has paused, the turn it waits on. Returns the element to keep in view. */
 function render() {
+  // Redrawing replaces the elements, so the keyboard focus is carried over.
+  const focused = document.activeElement?.dataset?.focus;
   const writing = state.following && state.quiet ? nextWriter(state.events) : null;
   const timeline = buildTimeline(state.events, writing);
   const latest = renderTimeline(timelineNode, timeline);
   renderPanels();
+  applyView();
+  if (focused) document.querySelector(`[data-focus="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });
   return latest;
 }
 
-const showLatest = () => render()?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+/** Keep the newest turn in view, unless an ID is selected: the presenter is
+ * following one item, and the view must not jump away from it. */
+function showLatest() {
+  const latest = render();
+  if (state.selected === null) latest?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+function resetView() {
+  state.selected = null;
+  state.expanded.clear();
+}
+
+/** Mark the expanded turns and every action and Ledger row carrying the
+ * selected ID. Only classes and ARIA states change, so it is cheap. */
+function applyView() {
+  for (const toggle of document.querySelectorAll("[data-turn]")) {
+    const expanded = state.expanded.has(toggle.dataset.turn);
+    toggle.closest(".turn").classList.toggle("expanded", expanded);
+    toggle.setAttribute("aria-expanded", String(expanded));
+  }
+  for (const node of document.querySelectorAll("[data-ledger-id]")) {
+    const selected = node.dataset.ledgerId === state.selected;
+    node.classList.toggle("selected", selected);
+    node.querySelector("[data-select]").setAttribute("aria-pressed", String(selected));
+  }
+}
+
+/** Select a Ledger ID, or clear it if it is the one already selected. */
+function select(id) {
+  state.selected = state.selected === id ? null : id;
+  applyView();
+  if (state.selected === null || panelsNode.hidden) return;
+  const row = [...ledgerNode.querySelectorAll("[data-ledger-id]")].find((r) => r.dataset.ledgerId === id);
+  row?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+function toggleTurn(key) {
+  if (!state.expanded.delete(key)) state.expanded.add(key);
+  applyView();
+}
+
+/** Clicks on a turn's message or a Ledger ID, in the debate or the Ledger.
+ * They are buttons, so Enter and Space reach here too. */
+function onViewClick(event) {
+  const button = event.target.closest("button[data-turn], button[data-select]");
+  if (!button) return;
+  if (button.dataset.turn) toggleTurn(button.dataset.turn);
+  else select(button.dataset.select);
+}
 
 function renderPanels() {
   const panels = buildPanels(state.events);
@@ -238,6 +298,8 @@ window.addEventListener("hashchange", () => {
 debateTab.addEventListener("click", () => showTab("debate"));
 decisionTab.addEventListener("click", () => showTab("decision"));
 panelsButton.addEventListener("click", togglePanels);
+timelineNode.addEventListener("click", onViewClick);
+ledgerNode.addEventListener("click", onViewClick);
 
 const launcherButton = $("open-launcher");
 setupLauncher({ dialog: launcherDialog, openButton: launcherButton, onStarted: startLive })

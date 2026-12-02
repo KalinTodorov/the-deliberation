@@ -58,13 +58,13 @@ export function buildTimeline(events, writing = null) {
     return rounds.get(number);
   };
 
-  for (const event of events) {
+  for (const [index, event] of events.entries()) {
     switch (event.type) {
       case "deliberation_started":
         timeline.start = event;
         break;
       case "turn_completed":
-        roundFor(event.round)[event.role].push({ kind: "turn", ...turnEntry(event) });
+        roundFor(event.round)[event.role].push({ kind: "turn", key: `turn-${index}`, ...turnEntry(event) });
         break;
       case "rule_violation": {
         // A violation is reported just before the turn it belongs to, so it
@@ -96,7 +96,9 @@ export function buildTimeline(events, writing = null) {
   return timeline;
 }
 
-/** A turn with each action resolved against the Ledger snapshot it produced. */
+/** A turn with each action resolved against the Ledger snapshot it produced.
+ * Its `key` (set by buildTimeline) is the event's index: events only ever
+ * append, so a turn keeps its key, and stays expanded, as a live run grows. */
 function turnEntry(event) {
   const items = event.ledger?.items ?? {};
   const challenges = event.ledger?.challenges ?? {};
@@ -116,6 +118,7 @@ function turnEntry(event) {
   });
   return {
     role: event.role,
+    round: event.round,
     message: event.message,
     confidence: event.confidence,
     confidenceReason: event.confidence_reason,

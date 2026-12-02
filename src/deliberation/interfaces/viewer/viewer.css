@@ -160,11 +160,11 @@ main > * { max-width: 1500px; margin-left: auto; margin-right: auto; }
 .delta.up { color: var(--red); }
 .delta.flat { color: var(--muted); font-weight: 400; }
 
-.columns { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; align-items: start; }
-.column { display: flex; flex-direction: column; gap: 0.75rem; }
+.columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+.column { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; }
 
 @media (max-width: 900px) {
-  .columns { grid-template-columns: 1fr; }
+  .columns { grid-template-columns: minmax(0, 1fr); }
 }
 
 .after { display: flex; flex-direction: column; gap: 0.6rem; margin-top: 0.75rem; }
@@ -197,6 +197,60 @@ main > * { max-width: 1500px; margin-left: auto; margin-right: auto; }
 .turn.summarizer { border-color: var(--violet); background: var(--violet-tint); }
 .turn.summarizer .card-label { color: var(--violet); }
 
+/* A compact turn: a header line, the message cut to two lines, one line per
+   action. The message and every action line are buttons (see app.js). */
+.turn .card-label { display: flex; justify-content: space-between; gap: 0.75rem; }
+.card-meta {
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.message-toggle, .select-line {
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: none;
+  border-radius: 5px;
+  min-width: 0;
+  width: 100%;
+}
+.message-toggle { display: block; padding: 0; }
+.message-toggle .message {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.turn.expanded .message-toggle .message { display: block; }
+.confidence-reason { display: none; margin-top: 0.5rem; font-size: 0.8rem; color: var(--muted); }
+.turn.expanded .confidence-reason { display: block; }
+
+.select-line {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  padding: 0.25rem 0.5rem;
+}
+.select-line:hover { background: rgba(15, 23, 42, 0.06); }
+.select-line > * { flex-shrink: 0; }
+.line-text {
+  flex: 1 1 0;
+  min-width: 0;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* The selected Ledger ID: every action and row carrying it, in full. */
+.selected > .select-line { flex-wrap: wrap; }
+.selected .line-text { flex-basis: 100%; white-space: pre-line; color: var(--ink); }
+li.action.selected, li.ledger-row.selected { background: #fef9c3; box-shadow: inset 0 0 0 2px #a16207; }
+
 /* The turn a live run is waiting on. */
 .writing { border-style: dashed; color: var(--muted); }
 .writing .message { font-style: italic; }
@@ -213,17 +267,8 @@ main > * { max-width: 1500px; margin-left: auto; margin-right: auto; }
 @keyframes typing { 0%, 60%, 100% { opacity: 0.25; } 30% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .dots span { animation: none; opacity: 0.6; } }
 
-.actions { list-style: none; margin: 0.6rem 0 0; padding: 0; display: grid; gap: 0.3rem; }
-.action {
-  font-size: 0.8rem;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.4rem;
-  padding: 0.25rem 0.5rem;
-  background: rgba(255, 255, 255, 0.75);
-  border-radius: 5px;
-}
+.actions { list-style: none; margin: 0.5rem 0 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.2rem; }
+.action { font-size: 0.8rem; background: rgba(255, 255, 255, 0.75); border-radius: 5px; }
 .verb { font-weight: 700; text-transform: capitalize; min-width: 4.5rem; }
 .ledger-id {
   font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
@@ -237,25 +282,9 @@ main > * { max-width: 1500px; margin-left: auto; margin-right: auto; }
 .severity.blocking { color: var(--red); }
 .severity.minor { color: var(--muted); }
 .target { font-size: 0.75rem; color: var(--muted); }
-.action-text { flex-basis: 100%; color: var(--muted); }
 .action.concede .verb, .action.dropped .verb { color: var(--red); }
 .action.resolve .verb { color: var(--green); }
 .action.escalate .verb { color: var(--violet); }
-
-.confidence {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  align-items: center;
-  gap: 0.2rem 0.75rem;
-  margin-top: 0.6rem;
-  font-size: 0.8rem;
-}
-.confidence-value { font-weight: 700; font-variant-numeric: tabular-nums; }
-.confidence-bar { height: 0.45rem; background: var(--line); border-radius: 999px; overflow: hidden; }
-.confidence-fill { display: block; height: 100%; background: currentColor; }
-.turn.proposer .confidence-bar { color: var(--blue); }
-.turn.critic .confidence-bar { color: var(--amber-line); }
-.confidence-reason { grid-column: 1 / -1; color: var(--muted); }
 
 /* System cards: what the engine enforced */
 
@@ -354,28 +383,17 @@ summary.panel-title { cursor: pointer; margin: 0; }
   margin: 0.6rem 0 0.3rem;
 }
 .count { font-size: 0.7rem; font-weight: 600; color: var(--muted); }
-.ledger-group ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.25rem; }
+.ledger-group ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.25rem; }
 
 .ledger-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.2rem 0.4rem;
   font-size: 0.75rem;
-  padding: 0.3rem 0.45rem;
   border-radius: 6px;
   background: var(--page);
   border: 2px solid transparent;
+  scroll-margin: 0.5rem;
 }
+.ledger-row .select-line { padding: 0.2rem 0.4rem; border-radius: 4px; }
 .ledger-row.changed { border-color: #2563eb; background: #dbeafe; }
-.ledger-text {
-  flex-basis: 100%;
-  color: var(--muted);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
 .status-withdrawn .ledger-text { text-decoration: line-through; }
 
 .chip {

@@ -139,35 +139,57 @@ function deltaView(delta) {
   return el("span", `delta ${direction}`, ` ${delta < 0 ? "▼" : "▲"} ${Math.abs(delta)}`);
 }
 
+/** A compact turn card: a header line, the message cut to two lines and one
+ * line per action. The message is a button that expands the turn (see
+ * app.js); each action is a button that selects its Ledger ID. */
 function turnView(turn) {
-  const fill = el("span", "confidence-fill");
-  fill.style.width = `${Math.round(turn.confidence * 100)}%`;
+  const toggle = el(
+    "button",
+    "message-toggle",
+    el("span", "message", turn.message),
+    el("span", "confidence-reason", turn.confidenceReason),
+  );
+  toggle.type = "button";
+  toggle.dataset.turn = turn.key;
+  toggle.dataset.focus = turn.key;
+  toggle.setAttribute("aria-expanded", "false");
   return el(
     "article",
     `card turn ${turn.role}`,
-    el("div", "card-label", ROLE_LABELS[turn.role]),
-    el("p", "message", turn.message),
-    turn.actions.length ? el("ul", "actions", turn.actions.map(actionView)) : null,
     el(
       "div",
-      "confidence",
-      el("span", "confidence-value", `Confidence ${turn.confidence.toFixed(2)}`),
-      el("span", "confidence-bar", fill),
-      el("span", "confidence-reason", turn.confidenceReason),
+      "card-label",
+      el("span", null, ROLE_LABELS[turn.role]),
+      el("span", "card-meta", `Round ${turn.round} · Confidence ${turn.confidence.toFixed(2)}`),
     ),
+    toggle,
+    turn.actions.length
+      ? el("ul", "actions", turn.actions.map((action, i) => actionView(action, `${turn.key}-${i}`)))
+      : null,
   );
 }
 
-function actionView(action) {
-  return el(
-    "li",
-    `action ${action.verb}`,
+function actionView(action, key) {
+  const line = el(
+    "button",
+    "select-line",
     el("span", "verb", action.verb),
     el("span", "ledger-id", action.id),
     action.severity ? el("span", `severity ${action.severity}`, action.severity) : null,
     action.target ? el("span", "target", `on ${action.target}`) : null,
-    action.text ? el("span", "action-text", action.text) : null,
+    action.text ? el("span", "line-text", action.text) : null,
   );
+  line.type = "button";
+  line.dataset.focus = key;
+  return selectable(el("li", `action ${action.verb}`, line), action.id, line);
+}
+
+/** Mark `node` as carrying a Ledger ID that `button` selects (see app.js). */
+export function selectable(node, id, button) {
+  node.dataset.ledgerId = id;
+  button.dataset.select = id;
+  button.setAttribute("aria-pressed", "false");
+  return node;
 }
 
 function violationView(violation) {
