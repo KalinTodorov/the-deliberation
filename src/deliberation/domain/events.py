@@ -6,6 +6,8 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field
 
+from deliberation.domain.turns import Role
+
 
 class Usage(BaseModel):
     prompt_tokens: int = 0
@@ -24,7 +26,7 @@ class DeliberationStarted(BaseModel):
 class TurnCompleted(BaseModel):
     type: Literal["turn_completed"] = "turn_completed"
     round: int
-    role: Literal["proposer", "critic", "summarizer"]
+    role: Role
     message: str
     confidence: float
     confidence_reason: str

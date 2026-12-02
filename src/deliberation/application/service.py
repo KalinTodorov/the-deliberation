@@ -1,13 +1,13 @@
 """The deliberation service: a short, explicit loop over the LLM port
 (ADR 0001). It only emits events; sinks consume them. Invalid output is
-re-asked once with the validation error, then the run aborts cleanly; a
-failed model call aborts it the same way.
+re-asked once with the validation error, then the Deliberation aborts
+cleanly; a failed model call aborts it the same way.
 """
 
 import time
 from collections.abc import Sequence
 from dataclasses import asdict
-from typing import Literal, TypeVar
+from typing import TypeVar
 
 from pydantic import BaseModel, ValidationError
 
@@ -19,7 +19,13 @@ from deliberation.application.briefings import (
     summarizer_briefing,
 )
 from deliberation.application.config import EngineConfig
-from deliberation.application.ports import EventSink, LlmClient, LlmError, PromptRepository
+from deliberation.application.ports import (
+    EventSink,
+    InvalidOutputError,
+    LlmClient,
+    LlmError,
+    PromptRepository,
+)
 from deliberation.domain.decision import DecisionDocument, assemble
 from deliberation.domain.events import (
     DecisionReady,
@@ -36,14 +42,20 @@ from deliberation.domain.events import (
 from deliberation.domain.ledger import Ledger, RuleViolation
 from deliberation.domain.scoring import RoundScore, score_round
 from deliberation.domain.termination import Termination, decide_termination, validate_signal
-from deliberation.domain.turns import Confidence, CriticTurn, ProposerTurn, SummarizerOutput
+from deliberation.domain.turns import (
+    Confidence,
+    CriticTurn,
+    ProposerTurn,
+    Role,
+    SummarizerOutput,
+)
 
 T = TypeVar("T", bound=BaseModel)
-Role = Literal["proposer", "critic", "summarizer"]
 
 
 class DeliberationError(Exception):
-    """A run aborted cleanly after invalid output twice."""
+    """A Deliberation aborted cleanly: invalid output twice, or a failed
+    model call."""
 
 
 class DeliberationService:
@@ -94,44 +106,42 @@ class DeliberationService:
             )
         )
 
-    def _ask(self, role: str, schema: type[T], briefing: str, usages: list[Usage]) -> T:
-        system_prompt = self._prompts.get(role)
-        tool_schema = schema.model_json_schema()
+    def _ask(self, role: Role, schema: type[T], briefing: str, usages: list[Usage]) -> T:
+        """Ask a role for its turn. Invalid output is re-asked once with the
+        problem attached; a second failure, or a failed call, aborts."""
         role_config = {
             "proposer": self._config.proposer,
             "critic": self._config.critic,
             "summarizer": self._config.summarizer,
         }[role]
-        response = self._llm.complete(
-            model=role_config.model,
-            temperature=role_config.temperature,
-            system_prompt=system_prompt,
-            briefing=briefing,
-            tool_schema=tool_schema,
-        )
-        usages.append(response.usage)
-        try:
-            return schema.model_validate(response.arguments)
-        except ValidationError as first:
-            retry = (
-                f"{briefing}\n\nYour previous output was invalid.\n"
-                f"Arguments: {response.arguments}\nErrors:\n{first}\n"
-                "Return corrected tool arguments."
-            )
-            second_response = self._llm.complete(
-                model=role_config.model,
-                temperature=role_config.temperature,
-                system_prompt=system_prompt,
-                briefing=retry,
-                tool_schema=tool_schema,
-            )
-            usages.append(second_response.usage)
+        problem: str | None = None
+        for _ in range(2):
+            prompt = briefing
+            if problem is not None:
+                prompt = (
+                    f"{briefing}\n\nYour previous output was invalid.\n{problem}\n"
+                    "Return corrected tool arguments."
+                )
             try:
-                return schema.model_validate(second_response.arguments)
-            except ValidationError as second:
-                raise DeliberationError(
-                    f"{role} produced invalid output twice: {second}"
-                ) from second
+                response = self._llm.complete(
+                    model=role_config.model,
+                    temperature=role_config.temperature,
+                    system_prompt=self._prompts.get(role),
+                    briefing=prompt,
+                    tool_schema=schema.model_json_schema(),
+                )
+            except InvalidOutputError as error:
+                usages.append(error.usage)
+                problem = str(error)
+                continue
+            except LlmError as error:
+                raise DeliberationError(f"{role}: {error}") from error
+            usages.append(response.usage)
+            try:
+                return schema.model_validate(response.arguments)
+            except ValidationError as error:
+                problem = f"Arguments: {response.arguments}\nErrors:\n{error}"
+        raise DeliberationError(f"{role} produced invalid output twice: {problem}")
 
     def run(self, request: str, system_context: str) -> DecisionDocument:
         start = time.monotonic()
@@ -243,7 +253,7 @@ class DeliberationService:
                 if termination is not None:
                     break
 
-        except (DeliberationError, LlmError) as error:
+        except DeliberationError as error:
             self._emit(RunFailed(error=str(error)))
             raise
 
@@ -276,7 +286,7 @@ class DeliberationService:
                 usages=usages,
                 duration_ms=duration_ms,
             )
-        except (DeliberationError, LlmError) as error:
+        except DeliberationError as error:
             self._emit(RunFailed(error=str(error)))
             raise
         self._emit(DecisionReady(document=document.model_dump()))

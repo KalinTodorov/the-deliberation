@@ -6,7 +6,7 @@ from typing import Any
 import httpx
 import pytest
 
-from deliberation.application.ports import LlmError
+from deliberation.application.ports import InvalidOutputError, LlmError
 from deliberation.domain.events import Usage
 from deliberation.domain.turns import ProposerTurn
 from deliberation.infrastructure.openrouter import OpenRouterClient
@@ -106,11 +106,27 @@ def test_an_http_error_is_reported_with_openrouters_message():
         complete(client)
 
 
-def test_a_reply_without_the_tool_call_is_an_error():
-    reply = {"choices": [{"message": {"role": "assistant", "content": "Sure!"}}]}
+def test_a_reply_without_the_tool_call_is_invalid_output_with_its_usage():
+    reply = {
+        "choices": [{"message": {"role": "assistant", "content": "Sure!"}}],
+        "usage": {"prompt_tokens": 900, "completion_tokens": 4, "cost": 0.0009},
+    }
     client, _ = client_for(httpx.Response(200, json=reply))
-    with pytest.raises(LlmError, match="did not call the tool"):
+    with pytest.raises(InvalidOutputError, match="did not call the tool ProposerTurn") as raised:
         complete(client)
+    assert raised.value.usage.prompt_tokens == 900
+
+
+def test_tool_arguments_that_are_not_json_are_invalid_output():
+    client, _ = client_for(httpx.Response(200, json=completion(arguments='{"message": "cut')))
+    with pytest.raises(InvalidOutputError, match="not valid JSON"):
+        complete(client)
+
+
+def test_usage_a_provider_leaves_empty_counts_as_zero():
+    response = completion(prompt_tokens=50, completion_tokens=None, cost=None)
+    client, _ = client_for(httpx.Response(200, json=response))
+    assert complete(client).usage == Usage(prompt_tokens=50, latency_ms=1250)
 
 
 def test_sends_the_tool_schema_with_its_references_inlined():

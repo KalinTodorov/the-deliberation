@@ -15,8 +15,18 @@ class LlmResponse:
 
 
 class LlmError(Exception):
-    """A model call failed: the gateway refused it, or the reply carried no
-    usable tool call. The run cannot continue."""
+    """A model call failed: the gateway could not be reached or refused it.
+    The Deliberation cannot continue."""
+
+
+class InvalidOutputError(LlmError):
+    """The model replied, but without a usable tool call (none, or arguments
+    that are not JSON). Treated like output that fails its schema: re-asked
+    once. Carries the call's usage, which was still paid for."""
+
+    def __init__(self, message: str, usage: Usage | None = None) -> None:
+        super().__init__(message)
+        self.usage = usage or Usage()
 
 
 class LlmClient(Protocol):

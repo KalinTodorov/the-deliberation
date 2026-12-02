@@ -12,7 +12,7 @@ from typing import Any
 
 import httpx
 
-from deliberation.application.ports import LlmError, LlmResponse
+from deliberation.application.ports import InvalidOutputError, LlmError, LlmResponse
 from deliberation.domain.events import Usage
 
 API_URL = "https://openrouter.ai/api/v1/chat/completions"
@@ -26,9 +26,11 @@ def inline_refs(schema: dict[str, Any]) -> dict[str, Any]:
 
     def resolve(node: Any) -> Any:
         if isinstance(node, dict):
+            siblings = {k: resolve(v) for k, v in node.items() if k not in ("$ref", "$defs")}
             if "$ref" in node:
-                return resolve(definitions[node["$ref"].removeprefix("#/$defs/")])
-            return {key: resolve(value) for key, value in node.items() if key != "$defs"}
+                # Keys beside a reference (a description, say) override the target's.
+                return {**resolve(definitions[node["$ref"].removeprefix("#/$defs/")]), **siblings}
+            return siblings
         if isinstance(node, list):
             return [resolve(item) for item in node]
         return node
@@ -38,6 +40,9 @@ def inline_refs(schema: dict[str, Any]) -> dict[str, Any]:
 
 
 class OpenRouterClient:
+    """Calls OpenRouter's OpenAI-compatible chat completions API, one forced
+    tool call per agent turn."""
+
     def __init__(
         self,
         api_key: str,
@@ -57,7 +62,7 @@ class OpenRouterClient:
         briefing: str,
         tool_schema: dict[str, Any],
     ) -> LlmResponse:
-        name = tool_schema.get("title", "respond")
+        name = tool_schema["title"]  # the turn model's name, e.g. ProposerTurn
         payload = {
             "model": model,
             "temperature": temperature,
@@ -87,21 +92,34 @@ class OpenRouterClient:
             raise LlmError(
                 f"OpenRouter refused the call to {model}: {_error_message(response, body)}"
             )
+        usage = _usage(body, latency_ms)
         try:
             call = body["choices"][0]["message"]["tool_calls"][0]["function"]
+        except (KeyError, IndexError, TypeError) as error:
+            raise InvalidOutputError(f"{model} did not call the tool {name}", usage) from error
+        try:
             arguments = json.loads(call["arguments"])
-        except (KeyError, IndexError, TypeError, json.JSONDecodeError) as error:
-            raise LlmError(f"{model} did not call the tool {name} with JSON arguments") from error
-        usage = body.get("usage") or {}
-        return LlmResponse(
-            arguments=arguments,
-            usage=Usage(
-                prompt_tokens=usage.get("prompt_tokens", 0),
-                completion_tokens=usage.get("completion_tokens", 0),
-                cost=usage.get("cost", 0.0),
-                latency_ms=latency_ms,
-            ),
-        )
+        except (KeyError, TypeError, json.JSONDecodeError) as error:
+            raise InvalidOutputError(
+                f"{model} called the tool {name} with arguments that are not valid JSON: "
+                f"{str(call.get('arguments'))[:500]}",
+                usage,
+            ) from error
+        if not isinstance(arguments, dict):
+            raise InvalidOutputError(f"{model} called {name} with non-object arguments", usage)
+        return LlmResponse(arguments=arguments, usage=usage)
+
+
+def _usage(body: dict[str, Any], latency_ms: int) -> Usage:
+    """Tokens and cost as OpenRouter reports them; a provider may leave any of
+    them out or null."""
+    usage = body.get("usage") or {}
+    return Usage(
+        prompt_tokens=usage.get("prompt_tokens") or 0,
+        completion_tokens=usage.get("completion_tokens") or 0,
+        cost=usage.get("cost") or 0.0,
+        latency_ms=latency_ms,
+    )
 
 
 def _json_body(response: httpx.Response) -> dict[str, Any]:

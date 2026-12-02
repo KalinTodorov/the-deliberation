@@ -1,4 +1,5 @@
-"""Settings: the configuration file, CLI overrides, and the environment.
+"""Settings: the configuration file, CLI overrides, and the environment
+(SPEC user stories 8-10).
 
 The configuration file holds everything tunable (models, temperatures, the
 termination and Challenge rules, where the System Context and prompts live).
@@ -8,43 +9,39 @@ file, and the process environment wins.
 
 import os
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 import yaml
 from pydantic import BaseModel, ConfigDict, ValidationError
 
-from deliberation.application.config import EngineConfig, RoleConfig
-from deliberation.domain.rules import ChallengeRules
-from deliberation.domain.termination import TerminationConfig
+from deliberation.application.config import EngineConfig
+from deliberation.infrastructure.errors import SetupError
 
 API_KEY_VARIABLE = "OPENROUTER_API_KEY"
 
 
-class SetupError(Exception):
-    """Something the engineer must fix before a run can start. The message
-    says what and how."""
-
-
-class Settings(BaseModel):
-    model_config = ConfigDict(extra="forbid", frozen=True)
+@dataclass(frozen=True)
+class Settings:
+    """Where the System Context and prompts live, and the engine's own
+    configuration, validated against the domain's types."""
 
     system_context: Path
     prompts: Path
-    proposer: RoleConfig
-    critic: RoleConfig
-    summarizer: RoleConfig
-    termination: TerminationConfig = TerminationConfig()
-    challenges: ChallengeRules = ChallengeRules()
+    engine: EngineConfig
 
-    def engine_config(self) -> EngineConfig:
-        return EngineConfig(
-            proposer=self.proposer,
-            critic=self.critic,
-            summarizer=self.summarizer,
-            termination=self.termination,
-            challenge_rules=self.challenges,
-        )
+
+PATH_KEYS = ("system_context", "prompts")
+
+
+class _EngineSection(BaseModel):
+    """Validates everything but the paths as an EngineConfig. Forbidding extra
+    keys here reaches the nested config types too, so a misspelt setting at
+    any depth is an error rather than silently ignored."""
+
+    model_config = ConfigDict(extra="forbid")
+    engine: EngineConfig
 
 
 def _apply_override(data: dict[str, Any], override: str) -> None:
@@ -76,16 +73,23 @@ def load_settings(path: Path, overrides: Sequence[str] = ()) -> Settings:
         raise SetupError(f"Configuration file {path} must be a mapping of settings")
     for override in overrides:
         _apply_override(data, override)
+    missing = [key for key in PATH_KEYS if not data.get(key)]
+    if missing:
+        raise SetupError(f"{path} must set {' and '.join(missing)}")
     try:
-        settings = Settings.model_validate(data)
+        engine = _EngineSection.model_validate(
+            {"engine": {k: v for k, v in data.items() if k not in PATH_KEYS}}
+        ).engine
     except ValidationError as error:
-        raise SetupError(f"Invalid settings in {path} (or its overrides):\n{error}") from error
+        problems = "\n".join(
+            f"  {'.'.join(str(part) for part in e['loc'][1:])}: {e['msg']}" for e in error.errors()
+        )
+        raise SetupError(f"Invalid settings in {path} (or its overrides):\n{problems}") from error
     base = path.parent
-    return settings.model_copy(
-        update={
-            "system_context": base / settings.system_context,
-            "prompts": base / settings.prompts,
-        }
+    return Settings(
+        system_context=base / data["system_context"],
+        prompts=base / data["prompts"],
+        engine=engine,
     )
 
 

@@ -1,17 +1,18 @@
 """Inputs: the Feature Request, the System Context and the agents' prompts.
 
 The Feature Request is taken from the CLI argument, then a request file, then
-the environment variable, in that order. A request file may open with a
+the environment variable, in that order (SPEC user stories 2-5). A request file may open with a
 Markdown heading naming it; the heading is not part of the request.
 """
 
 from collections.abc import Mapping
 from pathlib import Path
+from typing import get_args
 
-from deliberation.infrastructure.settings import SetupError
+from deliberation.domain.turns import Role
+from deliberation.infrastructure.errors import SetupError
 
 REQUEST_VARIABLE = "DELIBERATION_REQUEST"
-ROLES = ("proposer", "critic", "summarizer")
 
 
 def _read(path: Path, what: str) -> str:
@@ -51,11 +52,14 @@ def read_system_context(path: Path) -> str:
 
 
 class FilePromptRepository:
-    """One Markdown system prompt per role, read once from a folder. A missing
-    prompt fails at start-up, before any model is called."""
+    """One Markdown system prompt per role, read once from a folder, apart from
+    the code (SPEC user story 57). A missing prompt fails at start-up, before
+    any model is called."""
 
     def __init__(self, folder: Path) -> None:
-        self._prompts = {role: _read(folder / f"{role}.md", "Prompt").strip() for role in ROLES}
+        self._prompts = {
+            role: _read(folder / f"{role}.md", "Prompt").strip() for role in get_args(Role)
+        }
 
     def get(self, role: str) -> str:
         return self._prompts[role]

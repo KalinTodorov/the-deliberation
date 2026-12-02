@@ -22,6 +22,6 @@ termination:
   quiet_rounds: 2    # consecutive Rounds without a Ledger change make a Stalemate
   round_ceiling: 6   # the backstop
 
-challenges:
+challenge_rules:
   per_round_limit: 3 # new Challenges admitted per Round
   late_round: 3      # from this Round on, new Challenges must be blocking and target a changed item

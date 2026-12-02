@@ -9,6 +9,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+Role = Literal["proposer", "critic", "summarizer"]
 Severity = Literal["blocking", "minor"]
 ItemKind = Literal["scope_in", "scope_out", "assumption", "success_criterion"]
 ProposerAction = Literal["defend", "revise", "concede"]

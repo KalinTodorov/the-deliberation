@@ -1,6 +1,8 @@
 """File sinks for a run's own folder: the JSON-lines trace of every event,
 and the Decision Document as validated JSON and Markdown once it is ready."""
 
+import re
+from datetime import datetime
 from pathlib import Path
 
 from deliberation.domain.decision import DecisionDocument
@@ -10,6 +12,14 @@ from deliberation.infrastructure.markdown import render_decision_markdown
 TRACE = "trace.jsonl"
 DECISION_JSON = "decision.json"
 DECISION_MARKDOWN = "decision.md"
+
+
+def new_run_folder(runs_dir: Path, request: str, now: datetime) -> Path:
+    """``<runs_dir>/<date>-<time>-<first words of the request>``, e.g.
+    ``runs/20261202-143012-the-crm-should-alert-us``."""
+    words = re.findall(r"[a-z0-9]+", request.lower())[:5]
+    slug = "-".join(words) or "request"
+    return runs_dir / f"{now:%Y%m%d-%H%M%S}-{slug}"
 
 
 class TraceSink:

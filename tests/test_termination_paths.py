@@ -6,6 +6,7 @@ from dataclasses import replace
 import pytest
 
 from deliberation.application.config import EngineConfig
+from deliberation.application.ports import InvalidOutputError, LlmError
 from deliberation.application.service import DeliberationError
 from deliberation.domain.decision import DecisionDocument
 from deliberation.domain.events import SignalRejected
@@ -142,6 +143,26 @@ def test_invalid_output_is_retried_once_with_the_validation_error_and_recovers()
     assert "I forgot my Confidence." in retry_note  # the invalid arguments
     assert "confidence" in retry_note  # the field the validation error names
     assert "Field required" in retry_note  # and the error itself
+
+
+def test_a_reply_without_a_usable_tool_call_is_retried_once_and_recovers():
+    no_tool_call = InvalidOutputError("critic did not call the tool CriticTurn")
+    script = [SATISFIED_IN_ROUND_2[0], no_tool_call, *SATISFIED_IN_ROUND_2[1:]]
+    document, sink, llm = run(script)
+
+    assert "run_failed" not in sink.types
+    assert document.termination_reason == "satisfied"
+    first_try, retry = llm.calls[1], llm.calls[2]
+    assert "did not call the tool CriticTurn" in retry.briefing.removeprefix(first_try.briefing)
+
+
+def test_a_failed_model_call_emits_run_failed_and_aborts_cleanly():
+    refused = LlmError("OpenRouter refused the call: 402 Insufficient credits")
+    sink = RecordingSink()
+    with pytest.raises(DeliberationError, match="Insufficient credits"):
+        run_scripted([SATISFIED_IN_ROUND_2[0], refused], sink)
+
+    assert sink.types == ["deliberation_started", "turn_completed", "run_failed"]
 
 
 def test_invalid_output_twice_emits_run_failed_and_aborts_cleanly():

@@ -24,7 +24,12 @@ class LlmCall:
 
 
 class ScriptedLlm:
-    def __init__(self, script: list[dict[str, Any]], usage: Usage | None = None) -> None:
+    """Each script entry is a turn's tool arguments, or an exception the call
+    raises instead (an unusable reply or a failed call)."""
+
+    def __init__(
+        self, script: list[dict[str, Any] | Exception], usage: Usage | None = None
+    ) -> None:
         self._script = list(script)
         self._usage = usage or Usage()
         self.calls: list[LlmCall] = []
@@ -41,7 +46,10 @@ class ScriptedLlm:
         self.calls.append(LlmCall(model, temperature, system_prompt, briefing, tool_schema))
         if not self._script:
             raise AssertionError(f"script exhausted after {len(self.calls) - 1} calls")
-        return LlmResponse(arguments=self._script.pop(0), usage=self._usage)
+        entry = self._script.pop(0)
+        if isinstance(entry, Exception):
+            raise entry
+        return LlmResponse(arguments=entry, usage=self._usage)
 
 
 class RecordingSink:
@@ -62,7 +70,7 @@ class StaticPrompts:
 
 
 def run_scripted(
-    script: list[dict[str, Any]],
+    script: list[dict[str, Any] | Exception],
     *sinks: EventSink,
     usage: Usage | None = None,
     config: EngineConfig | None = None,
