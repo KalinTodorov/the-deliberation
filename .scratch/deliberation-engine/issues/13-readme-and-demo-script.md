@@ -6,10 +6,10 @@
 
 **Blocked by:** 08, 09, 11
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Following the README on a fresh machine gets to a running replay with no API key
-- [ ] The README includes a screenshot of the viewer showing a real golden run
-- [ ] The demo script names the exact moments to pause on in a specific golden run
-- [ ] The demo script includes a fallback plan for no network or API failure
-- [ ] The demo script includes likely interviewer questions with concise answers
+- [x] Following the README on a fresh machine gets to a running replay with no API key
+- [x] The README includes a screenshot of the viewer showing a real golden run
+- [x] The demo script names the exact moments to pause on in a specific golden run
+- [x] The demo script includes a fallback plan for no network or API failure
+- [x] The demo script includes likely interviewer questions with concise answers
