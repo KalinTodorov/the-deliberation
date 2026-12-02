@@ -11,8 +11,9 @@ from pydantic import TypeAdapter
 from deliberation.application.ports import LlmClient
 from deliberation.domain.decision import DecisionDocument
 from deliberation.domain.events import DecisionReady, Event
+from deliberation.infrastructure.inputs import read_request_file
 from deliberation.infrastructure.markdown import render_decision_markdown
-from deliberation.infrastructure.run_folder import GOLDEN, find_run, read_trace
+from deliberation.infrastructure.run_folder import GOLDEN, read_trace
 from deliberation.infrastructure.settings import load_settings
 from deliberation.interfaces.server import create_app
 
@@ -27,20 +28,14 @@ EXAMPLE_REQUESTS = {
 }
 
 
-def request_of(input_file: str) -> str:
-    """The Feature Request a request file holds: its text after the heading."""
-    text = (ROOT / "inputs" / input_file).read_text(encoding="utf-8")
-    return "\n".join(line for line in text.splitlines() if not line.startswith("#")).strip()
-
-
 def test_there_is_one_golden_run_for_each_example_request():
     requests = sorted(read_trace(run)[0]["request"] for run in GOLDEN_RUNS)
 
-    assert requests == sorted(request_of(name) for name in EXAMPLE_REQUESTS)
+    assert requests == sorted(read_request_file(ROOT / "inputs" / f) for f in EXAMPLE_REQUESTS)
 
 
 @pytest.mark.parametrize("run", GOLDEN_RUNS, ids=lambda p: p.name)
-def test_a_golden_run_is_exactly_what_the_engine_wrote(run: Path):
+def test_a_golden_runs_decision_files_match_the_decision_in_its_trace(run: Path):
     adapter: TypeAdapter[Event] = TypeAdapter(Event)
     events = [adapter.validate_python(e) for e in read_trace(run)]
     assert events[0].type == "deliberation_started"
@@ -63,7 +58,6 @@ def test_a_golden_run_replays_without_an_api_key(run: Path):
     )
     client = TestClient(app)
 
-    assert find_run(RUNS, run.name) == run
     trace = client.get(f"/api/runs/{run.name}/trace")
     assert trace.status_code == 200
     assert trace.json() == read_trace(run)

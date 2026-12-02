@@ -304,8 +304,8 @@ first.
 | 215338 | engagement history | satisfied, Round 2 | 0 | 2 | 4 (3) | C2 → access-control owner |
 | 215345 | engagement history | satisfied, Round 4 | 1 | 3 | 4 (3) | C1 → data owner for the CRM's access model |
 
-- *No new weakness, so no prompt change.* The new requests behave like the
-  tuning set: the Proposer defends in 7 of 9 runs, every run ends `satisfied`
+- *No weakness specific to the new requests, so no prompt change.* They
+  behave like the tuning set: the Proposer defends in 7 of 9 runs, every run ends `satisfied`
   in 2–4 Rounds, and 8 of 9 escalate to a named role. The Critic found the
   gaps `docs/example-requests.md` lists: dormant-by-design countries and
   restricted engagement leaking through alert metadata (goes cold); contacts
@@ -316,30 +316,36 @@ first.
   Critic hands the policy question to the data owner, which is the
   governance-over-design line the prompts aim for.
 - *No Satisfaction Signal was rejected.* The Critic never signalled with a
-  Blocking Challenge open or in Round 1. Each signal decision is justified
-  instead: the Critic withholds with a reason while Challenges stay open, and
-  the engine's Termination Reason records why the final signal was valid.
-  A rejected signal stays covered by the termination-path tests.
+  Blocking Challenge open or in Round 1. So the ticket's "rejected or
+  justified signal decision" is met only by its weaker half. Every ending's
+  Termination Reason states why the signal was valid. Only 215345 shows the
+  Critic withholding a signal it could have given (Rounds 2–3, with Blocking
+  Challenges named in its Confidence reason). The golden runs therefore have
+  no rejected signal for the viewer to highlight (SPEC story 67); the
+  termination-path tests cover that path.
 - *Both known re-ask gaps showed* ("Left open" above). In 215338 the
   Proposer's Round 2 turn answered two of three Challenges and left C3
   unanswered. In 215345 the Proposer's Round 2 turn answered none, even after
   the re-ask: its message described revisions, but it recorded no Ledger
   action. The engine logged all three Challenges as unanswered. The Critic's
-  message pointed out that the Ledger did not show the revisions, and the
-  Round scored 5 again. The engine's verification worked as designed; the
-  cost is a lost Round.
+  turn in the same Round slipped the same way: its message names the Ledger
+  gap and says it escalates C1 and adds two Challenges, but it recorded no
+  verdict or Challenge, as the 0.3 Critic did in change 5. The Round scored 5
+  again. The engine kept the Ledger honest, so nothing reached the Decision
+  Document unrecorded, but the Round was lost. A message that describes
+  actions the turn did not record is the next thing to fix.
 - *Late minor Challenges were dropped by rule.* In 215340 the Critic raised two
   minor Challenges in Round 3, after the cutoff for new ones, and the engine
   dropped them. That left the run with no Open Questions.
 
 **The golden runs.** One per request, copied unchanged into `runs/samples/`.
-`tests/test_golden_runs.py` checks that each decision is exactly what the
-engine wrote and that each run replays without an API key.
+`tests/test_golden_runs.py` checks that each run's decision JSON and Markdown
+match the Decision Document in its trace and that each run replays without an API key.
 
 | Golden run | Why this one |
 |---|---|
-| `20261202-215334-the-crm-should-alert-us` | Two Blocking Challenges, both escalated: the dormant-by-design rule to the Operations lead, the per-recipient confidentiality rule to the data protection officer. The Proposer defends one global threshold against per-country thresholds. |
-| `20261202-215330-we-need-a-better-way` | Two defences: it keeps dormant countries on the reconfirmation clock, because that is where a stale contact costs most, and refuses an approval gate, because it would leave the designation stale while sign-off is sought. Three Key Tensions. |
+| `20261202-215334-the-crm-should-alert-us` | Two Blocking Challenges, both revised and then escalated: the dormant-by-design rule to the Operations lead, the per-recipient confidentiality rule to the data protection officer. The Proposer defends leaving the recipient for a vacant post to the Operations lead rather than inventing one, and, while revising, refuses per-country thresholds. |
+| `20261202-215330-we-need-a-better-way` | The Proposer defends having no approval gate, because the designation would sit stale while sign-off is sought. While revising, it also keeps dormant countries on the reconfirmation clock, because that is where a stale contact costs most. Three Key Tensions. |
 | `20261202-215345-project-managers-should-be-able` | Four Rounds, including a Round in which no Challenge was answered, flagged inline, and the access boundary defended and then escalated to the data owner. |
 
 **Cost.** The nine runs cost $0.1431 in total; the three golden runs $0.0541
