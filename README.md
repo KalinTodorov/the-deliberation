@@ -23,7 +23,7 @@ uv sync --all-extras
 uv run deliberation serve
 ```
 
-Then open http://127.0.0.1:8000 — the third step. Pick a golden run from the
+Then open http://127.0.0.1:8000 in your browser. Pick a golden run from the
 picker and step through it with `→` / `Space`; `D` shows its Decision Document.
 The three golden runs are real, unedited runs of the brief's example requests,
 committed in `runs/samples/`.
@@ -32,7 +32,7 @@ committed in `runs/samples/`.
 
 ```bash
 uv sync --all-extras
-cp .env.example .env    # then set OPENROUTER_API_KEY in .env (or export it)
+cp .env.example .env    # Windows: copy .env.example .env — then set OPENROUTER_API_KEY
 uv run deliberation run --request-file inputs/goes-cold.md
 ```
 
@@ -93,7 +93,7 @@ the final document once the Deliberation has ended.
 
 ![The viewer replaying the "goes cold" golden run at the Critic's Round 2 turn:
 the Proposer's card in blue and the Critic's in amber, the Disagreement Score
-chart falling from 5 to 0, and the Ledger panel with S1 marked
+chart after Round 1, and the Ledger panel with S1 marked
 revised](docs/images/viewer-golden-run.png)
 
 **Live run** (or `N`) starts a new Deliberation from the browser: choose the
@@ -221,8 +221,8 @@ Termination Reason banner, the Summary, and the score chart showing the full
 - **Scope** — what is in and out, each item with its provenance: the Round it
   was proposed, challenged and revised.
 - **Assumptions** — each with its fate: `accepted`, `revised`, `upheld`,
-  `escalated` (a human must decide), `contested` (the agents never agreed) or
-  `withdrawn`.
+  `escalated` (a human must decide), `contested` (still open at a Stalemate or
+  the Round Ceiling) or `withdrawn`.
 - **Success Criteria** — the testable conditions the Proposal commits to.
 - **Rejected** — items withdrawn during the Deliberation.
 - **Open Questions** — the Challenges that go to humans rather than being

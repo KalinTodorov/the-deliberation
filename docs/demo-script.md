@@ -44,8 +44,9 @@ In tab A press `N` (or **● Live run**), choose the free model set, pick the
 > as it happens — the same events a replay reads from a file."
 
 Point at the opening Proposal arriving (blue card), then the "is writing"
-placeholder while the Critic works. A run takes about two to three minutes;
-it keeps running in this tab while you move on.
+placeholder while the Critic works. A run takes a few minutes — the golden
+"goes cold" run took 138 seconds on the paid profile, and free models can be
+slower; it keeps running in this tab while you move on.
 
 ### 1:10–2:40 — Paced replay of the key moments
 
@@ -57,7 +58,7 @@ these steps:
 | --- | --- | --- |
 | `3 / 9` | Critic's opening review: three new Challenges | "Two blocking, one minor. C1: a fixed 60/90-day rule calls countries that are dormant *by design* permanently cold — the digest cries wolf until the real lapse is ignored. C2: 'last engagement 3 days ago' computed over records the coordinator cannot open is a disclosure, not an aggregate. Each Challenge carries a concrete CRM scenario, not a vague worry." |
 | `5 / 9` | Proposer's Round 2: `revise C1`, `revise C2`, `defend C3` | "Watch the actions, not just the prose. S1 gains a 'dormant by design' marker; A3 is rewritten to compute per recipient. But C3 — who receives alerts for a vacant post — is *defended*: that decision belongs to the Operations lead, and the Proposer refuses to invent policy. It also refuses per-country thresholds while revising: ~100 configurable numbers with no single answer to 'why is this country cold'." |
-| `6 / 9` | Critic's Round 2: `escalate C1`, `escalate C2`, `escalate C3`, then the Satisfaction Signal | "The Critic accepts the revisions but escalates all three to named humans — Operations lead, data protection officer — because agent-made policy is not the agents' to close. It also leaves two residuals for the delivery team. Then it signals satisfaction." |
+| `6 / 9` | Critic's Round 2: `escalate C1`, `escalate C2`, `escalate C3` | "The Critic accepts the revisions but escalates all three to named humans — Operations lead, data protection officer — because agent-made policy is not the agents' to close. It also leaves two residuals for the delivery team. With nothing Blocking left open, it signals satisfaction — the engine accepts the signal, as the next two steps show." |
 | `7 / 9` | `round_scored`: 0, change −5 | "The score is computed from the Ledger — 2 per open Blocking Challenge, 1 per Minor — not self-reported. The signal only counts from Round 2 with nothing Blocking open; the engine would reject it otherwise." |
 | `D` | the Decision Document tab | "Escalated Challenges become Open Questions with a suggested deciding role and the scenario that makes each matter. Key Tensions quotes the actual disagreement. The Summarizer wrote only the Summary prose; every fact and fate here comes from the Ledger, so it cannot invent or drop a decision." |
 
@@ -163,8 +164,8 @@ should move, not grant it and ask for a compensating control; keeping a
 boundary is recorded as a defence. Severity rules stop "blocking" inflation
 (34 of 37 Challenges were blocking in the baseline). Two prompt lines that
 kept late Rounds going were removed. After tuning the Proposer defends in 9
-of 12 runs and 11 of 12 end satisfied in 2–3 Rounds — evidence in
-`docs/tuning-log.md`.
+of 12 runs, and all 12 end satisfied — 11 of them in 2–3 Rounds. The evidence
+is in `docs/tuning-log.md`.
 
 **What did tuning actually change?**
 Four findings, each tested on real runs: inflated severity, agents writing
