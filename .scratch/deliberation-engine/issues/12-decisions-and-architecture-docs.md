@@ -11,9 +11,9 @@ The architecture document shows the components, the event flow and the dependenc
 
 **Blocked by:** 11
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] DECISIONS is 500–1000 words, covers the three required topics, and cites observations from real runs
-- [ ] Each alternative is listed with the reason it was rejected
-- [ ] The architecture document has a component diagram, the event flow and the layer dependency rule
-- [ ] Both are consistent with the glossary and the ADRs
+- [x] DECISIONS is 500–1000 words, covers the three required topics, and cites observations from real runs
+- [x] Each alternative is listed with the reason it was rejected
+- [x] The architecture document has a component diagram, the event flow and the layer dependency rule
+- [x] Both are consistent with the glossary and the ADRs

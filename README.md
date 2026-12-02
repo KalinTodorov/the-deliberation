@@ -7,8 +7,10 @@ between a **Proposer** and a **Critic**, communicating through a shared
 
 Built against [`docs/task.txt`](docs/task.txt) — the original assessment brief,
 kept verbatim. See [`docs/SPEC.md`](docs/SPEC.md) for the full specification,
-[`GLOSSARY.md`](GLOSSARY.md) for the vocabulary and [`docs/adr/`](docs/adr) for
-the architectural decisions.
+[`GLOSSARY.md`](GLOSSARY.md) for the vocabulary, [`docs/adr/`](docs/adr) for
+the architectural decisions, [`DECISIONS.md`](DECISIONS.md) for why the system is
+built this way, and [`docs/architecture.md`](docs/architecture.md) for its
+components, event flow and dependency rule.
 
 ## Setup
 
