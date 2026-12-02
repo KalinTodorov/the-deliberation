@@ -12,13 +12,33 @@ the architectural decisions, [`DECISIONS.md`](DECISIONS.md) for why the system i
 built this way, and [`docs/architecture.md`](docs/architecture.md) for its
 components, event flow and dependency rule.
 
-## Setup
+## Quickstart
 
 Requires [uv](https://docs.astral.sh/uv/) and Python 3.12.
 
+**Replay a golden run — no API key, no network needed:**
+
 ```bash
 uv sync --all-extras
+uv run deliberation serve
 ```
+
+Then open http://127.0.0.1:8000 — the third step. Pick a golden run from the
+picker and step through it with `→` / `Space`; `D` shows its Decision Document.
+The three golden runs are real, unedited runs of the brief's example requests,
+committed in `runs/samples/`.
+
+**Run a live Deliberation:**
+
+```bash
+uv sync --all-extras
+cp .env.example .env    # then set OPENROUTER_API_KEY in .env (or export it)
+uv run deliberation run --request-file inputs/goes-cold.md
+```
+
+Rehearsing the five-minute demo? [`docs/demo-script.md`](docs/demo-script.md)
+is the talk track, with the exact moments to pause on, a fallback plan and
+likely interviewer questions.
 
 ## Running a Deliberation
 
@@ -70,6 +90,11 @@ the current step: the Disagreement Score chart with both agents' Confidence,
 the Ledger with a status chip on every item and Challenge, and a collapsible
 table of tokens, latency and cost per turn. The Decision Document tab renders
 the final document once the Deliberation has ended.
+
+![The viewer replaying the "goes cold" golden run at the Critic's Round 2 turn:
+the Proposer's card in blue and the Critic's in amber, the Disagreement Score
+chart falling from 5 to 0, and the Ledger panel with S1 marked
+revised](docs/images/viewer-golden-run.png)
 
 **Live run** (or `N`) starts a new Deliberation from the browser: choose the
 free or the paid models (DeepSeek V4.1 Flash 1017 for every role; the sets are
@@ -158,3 +183,54 @@ Each run gets its own folder containing:
 - `trace.jsonl`: every event, one JSON object per line
 - `decision.json`: the validated Decision Document
 - `decision.md`: the same document rendered as Markdown
+
+### Reading a trace
+
+A trace is the Deliberation as a fixed sequence of events:
+
+| Event | What it records |
+| --- | --- |
+| `deliberation_started` | the Feature Request, each role's model, the Round Ceiling |
+| `turn_completed` | one agent turn: its message, Confidence and the reason for it, the actions it took, the **full Ledger after the turn**, and its tokens, cost and latency |
+| `rule_violation` | an action the engine dropped or flagged — an unanswered Challenge, an illegal response, a revision that changes nothing, a Challenge not admitted — with a detail and the item's ID |
+| `signal_rejected` | a Satisfaction Signal that did not count (given before Round 2, or with a Blocking Challenge open), with the reasons |
+| `round_scored` | the Disagreement Score, its change from the previous Round, both Confidences and any Confidence gaps |
+| `terminated` | the Termination Reason — `satisfied`, `stalemate` or `ceiling` — and an explanation of why it applies |
+| `decision_ready` | the assembled Decision Document |
+| `run_failed` | the error that ended the run; no Decision Document follows |
+
+Because every `turn_completed` carries the whole Ledger, any single line is a
+complete state of the debate: you can start reading a trace at any point. The
+viewer is this file rendered one event at a time — a replay and a live run
+show the same data.
+
+### Reading a Decision Document
+
+`decision.md` (or the viewer's Decision Document tab) always has the same
+sections:
+
+![The Decision Document tab at the end of the "goes cold" golden run: the
+Termination Reason banner, the Summary, and the score chart showing the full
+5 → 0 trajectory](docs/images/decision-document.png)
+
+- **Header** — the Feature Request, the Termination Reason with its
+  explanation, and the number of Rounds.
+- **Summary** — the only model-written prose in the document (the
+  Summarizer's). Every fact in it comes from the Ledger; the Summarizer cannot
+  invent or drop a decision.
+- **Scope** — what is in and out, each item with its provenance: the Round it
+  was proposed, challenged and revised.
+- **Assumptions** — each with its fate: `accepted`, `revised`, `upheld`,
+  `escalated` (a human must decide), `contested` (the agents never agreed) or
+  `withdrawn`.
+- **Success Criteria** — the testable conditions the Proposal commits to.
+- **Rejected** — items withdrawn during the Deliberation.
+- **Open Questions** — the Challenges that go to humans rather than being
+  closed: `escalated` ones name a suggested deciding role, `contested` ones
+  carry both agents' positions. Each keeps the scenario that makes it matter.
+- **Key Tensions** — verbatim quotes of the moments the agents disagreed and
+  what each side argued.
+- **Trajectory** — the Disagreement Score per Round, with its change.
+- **Confidence Gaps** — where an agent's self-reported Confidence contradicted
+  the Blocking Challenges still open.
+- **Run Stats** — tokens, cost and duration.
