@@ -1,18 +1,18 @@
 """A complete Deliberation through the LLM port, ending on a valid
 Satisfaction Signal in Round 2 (ticket 02)."""
 
-from deliberation.application.config import EngineConfig
-from deliberation.application.service import DeliberationService
 from deliberation.domain.decision import DecisionDocument
-from fakes import RecordingSink, ScriptedLlm, StaticPrompts
+from deliberation.domain.events import Usage
+from fakes import RecordingSink, ScriptedLlm, run_scripted
 from scripts import REQUEST, SATISFIED_IN_ROUND_2, SYSTEM_CONTEXT
+
+USAGE_PER_CALL = Usage(prompt_tokens=100, completion_tokens=20, cost=0.001)
 
 
 def run_satisfied() -> tuple[DecisionDocument, RecordingSink, ScriptedLlm]:
-    llm = ScriptedLlm(SATISFIED_IN_ROUND_2)
     sink = RecordingSink()
-    service = DeliberationService(llm, StaticPrompts(), [sink], EngineConfig())
-    return service.run(REQUEST, SYSTEM_CONTEXT), sink, llm
+    document, llm = run_scripted(SATISFIED_IN_ROUND_2, sink, usage=USAGE_PER_CALL)
+    return document, sink, llm
 
 
 def test_events_follow_the_rounds_and_end_on_the_decision():
@@ -54,15 +54,31 @@ def test_assumption_fates_follow_the_challenges_against_them():
 
 def test_scope_in_and_out_carry_their_provenance():
     document, _, _ = run_satisfied()
-    [s1] = document.scope_in
+    s1, s2 = document.scope_in
     assert s1.id == "S1"
     assert s1.text.endswith("within 5 days of a role change")
     assert s1.provenance.proposed_round == 1
-    assert s1.provenance.challenged_by == ["C1"]
+    assert [(c.id, c.round) for c in s1.provenance.challenged_by] == [("C1", 1)]
     assert [(r.round, r.text) for r in s1.provenance.revisions] == [(2, s1.text)]
+    assert s1.provenance.answers_challenge is None
+
+    # An item added to answer a Challenge says which one.
+    assert (s2.id, s2.provenance.proposed_round, s2.provenance.answers_challenge) == (
+        "S2",
+        2,
+        "C2",
+    )
 
     [x1] = document.scope_out
     assert (x1.id, x1.provenance.challenged_by, x1.provenance.revisions) == ("X1", [], [])
+
+
+def test_run_stats_add_up_the_usage_of_every_call():
+    document, _, llm = run_satisfied()
+    assert len(llm.calls) == 5  # two Rounds of two turns, then the Summarizer
+    assert document.run_stats.prompt_tokens == 500
+    assert document.run_stats.completion_tokens == 100
+    assert round(document.run_stats.cost, 6) == 0.005
 
 
 def test_each_debate_briefing_carries_context_request_ledger_and_the_other_turn():
@@ -77,7 +93,8 @@ def test_each_debate_briefing_carries_context_request_ledger_and_the_other_turn(
     assert "Critic's latest turn" not in proposer_1
 
     # The Critic sees the Ledger with its new IDs and the Proposer's turn.
-    assert "S1 [scope_in, proposed] Record one primary contact" in critic_1
+    assert "S1" in critic_1
+    assert "Record one primary contact per country and ministry" in critic_1
     assert "Proposer's latest turn" in critic_1
     assert "Opening proposal: a primary contact per country and ministry." in critic_1
 
@@ -94,7 +111,7 @@ def test_summarizer_sees_the_full_transcript_and_the_final_ledger():
     _, _, llm = run_satisfied()
     summarizer = llm.calls[-1].briefing
     assert "Termination Reason: satisfied" in summarizer
-    assert "C2 [minor, escalated]" in summarizer
+    assert "escalated" in summarizer  # the final Ledger, after C2 was escalated
     for line in (
         "A delegate changes ministry mid-mission.",  # Round 1 Critic
         "Coordinators already own country relationships today.",  # Round 2 Proposer

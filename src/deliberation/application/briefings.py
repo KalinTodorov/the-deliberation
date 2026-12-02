@@ -9,7 +9,7 @@ from collections.abc import Sequence
 
 from deliberation.domain.ledger import Challenge, DroppedChallenge, Ledger, ProposalItem
 from deliberation.domain.termination import Termination, TerminationConfig
-from deliberation.domain.turns import CriticTurn, ProposerTurn
+from deliberation.domain.turns import Confidence, CriticTurn, ProposerTurn
 
 
 def render_ledger(ledger: Ledger) -> str:
@@ -20,6 +20,13 @@ def render_ledger(ledger: Ledger) -> str:
         target = c.target or f"gap: {c.gap}"
         lines.append(f"  {c.id} [{c.severity}, {c.status}] -> {target}: {c.challenge}")
     return "\n".join(lines)
+
+
+def _footer(message: str, confidence: Confidence) -> list[str]:
+    return [
+        f"  Message: {message}",
+        f"  Confidence: {confidence.score:.2f} ({confidence.reason})",
+    ]
 
 
 def render_proposer_turn(
@@ -33,8 +40,7 @@ def render_proposer_turn(
     for item in new_items:
         link = f" (answers {item.answers_challenge})" if item.answers_challenge else ""
         lines.append(f"  new {item.id} [{item.kind}]{link}: {item.text}")
-    lines.append(f"  Message: {turn.message}")
-    lines.append(f"  Confidence: {turn.confidence.score:.2f} ({turn.confidence.reason})")
+    lines += _footer(turn.message, turn.confidence)
     return "\n".join(lines)
 
 
@@ -56,8 +62,7 @@ def render_critic_turn(
     for d in dropped:
         lines.append(f"  dropped {d.id}: {d.reason}")
     lines.append(f"  Satisfaction Signal: {'given' if turn.satisfied else 'not given'}")
-    lines.append(f"  Message: {turn.message}")
-    lines.append(f"  Confidence: {turn.confidence.score:.2f} ({turn.confidence.reason})")
+    lines += _footer(turn.message, turn.confidence)
     return "\n".join(lines)
 
 

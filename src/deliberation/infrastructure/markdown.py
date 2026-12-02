@@ -11,8 +11,9 @@ def _bullets(lines: list[str]) -> list[str]:
 def _scope(entry: ScopeEntry) -> str:
     p = entry.provenance
     history = [f"proposed in Round {p.proposed_round}"]
-    if p.challenged_by:
-        history.append("challenged by " + ", ".join(p.challenged_by))
+    if p.answers_challenge:
+        history.append(f"answers {p.answers_challenge}")
+    history += [f"challenged by {c.id} in Round {c.round}" for c in p.challenged_by]
     history += [f"revised in Round {r.round}" for r in p.revisions]
     return f"**{entry.id}** {entry.text} _({'; '.join(history)})_"
 

@@ -147,6 +147,10 @@ class Ledger:
     def challenges_against(self, item_id: str) -> list[Challenge]:
         return [c for c in self.challenges.values() if c.target == item_id]
 
+    def withdrawing_challenge(self, item: ProposalItem) -> Challenge | None:
+        """The Challenge the Proposer conceded to when it withdrew the item."""
+        return self.challenges.get(item.withdrawn_by) if item.withdrawn_by else None
+
     def fate(self, item: ProposalItem) -> Fate:
         return fate_of(item.status, [c.status for c in self.challenges_against(item.id)])
 

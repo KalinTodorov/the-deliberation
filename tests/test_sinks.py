@@ -3,29 +3,20 @@
 import io
 from pathlib import Path
 
+import pytest
 from pydantic import TypeAdapter
 
-from deliberation.application.config import EngineConfig
-from deliberation.application.ports import EventSink
-from deliberation.application.service import DeliberationService
 from deliberation.domain.decision import DecisionDocument
 from deliberation.domain.events import Event
 from deliberation.infrastructure.console import ConsoleSink
-from deliberation.infrastructure.run_folder import RunFolderSink
-from fakes import RecordingSink, ScriptedLlm, StaticPrompts
-from scripts import REQUEST, SATISFIED_IN_ROUND_2, SYSTEM_CONTEXT
-
-
-def run_into(sink: EventSink) -> DecisionDocument:
-    service = DeliberationService(
-        ScriptedLlm(SATISFIED_IN_ROUND_2), StaticPrompts(), [sink], EngineConfig()
-    )
-    return service.run(REQUEST, SYSTEM_CONTEXT)
+from deliberation.infrastructure.run_folder import DecisionSink, TraceSink
+from fakes import RecordingSink, run_scripted
+from scripts import REQUEST, SATISFIED_IN_ROUND_2
 
 
 def test_console_prints_each_round_as_it_happens():
     stream = io.StringIO()
-    run_into(ConsoleSink(stream))
+    run_scripted(SATISFIED_IN_ROUND_2, ConsoleSink(stream))
     output = stream.getvalue()
 
     expected_in_order = [
@@ -56,12 +47,9 @@ def assert_in_order(text: str, fragments: list[str]) -> None:
 def test_run_folder_holds_the_trace_and_the_decision_as_json_and_markdown(tmp_path: Path):
     folder = tmp_path / "runs" / "first"
     recorder = RecordingSink()
-    document = DeliberationService(
-        ScriptedLlm(SATISFIED_IN_ROUND_2),
-        StaticPrompts(),
-        [recorder, RunFolderSink(folder)],
-        EngineConfig(),
-    ).run(REQUEST, SYSTEM_CONTEXT)
+    document, _ = run_scripted(
+        SATISFIED_IN_ROUND_2, recorder, TraceSink(folder), DecisionSink(folder)
+    )
 
     assert sorted(p.name for p in folder.iterdir()) == [
         "decision.json",
@@ -91,7 +79,9 @@ def test_run_folder_holds_the_trace_and_the_decision_as_json_and_markdown(tmp_pa
             "## Scope",
             "### In scope",
             "**S1**",
-            "proposed in Round 1; challenged by C1; revised in Round 2",
+            "proposed in Round 1; challenged by C1 in Round 1; revised in Round 2",
+            "**S2**",
+            "proposed in Round 2; answers C2",
             "### Out of scope",
             "**X1** Automatic discovery of contacts from email",
             "## Assumptions",
@@ -116,3 +106,9 @@ def test_run_folder_holds_the_trace_and_the_decision_as_json_and_markdown(tmp_pa
             "## Run Stats",
         ],
     )
+
+
+def test_a_trace_is_never_written_over_an_earlier_one(tmp_path: Path):
+    TraceSink(tmp_path)
+    with pytest.raises(FileExistsError):
+        TraceSink(tmp_path)

@@ -6,8 +6,12 @@ records every call, so tests can check what each agent was briefed with.
 from dataclasses import dataclass
 from typing import Any
 
-from deliberation.application.ports import LlmResponse
+from deliberation.application.config import EngineConfig
+from deliberation.application.ports import EventSink, LlmResponse
+from deliberation.application.service import DeliberationService
+from deliberation.domain.decision import DecisionDocument
 from deliberation.domain.events import Event, Usage
+from scripts import REQUEST, SYSTEM_CONTEXT
 
 
 @dataclass(frozen=True)
@@ -55,3 +59,12 @@ class RecordingSink:
 class StaticPrompts:
     def get(self, role: str) -> str:
         return f"You are the {role}."
+
+
+def run_scripted(
+    script: list[dict[str, Any]], *sinks: EventSink, usage: Usage | None = None
+) -> tuple[DecisionDocument, ScriptedLlm]:
+    """Run a whole Deliberation of the scripts' request through the LLM port."""
+    llm = ScriptedLlm(script, usage)
+    service = DeliberationService(llm, StaticPrompts(), list(sinks), EngineConfig())
+    return service.run(REQUEST, SYSTEM_CONTEXT), llm

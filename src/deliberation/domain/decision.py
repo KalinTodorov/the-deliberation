@@ -18,9 +18,15 @@ class RevisionEntry(BaseModel):
     text: str
 
 
+class ChallengeMention(BaseModel):
+    id: str
+    round: int
+
+
 class Provenance(BaseModel):
     proposed_round: int
-    challenged_by: list[str] = Field(default_factory=list)
+    answers_challenge: str | None = None
+    challenged_by: list[ChallengeMention] = Field(default_factory=list)
     revisions: list[RevisionEntry] = Field(default_factory=list)
 
 
@@ -92,13 +98,17 @@ class DecisionDocument(BaseModel):
 def _provenance(item: ProposalItem, ledger: Ledger) -> Provenance:
     return Provenance(
         proposed_round=item.proposed_round,
-        challenged_by=[c.id for c in ledger.challenges_against(item.id)],
+        answers_challenge=item.answers_challenge,
+        challenged_by=[
+            ChallengeMention(id=c.id, round=c.raised_round)
+            for c in ledger.challenges_against(item.id)
+        ],
         revisions=[RevisionEntry(round=r.round, text=r.text) for r in item.revisions],
     )
 
 
 def _rejection_reason(item: ProposalItem, ledger: Ledger) -> str:
-    challenge = ledger.challenges.get(item.withdrawn_by or "")
+    challenge = ledger.withdrawing_challenge(item)
     if challenge is None:
         return "Withdrawn by the Proposer."
     return f"Conceded to {challenge.id}: {challenge.proposer_argument}"

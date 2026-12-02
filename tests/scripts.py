@@ -14,7 +14,8 @@ def confidence(score: float = 0.6, reason: str = "steady") -> dict[str, Any]:
 # Round 1: the Proposer opens with S1, X1, A1, A2, A3, SC1. The Critic raises
 #   C1 (blocking, S1), C2 (minor, A2) and C3 (blocking, A1), at a Confidence
 #   that contradicts the open Blocking Challenges.
-# Round 2: the Proposer revises S1 (C1), defends A2 (C2) and concedes A1 (C3).
+# Round 2: the Proposer revises S1 (C1), defends A2 (C2), concedes A1 (C3) and
+#   adds S2 to answer C2.
 #   The Critic resolves C1 and C3, maintains C2 and signals satisfaction, so C2
 #   is escalated automatically.
 SATISFIED_IN_ROUND_2: list[dict[str, Any]] = [
@@ -81,8 +82,14 @@ SATISFIED_IN_ROUND_2: list[dict[str, Any]] = [
                 "cannot hold.",
             },
         ],
-        "new_items": [],
-        "message": "Revised S1, defended A2, conceded A1.",
+        "new_items": [
+            {
+                "kind": "scope_in",
+                "text": "A deputy coordinator maintains records while the coordinator is away",
+                "answers_challenge": "C2",
+            }
+        ],
+        "message": "Revised S1, defended A2, conceded A1, added S2 for C2.",
         "confidence": confidence(0.7, "scope tightened"),
     },
     {  # Round 2 Critic
