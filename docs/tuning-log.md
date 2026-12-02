@@ -232,6 +232,39 @@ have as agreement.
   data protection officer or the CRM data owner. The other four ended with only
   minor questions, which go to the product owner.
 
+## Change 5 (tried, not kept) — a cooler Critic
+
+**What changed.** For one batch, the Critic ran at temperature 0.3 instead of
+0.7 (`--set critic.temperature=0.3`). The idea: the Proposer should be
+inventive and the Critic strict, and with one model on both sides a
+temperature gap would also separate the roles.
+
+**Effect.** Six runs (21:41), against the twelve change-4 runs at 0.7:
+
+| Run | Request | Ending | Defends | Revisions | Challenges (blocking) | Escalated |
+|---|---|---|---|---|---|---|
+| 214112 | confidential | satisfied, Round 2 | 1 | 1 | 3 (2) | C2 → access-rights administrator |
+| 214114 | confidential | satisfied, Round 2 | 1 | 2 | 5 (2) | C2 → Data Governance Board |
+| 214116 | contact updates | satisfied, Round 5 | 1 | 7 | 8 (6) | C2, C8 → Data Owner/Security Lead; C6 → regional director |
+| 214119 | contact updates | satisfied, Round 3 | 1 | 4 | 5 (3) | — |
+| 214121 | duplicates | satisfied, Round 5 | 4 | 5 | 5 (2) | C1 → data owner (executive-level staff) |
+| 214123 | duplicates | satisfied, Round 3 | 0 | 5 | 5 (3) | C4 → CRM system owner with the security lead |
+
+- *Strictness went into severity, not quality*: 18 of 31 Challenges were
+  blocking, against 22 of 64 at 0.7. In 214116 the Critic chained blocking
+  Challenges against S4 until Round 5.
+- *The re-ask stopped working.* In 214121 the Critic's Round 3 and Round 4
+  turns carried no verdicts, both on the first try and on the re-ask: at 0.3
+  the retry repeats the first answer. That cost two Rounds. Change 1 relies on
+  the second attempt being different.
+- *More defences, but not more tension*: 4 of the 8 came from 214121, where
+  the Proposer answered the same two Challenges again while the Critic was
+  silent.
+
+**Decision.** The Critic stays at 0.7. Strictness belongs in the prompt's
+severity rules, which change 3 already sharpened, not in a lower temperature.
+The sample is small: six runs.
+
 ## Where the ticket stands
 
 | Criterion | Result after change 4 (12 runs) |
