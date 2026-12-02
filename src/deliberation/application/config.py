@@ -35,13 +35,11 @@ class EngineConfig:
         }
 
     def with_models(self, models: Mapping[str, str]) -> "EngineConfig":
-        """This configuration with each role named in ``models`` on that
-        model; temperatures and rules are kept."""
+        """This configuration on ``models``, a model for every role;
+        temperatures and rules are kept."""
         return replace(
             self,
-            proposer=replace(self.proposer, model=models.get("proposer", self.proposer.model)),
-            critic=replace(self.critic, model=models.get("critic", self.critic.model)),
-            summarizer=replace(
-                self.summarizer, model=models.get("summarizer", self.summarizer.model)
-            ),
+            proposer=replace(self.proposer, model=models["proposer"]),
+            critic=replace(self.critic, model=models["critic"]),
+            summarizer=replace(self.summarizer, model=models["summarizer"]),
         )

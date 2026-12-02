@@ -123,7 +123,7 @@ function roundView(round, mark) {
     );
   return el(
     "section",
-    round.pending ? "round pending" : "round",
+    "round",
     header,
     el("div", "columns", column("proposer"), column("critic")),
     after.length ? el("div", "after", after) : null,

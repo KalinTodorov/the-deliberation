@@ -94,11 +94,7 @@ export function buildTimeline(events, step, writing = null) {
     }
   });
   if (writing?.role === "summarizer") timeline.summarizing = true;
-  else if (writing) {
-    // A Round the writer opens is pending until its first event arrives.
-    if (!rounds.has(writing.round)) roundFor(writing.round).pending = true;
-    roundFor(writing.round)[writing.role].push({ kind: "writing", role: writing.role });
-  }
+  else if (writing) roundFor(writing.round)[writing.role].push({ kind: "writing", role: writing.role });
   return timeline;
 }
 

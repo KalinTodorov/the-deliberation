@@ -12,6 +12,10 @@ import { REASON_LABELS, renderTimeline } from "./render.js";
 import { buildPanels, buildTimeline, nextWriter } from "./timeline.js";
 
 const BASE_DELAY_MS = 3000; // one event per 3 s at 1× speed
+// How long a live stream must be quiet before the turn it waits on is shown.
+// The events that end a Round arrive together, so a Round the ending
+// overtakes is never shown as being written.
+const QUIET_MS = 400;
 
 const $ = (id) => document.getElementById(id);
 const picker = $("run-picker");
@@ -33,8 +37,18 @@ const liveBadge = $("live-badge");
 const launcherDialog = $("launcher");
 
 // `following` stops the live stream of the run being shown, if there is one;
-// `opened` counts the runs opened, so a slow load can tell it was overtaken.
-const state = { runs: [], events: [], step: 0, timer: null, following: null, opened: 0 };
+// `quiet` holds once that stream has paused (see QUIET_MS); `opened` counts
+// the runs opened, so a slow load can tell it was overtaken.
+const state = {
+  runs: [],
+  events: [],
+  step: 0,
+  timer: null,
+  following: null,
+  quiet: false,
+  quietTimer: null,
+  opened: 0,
+};
 let launcher = null; // the live-run dialog, once the server's status is known
 
 // What the server's own stream adds to a trace that never ended.
@@ -107,6 +121,7 @@ function followLive(runId, request) {
       // Follow new events unless the presenter has stepped back to narrate.
       const atLatest = state.step >= events.length - 1;
       events.push(event);
+      waitForQuiet();
       if (atLatest) goTo(events.length - 1);
       else showProgress();
     },
@@ -121,9 +136,22 @@ function followLive(runId, request) {
   });
 }
 
+/** Hide the "is writing" placeholder until the live stream pauses, then
+ * show it if the presenter is still on the latest step. */
+function waitForQuiet() {
+  clearTimeout(state.quietTimer);
+  state.quiet = false;
+  state.quietTimer = setTimeout(() => {
+    state.quiet = true;
+    if (state.following && state.step >= state.events.length - 1) goTo(state.step);
+  }, QUIET_MS);
+}
+
 function stopFollowing() {
   state.following?.();
   state.following = null;
+  clearTimeout(state.quietTimer);
+  state.quiet = false;
   liveBadge.hidden = true;
 }
 
@@ -149,7 +177,8 @@ function goTo(step) {
   const last = state.events.length - 1;
   state.step = Math.min(Math.max(step, 0), Math.max(last, 0));
   // A live run at its latest event shows whose turn is being written.
-  const writing = state.following && state.step >= last ? nextWriter(state.events) : null;
+  const live = state.following && state.quiet && state.step >= last;
+  const writing = live ? nextWriter(state.events) : null;
   const timeline = buildTimeline(state.events, state.step, writing);
   const current = renderTimeline(timelineNode, timeline, state.step);
   current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
