@@ -44,12 +44,14 @@ def decide(
     *,
     signal_valid: bool = False,
     quiet_streak: int = 0,
+    open_challenges: tuple[str, ...] = (),
     config: TerminationConfig = DEFAULTS,
 ):
     return decide_termination(
         round_number=round_number,
         signal_valid=signal_valid,
         quiet_streak=quiet_streak,
+        open_challenge_ids=open_challenges,
         config=config,
     )
 
@@ -63,6 +65,40 @@ def test_a_valid_signal_ends_the_deliberation_as_satisfied():
     assert ending is not None
     assert ending.reason == "satisfied"
     assert "Round 2" in ending.explanation
+
+
+def test_a_satisfied_ending_names_the_minor_challenges_it_escalates():
+    ending = decide(3, signal_valid=True, open_challenges=("C4", "C6"))
+    assert ending is not None
+    assert "C4, C6" in ending.explanation
+    assert "escalated" in ending.explanation
+
+
+def test_a_satisfied_ending_with_nothing_open_claims_no_escalation():
+    ending = decide(2, signal_valid=True)
+    assert ending is not None
+    assert "escalated" not in ending.explanation
+    assert "no Challenge left open" in ending.explanation
+
+
+@pytest.mark.parametrize("quiet_streak, round_number", [(2, 3), (0, 6)])
+def test_an_unsettled_ending_names_the_challenges_left_contested(
+    quiet_streak: int, round_number: int
+):
+    ending = decide(round_number, quiet_streak=quiet_streak, open_challenges=("C2",))
+    assert ending is not None
+    assert "C2" in ending.explanation
+    assert "Contested" in ending.explanation
+
+
+@pytest.mark.parametrize("quiet_streak, round_number", [(2, 3), (0, 6)])
+def test_an_unsettled_ending_with_nothing_open_claims_no_contested_question(
+    quiet_streak: int, round_number: int
+):
+    ending = decide(round_number, quiet_streak=quiet_streak)
+    assert ending is not None
+    assert "Contested" not in ending.explanation
+    assert "no Challenge left open" in ending.explanation
 
 
 def test_two_quiet_rounds_end_the_deliberation_as_a_stalemate():

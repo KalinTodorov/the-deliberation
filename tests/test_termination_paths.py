@@ -90,7 +90,7 @@ def test_a_valid_signal_escalates_the_minor_challenges_still_open():
 
     assert rejections(sink) == []
     assert document.termination_reason == "satisfied"
-    assert "Minor Challenges were escalated" in document.termination_explanation
+    assert "Minor Challenge C2 is escalated" in document.termination_explanation
     # C2 was minor and maintained: escalated to humans, not contested.
     assert open_questions(document) == [("C2", "minor", False)]
 

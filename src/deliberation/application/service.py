@@ -258,6 +258,7 @@ class DeliberationService:
                 round_number=round_number,
                 signal_valid=signal_valid,
                 quiet_streak=quiet_streak,
+                open_challenge_ids=[c.id for c in ledger.open_challenges()],
                 config=self._config.termination,
             )
             if termination is not None:

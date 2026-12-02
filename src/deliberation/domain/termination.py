@@ -55,25 +55,37 @@ def decide_termination(
     round_number: int,
     signal_valid: bool,
     quiet_streak: int,
+    open_challenge_ids: Sequence[str],
     config: TerminationConfig,
 ) -> Termination | None:
-    """Check the three endings in order; None means the Deliberation continues."""
+    """Check the three endings in order; None means the Deliberation continues.
+    The explanation names the Challenges still open, which a satisfied ending
+    escalates (only Minor ones can be open then) and any other ending contests."""
     if signal_valid:
         return Termination(
             "satisfied",
             f"The Critic signalled satisfaction in Round {round_number} with no Blocking "
-            "Challenge open; remaining Minor Challenges were escalated to humans.",
+            f"Challenge open; {_left_open(open_challenge_ids, 'Minor', 'escalated to humans')}",
         )
+    contested = "recorded as Contested Open Questions"
     if quiet_streak >= config.quiet_rounds:
         return Termination(
             "stalemate",
             f"{quiet_streak} consecutive Rounds made no substantive Ledger change; "
-            "open Challenges are recorded as Contested Open Questions.",
+            f"{_left_open(open_challenge_ids, 'open', contested)}",
         )
     if round_number >= config.round_ceiling:
         return Termination(
             "ceiling",
-            f"The Round Ceiling of {config.round_ceiling} was reached; open Challenges "
-            "are recorded as Contested Open Questions.",
+            f"The Round Ceiling of {config.round_ceiling} was reached; "
+            f"{_left_open(open_challenge_ids, 'open', contested)}",
         )
     return None
+
+
+def _left_open(ids: Sequence[str], kind: str, fate: str) -> str:
+    if not ids:
+        return "there was no Challenge left open."
+    if len(ids) == 1:
+        return f"the {kind} Challenge {ids[0]} is {fate}."
+    return f"the {kind} Challenges {', '.join(ids)} are {fate}."
