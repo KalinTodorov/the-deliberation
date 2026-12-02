@@ -4,9 +4,9 @@
 
 **Blocked by:** 10
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Each golden run has its trace, decision JSON and decision Markdown, all produced by the engine and never hand-edited
-- [ ] All three show multiple Rounds, at least one rejected or justified signal decision, and real Open Questions
-- [ ] All three replay correctly in the viewer
-- [ ] Total cost of the runs is recorded
+- [x] Each golden run has its trace, decision JSON and decision Markdown, all produced by the engine and never hand-edited
+- [x] All three show multiple Rounds, at least one rejected or justified signal decision, and real Open Questions
+- [x] All three replay correctly in the viewer
+- [x] Total cost of the runs is recorded

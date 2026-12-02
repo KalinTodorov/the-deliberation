@@ -8,7 +8,9 @@ that stress different trade-offs: `confidential-information.md`,
 `automatic-contact-updates.md` and `duplicate-contacts.md`
 (`docs/example-requests.md` lists the gaps each one hides). Each entry records what was
 observed, what changed and why, and the effect. These notes are source
-material for the DECISIONS document.
+material for the DECISIONS document. The last section records ticket 11:
+the golden runs of the brief's three example requests, made on the change-4
+prompts.
 
 All runs use the strong profile:
 
@@ -280,3 +282,66 @@ which trades story 31's separation of model families for cost (ADR 0003). An
 opening Proposal that arrives without items after the re-ask still costs a
 Round. The re-ask covers a turn that answers no open Challenge, not one that
 answers only some of them (run 211632).
+
+## Golden runs (ticket 11) — the three example requests
+
+**What ran.** Nine runs on the change-4 prompts, three each of the brief's
+example requests: "goes cold" (`goes-cold.md`), "right person to contact"
+(`right-contact.md`) and "full engagement history"
+(`engagement-history.md`). One batch, 2026-12-02 21:53. No prompt changed: the
+point was to see whether the two requests not yet tuned on expose a weakness
+first.
+
+| Run | Request | Ending | Defends | Revisions | Challenges (blocking) | Escalated |
+|---|---|---|---|---|---|---|
+| 215328 | goes cold | satisfied, Round 2 | 1 | 2 | 5 (2) | C1 → owner of the CRM's record-level access rights |
+| 215334 | goes cold | satisfied, Round 2 | 1 | 2 | 3 (2) | C1, C3 → Operations lead; C2 → data protection officer |
+| 215340 | goes cold | satisfied, Round 3 | 1 | 4 | 5 (2) | — |
+| 215330 | right contact | satisfied, Round 2 | 1 | 2 | 4 (1) | C3 → executive-level owner of country engagement |
+| 215336 | right contact | satisfied, Round 2 | 1 | 2 | 5 (1) | C1 → data owner for confidential contact records |
+| 215342 | right contact | satisfied, Round 2 | 0 | 3 | 6 (2) | C1 → CRM data-access policy owner |
+| 215332 | engagement history | satisfied, Round 2 | 1 | 2 | 5 (1) | C1, C2 → data protection / confidentiality policy owner |
+| 215338 | engagement history | satisfied, Round 2 | 0 | 2 | 4 (3) | C2 → access-control owner |
+| 215345 | engagement history | satisfied, Round 4 | 1 | 3 | 4 (3) | C1 → data owner for the CRM's access model |
+
+- *No new weakness, so no prompt change.* The new requests behave like the
+  tuning set: the Proposer defends in 7 of 9 runs, every run ends `satisfied`
+  in 2–4 Rounds, and 8 of 9 escalate to a named role. The Critic found the
+  gaps `docs/example-requests.md` lists: dormant-by-design countries and
+  restricted engagement leaking through alert metadata (goes cold); contacts
+  who change post or leave, and who owns the designation (right contact);
+  other teams' confidential engagement (engagement history).
+- *Access to restricted records is the recurring escalation.* Each request
+  touches it. The Proposer keeps the CRM's existing access rights and the
+  Critic hands the policy question to the data owner, which is the
+  governance-over-design line the prompts aim for.
+- *No Satisfaction Signal was rejected.* The Critic never signalled with a
+  Blocking Challenge open or in Round 1. Each signal decision is justified
+  instead: the Critic withholds with a reason while Challenges stay open, and
+  the engine's Termination Reason records why the final signal was valid.
+  A rejected signal stays covered by the termination-path tests.
+- *Both known re-ask gaps showed* ("Left open" above). In 215338 the
+  Proposer's Round 2 turn answered two of three Challenges and left C3
+  unanswered. In 215345 the Proposer's Round 2 turn answered none, even after
+  the re-ask: its message described revisions, but it recorded no Ledger
+  action. The engine logged all three Challenges as unanswered. The Critic's
+  message pointed out that the Ledger did not show the revisions, and the
+  Round scored 5 again. The engine's verification worked as designed; the
+  cost is a lost Round.
+- *Late minor Challenges were dropped by rule.* In 215340 the Critic raised two
+  minor Challenges in Round 3, after the cutoff for new ones, and the engine
+  dropped them. That left the run with no Open Questions.
+
+**The golden runs.** One per request, copied unchanged into `runs/samples/`.
+`tests/test_golden_runs.py` checks that each decision is exactly what the
+engine wrote and that each run replays without an API key.
+
+| Golden run | Why this one |
+|---|---|
+| `20261202-215334-the-crm-should-alert-us` | Two Blocking Challenges, both escalated: the dormant-by-design rule to the Operations lead, the per-recipient confidentiality rule to the data protection officer. The Proposer defends one global threshold against per-country thresholds. |
+| `20261202-215330-we-need-a-better-way` | Two defences: it keeps dormant countries on the reconfirmation clock, because that is where a stale contact costs most, and refuses an approval gate, because it would leave the designation stale while sign-off is sought. Three Key Tensions. |
+| `20261202-215345-project-managers-should-be-able` | Four Rounds, including a Round in which no Challenge was answered, flagged inline, and the access boundary defended and then escalated to the data owner. |
+
+**Cost.** The nine runs cost $0.1431 in total; the three golden runs $0.0541
+of it ($0.0109, $0.0215 and $0.0216), as each Decision Document's Run Stats
+record.

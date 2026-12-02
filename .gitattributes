@@ -1,0 +1,2 @@
+# Golden runs are kept byte for byte as the engine wrote them.
+runs/samples/** -text
