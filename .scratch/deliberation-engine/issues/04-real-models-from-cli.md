@@ -4,10 +4,12 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] The OpenRouter adapter forces the tool call, routes only to providers that support the required parameters, and reports tokens, cost and latency
-- [ ] Settings load from the configuration file, with the API key taken from the environment or a `.env` file
-- [ ] The request is taken from the argument, then the file, then the environment variable; a request file's heading line is ignored
-- [ ] A missing API key or a missing request gives a clear, actionable error
-- [ ] A real run of the "goes cold" request completes and writes its run folder
+- [x] The OpenRouter adapter forces the tool call, routes only to providers that support the required parameters, and reports tokens, cost and latency
+- [x] Settings load from the configuration file, with the API key taken from the environment or a `.env` file
+- [x] The request is taken from the argument, then the file, then the environment variable; a request file's heading line is ignored
+- [x] A missing API key or a missing request gives a clear, actionable error
+- [x] A real run of the "goes cold" request completes and writes its run folder
+
+**Notes:** Runs on free OpenRouter test models (`:free` Nemotron models in `config/engine.yaml`); the SPEC's paid defaults are a config change away. The real run (2026-12-02) ended satisfied in Round 3 after 7 calls, at $0.00.
