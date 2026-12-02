@@ -201,6 +201,7 @@ narrate.
 
 **Retries and failures**
 - Invalid output is re-asked once, with the invalid arguments and the validation errors included. A second failure aborts the run cleanly with a run-failed event.
+- A valid turn that leaves out every action it owes (an opening Proposal with no items, an opening review with no Challenges, no response or no verdict on the open Challenges) is re-asked once, naming what it owes. The turn is then accepted either way, and the Ledger flags what it left unanswered.
 - The OpenRouter adapter only routes to providers that support the requested parameters, and reads token and cost usage from the response.
 
 **Scoring**

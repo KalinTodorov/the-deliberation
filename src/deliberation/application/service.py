@@ -117,14 +117,16 @@ class DeliberationService:
         """Ask a role for its turn. Invalid output is re-asked once with the
         problem attached; a second failure, or a failed call, aborts. A valid
         turn that leaves out actions it owes (``missing`` names them) is also
-        re-asked once, but a second such turn is accepted: the Ledger flags
-        what it left unanswered."""
+        re-asked once, but the turn is then accepted, from the retry or, if
+        the retry is invalid, from the first try: the Ledger flags what it left
+        unanswered."""
         role_config = {
             "proposer": self._config.proposer,
             "critic": self._config.critic,
             "summarizer": self._config.summarizer,
         }[role]
         problem: str | None = None
+        incomplete: T | None = None
         for attempt in range(2):
             prompt = briefing
             if problem is not None:
@@ -152,10 +154,12 @@ class DeliberationService:
             except ValidationError as error:
                 problem = f"Arguments: {response.arguments}\nErrors:\n{error}"
                 continue
-            gap = missing(turn) if missing is not None and attempt == 0 else None
-            if gap is None:
+            shortfall = missing(turn) if missing is not None and attempt == 0 else None
+            if shortfall is None:
                 return turn
-            problem = gap
+            incomplete, problem = turn, shortfall
+        if incomplete is not None:
+            return incomplete
         raise DeliberationError(f"{role} produced invalid output twice: {problem}")
 
     def run(self, request: str, system_context: str) -> DecisionDocument:

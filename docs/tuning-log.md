@@ -18,7 +18,11 @@ DeepSeek V4.1 Flash 1017 plays every role (Proposer and Critic at 0.7, the
 Summarizer at 0); rules as in `engine.yaml` (signal from Round 2, Stalemate
 after 2 quiet Rounds, ceiling 6, 3 new Challenges per Round, only blocking
 Challenges against changed items from Round 3). Counts below come from the
-run traces (`runs/<run>/trace.jsonl`).
+run traces (`runs/<run>/trace.jsonl`). "Escalated" lists the Challenges the
+Critic escalated to a named role. Minor Challenges still open at a valid
+signal go to the product owner by default and are not counted. Left out of
+the tables are a check run with a Round Ceiling of 2 (201507) and three
+runs interrupted before they ended (204915–204921).
 
 ## Baseline — the ticket 05 prompts on DeepSeek
 
@@ -69,6 +73,14 @@ left unanswered as before (`DeliberationService._ask`).
 **Why.** The slips are model behaviour no prompt wording fully removes, and
 each one costs a full Round and pushes the run towards the ceiling. Re-asking
 costs one call; aborting would throw away a paid run.
+
+**Effect** (observed together with change 2, which was applied at the same
+time). The re-ask recovers most slips, not all. In two of the nine "goes
+cold" runs, a Proposer turn still left all three Challenges unanswered
+after the re-ask (203800, 204343). In the 24 runs on the three requests,
+one opening Proposal arrived without items twice (211627). One turn
+answered only some of its Challenges (211632), which the re-ask does not
+cover by design.
 
 ## Change 2 — prompts v2: honest severity, policy escalation, focused openings
 
@@ -226,7 +238,7 @@ have as agreement.
 |---|---|
 | Every prompt change checked on all three requests | Changes 2–4: 6, 6 and 12 runs across the three |
 | The Proposer defends in most runs | 9 of 12 |
-| Every Challenge targets an item or a named gap, with a CRM scenario | All admitted Challenges; the engine drops the rare one that names neither |
+| Every Challenge targets an item or a named gap, with a CRM scenario | Every admitted Challenge. The engine dropped 7 of the 149 raised in the 24 runs because they named neither, 3 of them in 211627, where the opening had no items to target |
 | Runs end in 2–4 Rounds through `satisfied` or a justified `stalemate` | 11 of 12 `satisfied` in 2–3 Rounds; one in 5 after a lost opening |
 | At least one Open Question escalated to a named deciding role | 8 of 12 runs |
 

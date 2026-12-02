@@ -107,7 +107,7 @@ def test_an_unknown_model_set_starts_no_run(runs_dir: Path):
 def test_presets_are_the_example_requests_in_inputs(runs_dir: Path):
     presets = server(runs_dir).get("/api/presets").json()
 
-    assert len(presets) == 21
+    assert {p["id"] for p in presets} == {f.stem for f in (ROOT / "inputs").glob("*.md")}
     assert {"engagement-history", "goes-cold", "right-contact"} <= {p["id"] for p in presets}
     goes_cold = next(p for p in presets if p["id"] == "goes-cold")
     assert goes_cold == {

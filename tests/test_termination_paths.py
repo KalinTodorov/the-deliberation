@@ -235,6 +235,18 @@ def test_a_turn_still_missing_its_actions_after_the_retry_is_accepted():
     assert {e.kind for e in unanswered} == {"unanswered_challenge"}
 
 
+def test_an_invalid_retry_after_a_turn_missing_its_actions_keeps_that_turn():
+    # The first turn was usable, so a broken re-ask must not abort the run.
+    no_tool_call = InvalidOutputError("proposer did not call the tool ProposerTurn")
+    script = [*SATISFIED_IN_ROUND_2[:2], EMPTY_PROPOSER_TURN, no_tool_call]
+    script += SATISFIED_IN_ROUND_2[3:]
+    _, sink, _ = run(script)
+
+    assert "run_failed" not in sink.types
+    unanswered = [e for e in sink.events if e.type == "rule_violation"]
+    assert {e.kind for e in unanswered} == {"unanswered_challenge"}
+
+
 def test_a_failed_model_call_emits_run_failed_and_aborts_cleanly():
     refused = LlmError("OpenRouter refused the call: 402 Insufficient credits")
     sink = RecordingSink()
