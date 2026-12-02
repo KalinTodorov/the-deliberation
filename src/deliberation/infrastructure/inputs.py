@@ -6,6 +6,7 @@ Markdown heading naming it; the heading is not part of the request.
 """
 
 from collections.abc import Mapping
+from dataclasses import dataclass
 from pathlib import Path
 from typing import get_args
 
@@ -27,6 +28,25 @@ def read_request_file(path: Path) -> str:
     if lines and lines[0].startswith("#"):
         lines = lines[1:]
     return "\n".join(lines).strip()
+
+
+@dataclass(frozen=True)
+class Preset:
+    """A shipped example request (SPEC user story 7): a request file, named by
+    its heading."""
+
+    id: str
+    title: str
+    request: str
+
+
+def load_presets(folder: Path) -> list[Preset]:
+    presets = []
+    for path in sorted(folder.glob("*.md")):
+        first = path.read_text(encoding="utf-8").strip().splitlines()[:1]
+        title = first[0].lstrip("#").strip() if first and first[0].startswith("#") else path.stem
+        presets.append(Preset(id=path.stem, title=title, request=read_request_file(path)))
+    return presets
 
 
 def resolve_request(argument: str | None, file: Path | None, env: Mapping[str, str]) -> str:

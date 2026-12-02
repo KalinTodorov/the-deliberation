@@ -53,6 +53,29 @@ uv run deliberation run --config config/engine.strong.yaml --request-file inputs
 All model calls go through OpenRouter (ADR 0003). Each call forces the role's
 tool and is routed only to providers that support every parameter sent.
 
+## The demo server
+
+```bash
+uv run deliberation serve            # http://127.0.0.1:8000, takes --config and --set too
+```
+
+A local HTTP API for the viewer. Without an API key it still starts: live runs
+are reported unavailable and replays work.
+
+| Endpoint | What it returns |
+| --- | --- |
+| `GET /api/status` | whether live runs are available, and the configured models |
+| `GET /api/presets` | the example requests in `inputs/` |
+| `GET /api/runs` | golden runs (`runs/samples/`) then local runs, with Termination Reason, Rounds and outcome |
+| `GET /api/runs/{id}/trace` | a run's full event list |
+| `POST /api/runs` `{"request": "..."}` | starts a run in the background; `202` with its `run_id` |
+| `GET /api/runs/{id}/stream` | server-sent events: every earlier event, then the live ones; closes after `decision_ready` or `run_failed` |
+
+A run started here writes the same run folder as the CLI. The live stream and
+the trace come from the same events, so a live run and its replay are the same
+data. Run IDs must match the folder-name pattern, so they can't reach outside
+`runs/`.
+
 ## The agent prompts
 
 Each role's behaviour lives in its own document in `prompts/`, readable without

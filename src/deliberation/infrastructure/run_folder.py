@@ -1,9 +1,17 @@
-"""File sinks for a run's own folder: the JSON-lines trace of every event,
-and the Decision Document as validated JSON and Markdown once it is ready."""
+"""A run's own folder: the file sinks that write it (the JSON-lines trace of
+every event, and the Decision Document as validated JSON and Markdown once it
+is ready), and the readers that find and replay it.
 
+Local runs live in ``runs/``; committed golden runs in ``runs/samples/``. A
+run's ID is its folder name.
+"""
+
+import json
 import re
+from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
+from typing import Any, Literal
 
 from deliberation.domain.decision import DecisionDocument
 from deliberation.domain.events import DecisionReady, Event
@@ -12,6 +20,11 @@ from deliberation.infrastructure.markdown import render_decision_markdown
 TRACE = "trace.jsonl"
 DECISION_JSON = "decision.json"
 DECISION_MARKDOWN = "decision.md"
+GOLDEN = "samples"
+
+# Exactly what new_run_folder produces, so an ID can never name a path
+# outside the runs folder ("..", slashes and backslashes never match).
+RUN_ID = re.compile(r"\d{8}-\d{6}-[a-z0-9]+(?:-[a-z0-9]+)*")
 
 
 def new_run_folder(runs_dir: Path, request: str, now: datetime) -> Path:
@@ -53,3 +66,78 @@ class DecisionSink:
         (self.folder / DECISION_MARKDOWN).write_text(
             render_decision_markdown(document), encoding="utf-8"
         )
+
+
+def is_run_id(text: str) -> bool:
+    return len(text) <= 100 and RUN_ID.fullmatch(text) is not None
+
+
+def find_run(runs_dir: Path, run_id: str) -> Path | None:
+    """The folder of a golden or local run with a trace, or None. Callers
+    validate the ID first; this never looks outside the two run folders."""
+    if not is_run_id(run_id):
+        return None
+    for folder in (runs_dir / GOLDEN / run_id, runs_dir / run_id):
+        if (folder / TRACE).is_file():
+            return folder
+    return None
+
+
+def read_trace(folder: Path) -> list[dict[str, Any]]:
+    """Every event in a run's trace, in order. A line still being written by a
+    run in progress is left out rather than failing the read."""
+    events = []
+    for line in (folder / TRACE).read_text(encoding="utf-8").splitlines():
+        try:
+            events.append(json.loads(line))
+        except json.JSONDecodeError:
+            break
+    return events
+
+
+@dataclass(frozen=True)
+class RunSummary:
+    """A run as the runs list shows it. ``outcome`` is ``running`` while the
+    trace has neither ending (or the run was interrupted before one)."""
+
+    id: str
+    golden: bool
+    request: str
+    termination_reason: str | None
+    rounds: int
+    outcome: Literal["decision", "failed", "running"]
+
+
+def summarize_run(folder: Path, golden: bool) -> RunSummary:
+    events = read_trace(folder)
+    request = next((e["request"] for e in events if e["type"] == "deliberation_started"), "")
+    terminated = next((e for e in events if e["type"] == "terminated"), None)
+    rounds = max((e["round"] for e in events if "round" in e), default=0)
+    types = {e["type"] for e in events}
+    outcome: Literal["decision", "failed", "running"] = (
+        "decision"
+        if "decision_ready" in types
+        else "failed"
+        if "run_failed" in types
+        else "running"
+    )
+    return RunSummary(
+        id=folder.name,
+        golden=golden,
+        request=request,
+        termination_reason=terminated["reason"] if terminated else None,
+        rounds=rounds,
+        outcome=outcome,
+    )
+
+
+def list_runs(runs_dir: Path) -> list[RunSummary]:
+    """Golden runs first, then local runs; newest first within each."""
+    summaries = []
+    for folder, golden in ((runs_dir / GOLDEN, True), (runs_dir, False)):
+        if not folder.is_dir():
+            continue
+        for run in sorted(folder.iterdir(), reverse=True):
+            if is_run_id(run.name) and (run / TRACE).is_file():
+                summaries.append(summarize_run(run, golden))
+    return summaries

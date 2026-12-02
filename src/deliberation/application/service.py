@@ -144,6 +144,19 @@ class DeliberationService:
         raise DeliberationError(f"{role} produced invalid output twice: {problem}")
 
     def run(self, request: str, system_context: str) -> DecisionDocument:
+        """Run one Deliberation. The event stream always ends on decision_ready
+        or run_failed, so a live subscriber is never left waiting: an
+        unexpected error is reported as run_failed too, then re-raised."""
+        try:
+            return self._deliberate(request, system_context)
+        except DeliberationError as error:
+            self._emit(RunFailed(error=str(error)))
+            raise
+        except Exception as error:
+            self._emit(RunFailed(error=f"unexpected {type(error).__name__}: {error}"))
+            raise
+
+    def _deliberate(self, request: str, system_context: str) -> DecisionDocument:
         start = time.monotonic()
         usages: list[Usage] = []
         self._emit(
@@ -159,103 +172,96 @@ class DeliberationService:
         quiet_streak = 0
         last_critic_turn: str | None = None
         termination: Termination | None = None
-        try:
-            for round_number in range(1, self._config.termination.round_ceiling + 1):
-                ledger.start_round(round_number)
-                proposer_turn = self._ask(
-                    "proposer",
-                    ProposerTurn,
-                    proposer_briefing(system_context, request, ledger, last_critic_turn),
-                    usages,
-                )
-                self._emit_violations(round_number, ledger.apply_proposer_turn(proposer_turn))
-                new_items = ledger.items_proposed_in(round_number)
-                self._emit_turn(
-                    round_number,
-                    "proposer",
-                    proposer_turn.message,
-                    proposer_turn.confidence,
-                    [f"{r.action} {r.challenge_id}" for r in proposer_turn.responses]
-                    + [f"new {i.id}" for i in new_items],
+        for round_number in range(1, self._config.termination.round_ceiling + 1):
+            ledger.start_round(round_number)
+            proposer_turn = self._ask(
+                "proposer",
+                ProposerTurn,
+                proposer_briefing(system_context, request, ledger, last_critic_turn),
+                usages,
+            )
+            self._emit_violations(round_number, ledger.apply_proposer_turn(proposer_turn))
+            new_items = ledger.items_proposed_in(round_number)
+            self._emit_turn(
+                round_number,
+                "proposer",
+                proposer_turn.message,
+                proposer_turn.confidence,
+                [f"{r.action} {r.challenge_id}" for r in proposer_turn.responses]
+                + [f"new {i.id}" for i in new_items],
+                ledger,
+                usages[-1],
+            )
+            last_proposer_turn = render_proposer_turn(round_number, proposer_turn, new_items)
+            transcript.append(last_proposer_turn)
+
+            critic_turn = self._ask(
+                "critic",
+                CriticTurn,
+                critic_briefing(
+                    system_context,
+                    request,
                     ledger,
-                    usages[-1],
-                )
-                last_proposer_turn = render_proposer_turn(round_number, proposer_turn, new_items)
-                transcript.append(last_proposer_turn)
+                    last_proposer_turn,
+                    self._config.termination,
+                    self._config.challenge_rules.per_round_limit,
+                ),
+                usages,
+            )
+            violations = ledger.apply_verdicts(critic_turn.verdicts)
+            admission = ledger.admit_challenges(
+                critic_turn.new_challenges, self._config.challenge_rules
+            )
+            self._emit_violations(round_number, violations + admission.violations)
+            self._emit_turn(
+                round_number,
+                "critic",
+                critic_turn.message,
+                critic_turn.confidence,
+                [f"{v.action} {v.challenge_id}" for v in critic_turn.verdicts]
+                + [f"new {c.id}" for c in admission.admitted]
+                + [f"dropped {d.id}" for d in admission.dropped],
+                ledger,
+                usages[-1],
+            )
+            last_critic_turn = render_critic_turn(
+                round_number, critic_turn, admission.admitted, admission.dropped
+            )
+            transcript.append(last_critic_turn)
 
-                critic_turn = self._ask(
-                    "critic",
-                    CriticTurn,
-                    critic_briefing(
-                        system_context,
-                        request,
-                        ledger,
-                        last_proposer_turn,
-                        self._config.termination,
-                        self._config.challenge_rules.per_round_limit,
-                    ),
-                    usages,
-                )
-                violations = ledger.apply_verdicts(critic_turn.verdicts)
-                admission = ledger.admit_challenges(
-                    critic_turn.new_challenges, self._config.challenge_rules
-                )
-                self._emit_violations(round_number, violations + admission.violations)
-                self._emit_turn(
+            signal_valid = False
+            if critic_turn.satisfied:
+                rejection = validate_signal(
                     round_number,
-                    "critic",
-                    critic_turn.message,
-                    critic_turn.confidence,
-                    [f"{v.action} {v.challenge_id}" for v in critic_turn.verdicts]
-                    + [f"new {c.id}" for c in admission.admitted]
-                    + [f"dropped {d.id}" for d in admission.dropped],
-                    ledger,
-                    usages[-1],
+                    [c.id for c in ledger.open_blocking()],
+                    self._config.termination,
                 )
-                last_critic_turn = render_critic_turn(
-                    round_number, critic_turn, admission.admitted, admission.dropped
-                )
-                transcript.append(last_critic_turn)
+                if rejection is not None:
+                    self._emit(SignalRejected(round=round_number, reasons=list(rejection.reasons)))
+                else:
+                    signal_valid = True
 
-                signal_valid = False
-                if critic_turn.satisfied:
-                    rejection = validate_signal(
-                        round_number,
-                        [c.id for c in ledger.open_blocking()],
-                        self._config.termination,
-                    )
-                    if rejection is not None:
-                        self._emit(
-                            SignalRejected(round=round_number, reasons=list(rejection.reasons))
-                        )
-                    else:
-                        signal_valid = True
+            blocking = len(ledger.open_blocking())
+            scored = score_round(
+                round_number,
+                open_blocking=blocking,
+                open_minor=len(ledger.open_challenges()) - blocking,
+                proposer_confidence=proposer_turn.confidence.score,
+                critic_confidence=critic_turn.confidence.score,
+                previous=scores[-1] if scores else None,
+            )
+            scores.append(scored)
+            self._emit(RoundScored.model_validate(asdict(scored)))
 
-                blocking = len(ledger.open_blocking())
-                scored = score_round(
-                    round_number,
-                    open_blocking=blocking,
-                    open_minor=len(ledger.open_challenges()) - blocking,
-                    proposer_confidence=proposer_turn.confidence.score,
-                    critic_confidence=critic_turn.confidence.score,
-                    previous=scores[-1] if scores else None,
-                )
-                scores.append(scored)
-                self._emit(RoundScored.model_validate(asdict(scored)))
-
-                quiet_streak = 0 if ledger.changed_this_round else quiet_streak + 1
-                termination = decide_termination(
-                    round_number=round_number,
-                    signal_valid=signal_valid,
-                    quiet_streak=quiet_streak,
-                    config=self._config.termination,
-                )
-                if termination is not None:
-                    break
-
-        except DeliberationError as error:
-            self._emit(RunFailed(error=str(error)))
-            raise
+            quiet_streak = 0 if ledger.changed_this_round else quiet_streak + 1
+            termination = decide_termination(
+                round_number=round_number,
+                signal_valid=signal_valid,
+                quiet_streak=quiet_streak,
+                config=self._config.termination,
+            )
+            if termination is not None:
+                break
 
         if termination is None:  # pragma: no cover - the ceiling guarantees an ending
             raise DeliberationError("the Deliberation did not terminate")
@@ -269,25 +275,20 @@ class DeliberationService:
             )
         )
 
-        try:
-            summarizer_output = self._ask(
-                "summarizer",
-                SummarizerOutput,
-                summarizer_briefing(transcript, ledger, termination),
-                usages,
-            )
-            duration_ms = int((time.monotonic() - start) * 1000)
-            document = assemble(
-                request=request,
-                ledger=ledger,
-                scores=scores,
-                summarizer=summarizer_output,
-                termination=termination,
-                usages=usages,
-                duration_ms=duration_ms,
-            )
-        except DeliberationError as error:
-            self._emit(RunFailed(error=str(error)))
-            raise
+        summarizer_output = self._ask(
+            "summarizer",
+            SummarizerOutput,
+            summarizer_briefing(transcript, ledger, termination),
+            usages,
+        )
+        document = assemble(
+            request=request,
+            ledger=ledger,
+            scores=scores,
+            summarizer=summarizer_output,
+            termination=termination,
+            usages=usages,
+            duration_ms=int((time.monotonic() - start) * 1000),
+        )
         self._emit(DecisionReady(document=document.model_dump()))
         return document

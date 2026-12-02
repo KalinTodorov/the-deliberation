@@ -184,3 +184,14 @@ def test_summarizer_invalid_twice_emits_run_failed_and_writes_no_decision():
 
     assert sink.types[-2:] == ["terminated", "run_failed"]
     assert "decision_ready" not in sink.types
+
+
+def test_an_unexpected_error_still_ends_the_event_stream_with_run_failed():
+    # A live stream waits for run_failed or decision_ready, so a bug must not
+    # leave it hanging: the event goes out, then the error propagates as-is.
+    sink = RecordingSink()
+    with pytest.raises(RuntimeError, match="disk full"):
+        run_scripted([SATISFIED_IN_ROUND_2[0], RuntimeError("disk full")], sink)
+
+    assert sink.types == ["deliberation_started", "turn_completed", "run_failed"]
+    assert "disk full" in sink.events[-1].error

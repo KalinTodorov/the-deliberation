@@ -1,9 +1,11 @@
 """The command line: ``deliberation run`` starts one real Deliberation
-through OpenRouter (SPEC user stories 1-11).
+through OpenRouter (SPEC user stories 1-11); ``deliberation serve`` starts
+the demo server.
 
     uv run deliberation run "The CRM should alert us when ..."
     uv run deliberation run --request-file inputs/goes-cold.md --round-ceiling 4
     uv run deliberation run --set critic.model=openai/gpt-4.1 --set critic.temperature=0.3
+    uv run deliberation serve --port 8000
 
 Setup problems (no API key, no request, a bad setting) are reported before
 any model is called, with exit code 2. A Deliberation that aborts exits with 1.
@@ -24,10 +26,29 @@ from deliberation.infrastructure.inputs import (
 )
 from deliberation.infrastructure.openrouter import OpenRouterClient
 from deliberation.infrastructure.run_folder import new_run_folder
-from deliberation.infrastructure.settings import load_environment, load_settings, require_api_key
+from deliberation.infrastructure.settings import (
+    API_KEY_VARIABLE,
+    load_environment,
+    load_settings,
+    require_api_key,
+)
 from deliberation.interfaces.composition import run_deliberation
 
 RUNS_DIR = Path("runs")
+PRESETS_DIR = Path("inputs")
+
+
+def _add_settings_arguments(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--config", type=Path, default=Path("config/engine.yaml"), help="the configuration file"
+    )
+    parser.add_argument(
+        "--set",
+        action="append",
+        default=[],
+        metavar="KEY=VALUE",
+        help="override any setting, e.g. critic.model=openai/gpt-4.1 (repeatable)",
+    )
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -38,17 +59,12 @@ def _parser() -> argparse.ArgumentParser:
     run.add_argument(
         "--request-file", type=Path, help="a file holding the Feature Request; a heading is ignored"
     )
-    run.add_argument(
-        "--config", type=Path, default=Path("config/engine.yaml"), help="the configuration file"
-    )
     run.add_argument("--round-ceiling", type=int, help="override termination.round_ceiling")
-    run.add_argument(
-        "--set",
-        action="append",
-        default=[],
-        metavar="KEY=VALUE",
-        help="override any setting, e.g. critic.model=openai/gpt-4.1 (repeatable)",
-    )
+    _add_settings_arguments(run)
+    serve = commands.add_parser("serve", help="serve the demo API on this machine")
+    serve.add_argument("--host", default="127.0.0.1", help="the address to listen on")
+    serve.add_argument("--port", type=int, default=8000, help="the port to listen on")
+    _add_settings_arguments(serve)
     return parser
 
 
@@ -84,5 +100,36 @@ def _run(args: argparse.Namespace) -> int:
     return 0
 
 
+def _serve(args: argparse.Namespace) -> int:
+    """Without an API key the server still starts: replays work, live runs
+    are reported unavailable."""
+    try:
+        import uvicorn
+
+        from deliberation.interfaces.server import create_app
+    except ImportError:
+        print("error: the demo server needs its extra: uv sync --extra demo", file=sys.stderr)
+        return 2
+    try:
+        env = load_environment()
+        settings = load_settings(args.config, args.set)
+        api_key = env.get(API_KEY_VARIABLE, "").strip() or None
+        app = create_app(
+            settings=settings,
+            api_key=api_key,
+            runs_dir=RUNS_DIR,
+            presets_dir=PRESETS_DIR,
+            llm_factory=OpenRouterClient,
+        )
+    except SetupError as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 2
+    if api_key is None:
+        print(f"Live runs unavailable: {API_KEY_VARIABLE} is not set. Replays still work.")
+    uvicorn.run(app, host=args.host, port=args.port)
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
-    return _run(_parser().parse_args(argv))
+    args = _parser().parse_args(argv)
+    return _serve(args) if args.command == "serve" else _run(args)

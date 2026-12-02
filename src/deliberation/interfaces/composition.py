@@ -1,6 +1,7 @@
 """The composition root: wires the deliberation service to its adapters (SPEC,
 Implementation Decisions). The CLI uses it, and so will the demo server."""
 
+from collections.abc import Sequence
 from pathlib import Path
 
 from deliberation.application.config import EngineConfig
@@ -19,10 +20,15 @@ def run_deliberation(
     config: EngineConfig,
     llm: LlmClient,
     folder: Path,
+    extra_sinks: Sequence[EventSink] = (),
 ) -> DecisionDocument:
     """Run one Deliberation, printing it to the console and writing its trace
     and Decision Document into ``folder``. Raises DeliberationError if it
-    aborts; the trace then ends on the run-failed event."""
+    aborts; the trace then ends on the run-failed event.
+
+    Extra sinks see each event after it is in the trace, so a reader of the
+    trace is never behind them."""
     sinks: list[EventSink] = [TraceSink(folder), DecisionSink(folder), ConsoleSink()]
+    sinks += extra_sinks
     service = DeliberationService(llm, prompts, sinks, config)
     return service.run(request, system_context)

@@ -12,11 +12,13 @@ The same event stream feeds the trace file, so live and replay are always the sa
 
 **Blocked by:** 04
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Endpoints for status, presets, the runs list, a run's trace, starting a run, and the live stream
-- [ ] A late subscriber receives every earlier event, then the live ones
-- [ ] The stream closes after the decision or run-failed event
-- [ ] Malformed run IDs are rejected, so they can't be used for path traversal
-- [ ] HTTP tests run with the scripted fake model injected, with no network access
-- [ ] Without an API key the server still starts, reports live runs as unavailable, and serves replays
+- [x] Endpoints for status, presets, the runs list, a run's trace, starting a run, and the live stream
+- [x] A late subscriber receives every earlier event, then the live ones
+- [x] The stream closes after the decision or run-failed event
+- [x] Malformed run IDs are rejected, so they can't be used for path traversal
+- [x] HTTP tests run with the scripted fake model injected, with no network access
+- [x] Without an API key the server still starts, reports live runs as unavailable, and serves replays
+
+**Notes:** The service now ends every run's event stream on `run_failed`, even for an unexpected error, so a live stream can never hang. A viewer using `EventSource` must close it on `decision_ready` or `run_failed`, or the browser reconnects (ticket 09). Live runs are kept in memory for the server's lifetime; after a restart the same run streams from its trace file. Smoke-tested against the real `runs/` folder: status, presets, the runs list, trace and a replayed stream (2026-12-02).
