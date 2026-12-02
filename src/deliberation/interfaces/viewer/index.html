@@ -14,6 +14,8 @@
       <span class="visually-hidden">Run</span>
       <select id="run-picker" aria-label="Run to replay"></select>
     </label>
+    <span id="live-badge" class="live-badge" hidden>● Live</span>
+    <span class="keys">D document · L panels · N live run</span>
     <button id="open-launcher" type="button" class="live-button" title="Start a live run (N)">● Live run</button>
     <button id="toggle-panels" type="button" aria-pressed="true" title="Show or hide the side panels (L)">Panels</button>
   </header>
@@ -50,29 +52,6 @@
       </details>
     </aside>
   </div>
-
-  <footer class="bar controls">
-    <div class="buttons">
-      <button id="first" type="button" title="First event (Home)">⏮</button>
-      <button id="previous" type="button" title="Previous event (←)">◀</button>
-      <button id="next" type="button" title="Next event (→ or Space)">▶</button>
-      <button id="last" type="button" title="Last event (End)">⏭</button>
-    </div>
-    <input id="scrubber" type="range" min="0" max="0" value="0" aria-label="Event">
-    <span id="progress" class="progress">0 / 0</span>
-    <span id="live-badge" class="live-badge" hidden>● Live</span>
-    <button id="play" type="button" class="play" aria-pressed="false" title="Auto-play (P)">▶ Play</button>
-    <label class="speed">
-      Speed
-      <select id="speed">
-        <option value="0.5">0.5×</option>
-        <option value="1" selected>1×</option>
-        <option value="2">2×</option>
-        <option value="4">4×</option>
-      </select>
-    </label>
-    <span class="keys">→ / Space / PgDn next · ← / PgUp back · Home / End · P play · D document · L panels · N live run</span>
-  </footer>
 
   <dialog id="launcher" class="launcher" aria-labelledby="launcher-title">
     <form>

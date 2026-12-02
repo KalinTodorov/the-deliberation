@@ -159,15 +159,13 @@ export function renderStats(container, panels) {
 
 /* The Decision Document tab */
 
-export function renderDecision(container, panels, jumpToEnd) {
+export function renderDecision(container, panels) {
   const doc = panels.decision;
   if (!doc) {
     const note = panels.failed
       ? "This run has no Decision Document: it failed before the end."
       : "The Decision Document is written when the Deliberation ends.";
-    const jump = panels.failed ? null : el("button", "jump", "Jump to the latest step (End)");
-    jump?.addEventListener("click", jumpToEnd);
-    container.replaceChildren(el("div", "panel-empty decision-empty", el("p", null, note), jump));
+    container.replaceChildren(el("div", "panel-empty decision-empty", el("p", null, note)));
     return;
   }
   container.replaceChildren(

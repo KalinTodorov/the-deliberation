@@ -24,7 +24,8 @@ uv run deliberation serve
 ```
 
 Then open http://127.0.0.1:8000 in your browser. Pick a golden run from the
-picker and step through it with `→` / `Space`; `D` shows its Decision Document.
+picker: the finished debate, the full Disagreement Score chart and the final
+Ledger appear at once. `D` shows its Decision Document.
 The three golden runs are real, unedited runs of the brief's example requests,
 committed in `runs/samples/`.
 
@@ -82,36 +83,33 @@ tool and is routed only to providers that support every parameter sent.
 uv run deliberation serve            # http://127.0.0.1:8000, takes --config and --set too
 ```
 
-Open http://127.0.0.1:8000 for the viewer: pick a run and step through it one
-event at a time, with the Proposer's turns in blue, the Critic's in amber,
-rule violations and rejected Satisfaction Signals inline, and a banner for the
-Termination Reason. Beside the debate, side panels show the state behind it at
-the current step: the Disagreement Score chart with both agents' Confidence,
-the Ledger with a status chip on every item and Challenge, and a collapsible
-table of tokens, latency and cost per turn. The Decision Document tab renders
-the final document once the Deliberation has ended.
+Open http://127.0.0.1:8000 for the viewer: pick a run and see its current
+state at once — a replay opens on the finished debate, with the Proposer's
+turns in blue, the Critic's in amber, rule violations and rejected Satisfaction
+Signals inline, and a banner for the Termination Reason. Beside the debate,
+side panels show the state behind it: the full Disagreement Score chart with
+both agents' Confidence, the final Ledger with a status chip on every item and
+Challenge, and a collapsible table of tokens, latency and cost per turn. The
+Decision Document tab renders the final document once the Deliberation has
+ended.
 
-![The viewer replaying the "goes cold" golden run at the Critic's Round 2 turn:
-the Proposer's card in blue and the Critic's in amber, the Disagreement Score
-chart after Round 1, and the Ledger panel with S1 marked
+![The viewer showing the "goes cold" golden run's current state: the finished
+debate with the Proposer's card in blue and the Critic's in amber, the full
+5 → 0 Disagreement Score chart, and the final Ledger with S1 marked
 revised](docs/images/viewer-golden-run.png)
 
 **Live run** (or `N`) starts a new Deliberation from the browser: choose the
 free or the paid models (DeepSeek V4.1 Flash 1017 for every role; the sets are
 `model_sets` in `config/engine.yaml`), then pick one of the example requests or
-type your own. Its events arrive in the same timeline a replay uses, and the
-view follows them while you are on the latest step; step back to narrate and it
-stays put until you press `End`. While an agent works, a placeholder card says
-who is writing. A failure ends on an
+type your own. Its events arrive in the same timeline a replay uses: the view
+fills in as they arrive and keeps the newest turn in view, with a ● Live badge
+in the header while the run streams. While an agent works, a placeholder card
+says who is writing. A failure ends on an
 error card, and the finished run is in the run picker at once, ready to replay.
 Without `OPENROUTER_API_KEY` the dialog says live runs are off and why.
 
 | Key | Does |
 | --- | --- |
-| `→` `Space` `PageDown` | next event |
-| `←` `PageUp` | previous event |
-| `Home` / `End` | first / last event |
-| `P` | auto-play on or off (speed in the control bar) |
 | `D` | the Decision Document tab, or back to the debate |
 | `L` | show or hide the side panels |
 | `N` | start a live run |
@@ -201,8 +199,8 @@ A trace is the Deliberation as a fixed sequence of events:
 
 Because every `turn_completed` carries the whole Ledger, any single line is a
 complete state of the debate: you can start reading a trace at any point. The
-viewer is this file rendered one event at a time — a replay and a live run
-show the same data.
+viewer renders this file as the run's current state — a replay shows the
+finished run, a live run fills in as events arrive, and both show the same data.
 
 ### Reading a Decision Document
 

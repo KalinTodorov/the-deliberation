@@ -1,6 +1,6 @@
-// The view models: a run's events, up to the current step, arranged for
-// display, as the debate timeline and as the side panels' state. Pure: no DOM
-// and no fetching, so a live view can reuse them (ticket 09).
+// The view models: a run's events so far, arranged for display, as the
+// debate timeline and as the side panels' state. Pure: no DOM and no
+// fetching; a replay and a live run share them.
 
 /**
  * Who a running Deliberation is waiting on once these events have happened:
@@ -36,12 +36,10 @@ export function nextWriter(events) {
 }
 
 /**
- * Arrange events[0..step] into the header, Rounds and ending, with a
+ * Arrange every event so far into the header, Rounds and ending, with a
  * placeholder for `writing` (see nextWriter), the turn a live run waits on.
- * Every entry keeps the index of the event it shows, so the view can mark
- * the current step.
  */
-export function buildTimeline(events, step, writing = null) {
+export function buildTimeline(events, writing = null) {
   const timeline = {
     start: null,
     rounds: [],
@@ -60,39 +58,39 @@ export function buildTimeline(events, step, writing = null) {
     return rounds.get(number);
   };
 
-  events.slice(0, step + 1).forEach((event, index) => {
+  for (const event of events) {
     switch (event.type) {
       case "deliberation_started":
-        timeline.start = { ...event, index };
+        timeline.start = event;
         break;
       case "turn_completed":
-        roundFor(event.round)[event.role].push({ kind: "turn", index, ...turnEntry(event) });
+        roundFor(event.round)[event.role].push({ kind: "turn", ...turnEntry(event) });
         break;
       case "rule_violation": {
         // A violation is reported just before the turn it belongs to, so it
         // is the Proposer's until the Proposer has spoken in this Round.
         const round = roundFor(event.round);
         const role = round.proposer.some((e) => e.kind === "turn") ? "critic" : "proposer";
-        round[role].push({ kind: "violation", index, rule: event.kind, detail: event.detail });
+        round[role].push({ kind: "violation", rule: event.kind, detail: event.detail });
         break;
       }
       case "signal_rejected":
-        roundFor(event.round).after.push({ kind: "signal_rejected", index, reasons: event.reasons });
+        roundFor(event.round).after.push({ kind: "signal_rejected", reasons: event.reasons });
         break;
       case "round_scored":
-        roundFor(event.round).score = { index, ...event };
+        roundFor(event.round).score = event;
         break;
       case "terminated":
-        timeline.ending = { index, ...event };
+        timeline.ending = event;
         break;
       case "decision_ready":
-        timeline.decisionReady = { index, document: event.document };
+        timeline.decisionReady = event;
         break;
       case "run_failed":
-        timeline.failure = { index, error: event.error };
+        timeline.failure = event;
         break;
     }
-  });
+  }
   if (writing?.role === "summarizer") timeline.summarizing = true;
   else if (writing) roundFor(writing.round)[writing.role].push({ kind: "writing", role: writing.role });
   return timeline;
@@ -126,11 +124,11 @@ function turnEntry(event) {
 }
 
 /**
- * What the side panels show once events[0..step] have happened: the latest
- * Ledger snapshot and what the current step changed in it, the scored Rounds,
+ * What the side panels show once these events have happened: the latest
+ * Ledger snapshot and what the latest event changed in it, the scored Rounds,
  * each turn's usage and, once written, the Decision Document.
  */
-export function buildPanels(events, step) {
+export function buildPanels(events) {
   const panels = {
     start: null,
     ledger: null,
@@ -141,16 +139,17 @@ export function buildPanels(events, step) {
     decision: null,
     failed: false,
   };
-  // A replay knows its highest score up front, so the axis never rescales;
-  // a live run's axis grows only when a score outgrows it.
+  // The axis runs to the highest score seen so far: a replay knows the whole
+  // run up front, so it never rescales; a live run's axis grows only when a
+  // score outgrows it.
   for (const event of events) {
     if (event.type === "round_scored") panels.maxScore = Math.max(panels.maxScore, event.score);
   }
-  events.slice(0, step + 1).forEach((event, index) => {
-    const showLedger = (ledger) => {
-      if (index === step) panels.changed = changedIds(panels.ledger, ledger);
-      panels.ledger = ledger;
-    };
+  const showLedger = (ledger) => {
+    panels.changed = changedIds(panels.ledger, ledger);
+    panels.ledger = ledger;
+  };
+  for (const event of events) {
     switch (event.type) {
       case "deliberation_started":
         panels.start = event;
@@ -184,7 +183,7 @@ export function buildPanels(events, step) {
         panels.failed = true;
         break;
     }
-  });
+  }
   return panels;
 }
 

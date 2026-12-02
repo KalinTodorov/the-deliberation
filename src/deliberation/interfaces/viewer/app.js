@@ -1,7 +1,6 @@
-// Presenter mode: pick a run, then step through its events one at a time.
-//   → Space PageDown  next        ← PageUp  previous
-//   Home / End        first / last event
-//   P                 auto-play on or off
+// Current-state mode: pick a run and see it as it stands. A replay opens on
+// the finished debate; a live run fills in as events arrive and keeps the
+// newest turn in view.
 //   D                 the Decision Document tab, or back to the debate
 //   L                 show or hide the side panels
 //   N                 start a live run
@@ -11,7 +10,6 @@ import { renderDecision, renderLedger, renderStats, renderTrajectory } from "./p
 import { REASON_LABELS, renderTimeline } from "./render.js";
 import { buildPanels, buildTimeline, nextWriter } from "./timeline.js";
 
-const BASE_DELAY_MS = 3000; // one event per 3 s at 1× speed
 // How long a live stream must be quiet before the turn it waits on is shown.
 // The events that end a Round arrive together, so a Round the ending
 // overtakes is never shown as being written.
@@ -20,10 +18,6 @@ const QUIET_MS = 400;
 const $ = (id) => document.getElementById(id);
 const picker = $("run-picker");
 const timelineNode = $("timeline");
-const scrubber = $("scrubber");
-const progress = $("progress");
-const playButton = $("play");
-const speed = $("speed");
 const debateTab = $("tab-debate");
 const decisionTab = $("tab-decision");
 const decisionNode = $("decision");
@@ -42,8 +36,6 @@ const launcherDialog = $("launcher");
 const state = {
   runs: [],
   events: [],
-  step: 0,
-  timer: null,
   following: null,
   quiet: false,
   quietTimer: null,
@@ -80,7 +72,6 @@ async function loadRuns() {
 }
 
 async function openRun(runId) {
-  stopPlaying();
   stopFollowing();
   const opened = ++state.opened;
   let events;
@@ -98,13 +89,13 @@ async function openRun(runId) {
   state.events = events;
   selectRun(runId);
   showTab("debate");
-  goTo(0);
+  render();
+  timelineNode.scrollTop = 0; // a replay opens at the top of the debate
 }
 
 /** Show a run as it happens. The stream starts with every earlier event, so
  * this also picks up a run that is already under way. */
 function followLive(runId, request) {
-  stopPlaying();
   stopFollowing();
   const opened = ++state.opened;
   const shown = () => opened === state.opened; // not overtaken by another run
@@ -112,18 +103,14 @@ function followLive(runId, request) {
   state.events = events;
   selectRun(runId, request);
   showTab("debate");
-  goTo(0);
   showMessage("Starting the Deliberation…");
   liveBadge.hidden = false;
   state.following = followRun(runId, {
     onEvent(event) {
       if (!shown()) return;
-      // Follow new events unless the presenter has stepped back to narrate.
-      const atLatest = state.step >= events.length - 1;
       events.push(event);
       waitForQuiet();
-      if (atLatest) goTo(events.length - 1);
-      else showProgress();
+      showLatest();
     },
     async onEnd() {
       if (!shown()) return;
@@ -137,13 +124,13 @@ function followLive(runId, request) {
 }
 
 /** Hide the "is writing" placeholder until the live stream pauses, then
- * show it if the presenter is still on the latest step. */
+ * show whose turn the run is waiting on. */
 function waitForQuiet() {
   clearTimeout(state.quietTimer);
   state.quiet = false;
   state.quietTimer = setTimeout(() => {
     state.quiet = true;
-    if (state.following && state.step >= state.events.length - 1) goTo(state.step);
+    if (state.following) showLatest();
   }, QUIET_MS);
 }
 
@@ -173,32 +160,24 @@ async function startLive(runId, request) {
   followLive(runId, request);
 }
 
-function goTo(step) {
-  const last = state.events.length - 1;
-  state.step = Math.min(Math.max(step, 0), Math.max(last, 0));
-  // A live run at its latest event shows whose turn is being written.
-  const live = state.following && state.quiet && state.step >= last;
-  const writing = live ? nextWriter(state.events) : null;
-  const timeline = buildTimeline(state.events, state.step, writing);
-  const current = renderTimeline(timelineNode, timeline, state.step);
-  current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+/** Draw the run's current state: every event so far and, once a live stream
+ * has paused, the turn it waits on. Returns the element to keep in view. */
+function render() {
+  const writing = state.following && state.quiet ? nextWriter(state.events) : null;
+  const timeline = buildTimeline(state.events, writing);
+  const latest = renderTimeline(timelineNode, timeline);
   renderPanels();
-  showProgress();
-  if (state.step >= last) stopPlaying();
+  return latest;
 }
 
-function showProgress() {
-  scrubber.max = Math.max(state.events.length - 1, 0);
-  scrubber.value = state.step;
-  progress.textContent = state.events.length ? `${state.step + 1} / ${state.events.length}` : "0 / 0";
-}
+const showLatest = () => render()?.scrollIntoView({ behavior: "smooth", block: "nearest" });
 
 function renderPanels() {
-  const panels = buildPanels(state.events, state.step);
+  const panels = buildPanels(state.events);
   renderTrajectory(chartNode, panels);
   renderLedger(ledgerNode, panels);
   statsSummary.textContent = renderStats(statsNode, panels);
-  renderDecision(decisionNode, panels, last);
+  renderDecision(decisionNode, panels);
   decisionTab.classList.toggle("ready", panels.decision !== null);
 }
 
@@ -218,34 +197,6 @@ function togglePanels() {
   panelsButton.setAttribute("aria-pressed", String(!panelsNode.hidden));
 }
 
-const next = () => goTo(state.step + 1);
-const previous = () => goTo(state.step - 1);
-const first = () => goTo(0);
-const last = () => goTo(state.events.length - 1);
-
-function scheduleNext() {
-  state.timer = setTimeout(() => {
-    next();
-    if (state.timer !== null) scheduleNext();
-  }, BASE_DELAY_MS / Number(speed.value));
-}
-
-function startPlaying() {
-  if (state.step >= state.events.length - 1) first(); // replay from the top
-  playButton.textContent = "⏸ Pause";
-  playButton.setAttribute("aria-pressed", "true");
-  scheduleNext();
-}
-
-function stopPlaying() {
-  clearTimeout(state.timer);
-  state.timer = null;
-  playButton.textContent = "▶ Play";
-  playButton.setAttribute("aria-pressed", "false");
-}
-
-const togglePlaying = () => (state.timer === null ? startPlaying() : stopPlaying());
-
 function showMessage(text) {
   const note = document.createElement("p");
   note.className = "empty";
@@ -254,17 +205,7 @@ function showMessage(text) {
   showTab("debate");
 }
 
-// PageUp and PageDown are what a presentation clicker sends.
 const KEYS = {
-  ArrowRight: next,
-  " ": next,
-  PageDown: next,
-  ArrowLeft: previous,
-  PageUp: previous,
-  Home: first,
-  End: last,
-  p: togglePlaying,
-  P: togglePlaying,
   d: toggleTab,
   D: toggleTab,
   l: togglePanels,
@@ -272,8 +213,7 @@ const KEYS = {
 };
 
 document.addEventListener("keydown", (event) => {
-  // Form controls keep their own keys (the picker and scrubber use arrows),
-  // and so does the live-run dialog.
+  // Form controls keep their own keys, and so does the live-run dialog.
   if (event.target.closest("select, input, textarea") || event.ctrlKey || event.metaKey || event.altKey) return;
   if (launcherDialog.open) return;
   if (event.key === "n" || event.key === "N") {
@@ -289,30 +229,15 @@ document.addEventListener("keydown", (event) => {
 
 picker.addEventListener("change", () => {
   openRun(picker.value);
-  picker.blur(); // hand the arrow keys back to stepping
+  picker.blur(); // hand the keys back to the shortcuts
 });
 window.addEventListener("hashchange", () => {
   const runId = decodeURIComponent(location.hash.slice(1));
   if (runId && runId !== picker.value) openRun(runId);
 });
-scrubber.addEventListener("input", () => goTo(Number(scrubber.value)));
-// A clicked control gives focus back, so Space steps rather than re-clicking it.
-document.addEventListener("click", (event) => event.target.closest("button")?.blur());
-scrubber.addEventListener("change", () => scrubber.blur());
-playButton.addEventListener("click", togglePlaying);
 debateTab.addEventListener("click", () => showTab("debate"));
 decisionTab.addEventListener("click", () => showTab("decision"));
 panelsButton.addEventListener("click", togglePanels);
-$("first").addEventListener("click", first);
-$("previous").addEventListener("click", previous);
-$("next").addEventListener("click", next);
-$("last").addEventListener("click", last);
-speed.addEventListener("change", () => {
-  if (state.timer !== null) {
-    stopPlaying();
-    startPlaying();
-  }
-});
 
 const launcherButton = $("open-launcher");
 setupLauncher({ dialog: launcherDialog, openButton: launcherButton, onStarted: startLive })

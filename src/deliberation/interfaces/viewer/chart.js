@@ -1,6 +1,6 @@
 // The Disagreement Score chart, drawn as plain SVG: no chart library.
 // The x axis runs to the Round Ceiling from the start, so the lines fill in
-// Round by Round as the presenter steps rather than rescaling.
+// Round by Round as a live run progresses rather than rescaling.
 
 const SVG = "http://www.w3.org/2000/svg"; // a namespace name, never fetched
 

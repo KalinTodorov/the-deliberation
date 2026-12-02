@@ -32,44 +32,28 @@ export function el(tag, className, ...children) {
 }
 
 /** Replace the container's contents; return the element to keep in view:
- * the placeholder of the turn being written, or else the one showing `step`. */
-export function renderTimeline(container, timeline, step) {
-  const marked = [];
-  const mark = (node, index) => {
-    node.dataset.index = index;
-    if (index === step) marked.push(node);
-    return node;
-  };
-
+ * the placeholder of the turn being written, or else the latest entry. */
+export function renderTimeline(container, timeline) {
   const parts = [];
-  if (timeline.start) parts.push(mark(startView(timeline.start), timeline.start.index));
-  for (const round of timeline.rounds) parts.push(roundView(round, mark));
-  if (timeline.ending) parts.push(mark(endingView(timeline.ending), timeline.ending.index));
+  if (timeline.start) parts.push(startView(timeline.start));
+  for (const round of timeline.rounds) parts.push(roundView(round));
+  if (timeline.ending) parts.push(endingView(timeline.ending));
   if (timeline.summarizing) parts.push(writingView("summarizer"));
   if (timeline.decisionReady) {
-    parts.push(
-      mark(
-        el("div", "card system decision-ready", el("strong", null, "Decision Document ready")),
-        timeline.decisionReady.index,
-      ),
-    );
+    parts.push(el("div", "card system decision-ready", el("strong", null, "Decision Document ready")));
   }
   if (timeline.failure) {
     parts.push(
-      mark(
-        el(
-          "div",
-          "card system failure",
-          el("div", "card-label", "Run failed"),
-          el("p", "message", timeline.failure.error),
-        ),
-        timeline.failure.index,
+      el(
+        "div",
+        "card system failure",
+        el("div", "card-label", "Run failed"),
+        el("p", "message", timeline.failure.error),
       ),
     );
   }
   container.replaceChildren(...parts);
-  for (const node of marked) node.classList.add("current");
-  return container.querySelector(".writing") ?? marked[0] ?? null;
+  return container.querySelector(".writing") ?? parts.at(-1) ?? null;
 }
 
 /** The turn a live run is waiting on: "Critic is writing...". */
@@ -97,19 +81,16 @@ function startView(start) {
   );
 }
 
-function roundView(round, mark) {
+function roundView(round) {
   const header = el("h2", "round-divider", el("span", null, `Round ${round.number}`));
-  const after = round.after.map((entry) => mark(signalRejectedView(entry), entry.index));
+  const after = round.after.map((entry) => signalRejectedView(entry));
   if (round.score) {
     const score = round.score;
-    const scoreNode = mark(
+    header.append(
       el("span", "round-score", `Disagreement Score ${score.score}`, deltaView(score.delta)),
-      score.index,
     );
-    header.append(scoreNode);
     for (const gap of score.confidence_gaps) {
-      const card = el("div", "card system gap", el("strong", null, "Confidence gap: "), gap);
-      after.push(mark(card, score.index));
+      after.push(el("div", "card system gap", el("strong", null, "Confidence gap: "), gap));
     }
   }
   const column = (role) =>
@@ -118,7 +99,7 @@ function roundView(round, mark) {
       `column ${role}`,
       round[role].map((entry) => {
         if (entry.kind === "writing") return writingView(entry.role);
-        return mark(entry.kind === "turn" ? turnView(entry) : violationView(entry), entry.index);
+        return entry.kind === "turn" ? turnView(entry) : violationView(entry);
       }),
     );
   return el(
