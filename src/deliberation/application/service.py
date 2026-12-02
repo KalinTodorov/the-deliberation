@@ -5,6 +5,7 @@ re-asked once with the validation error, then the run aborts cleanly.
 
 import time
 from collections.abc import Sequence
+from dataclasses import asdict
 from typing import Literal, TypeVar
 
 from pydantic import BaseModel, ValidationError
@@ -224,21 +225,12 @@ class DeliberationService:
                     round_number,
                     open_blocking=blocking,
                     open_minor=len(ledger.open_challenges()) - blocking,
-                    proposer=proposer_turn.confidence.score,
-                    critic=critic_turn.confidence.score,
+                    proposer_confidence=proposer_turn.confidence.score,
+                    critic_confidence=critic_turn.confidence.score,
                     previous=scores[-1] if scores else None,
                 )
                 scores.append(scored)
-                self._emit(
-                    RoundScored(
-                        round=round_number,
-                        score=scored.score,
-                        delta=scored.delta,
-                        proposer_confidence=scored.proposer_confidence,
-                        critic_confidence=scored.critic_confidence,
-                        confidence_gaps=list(scored.confidence_gaps),
-                    )
-                )
+                self._emit(RoundScored.model_validate(asdict(scored)))
 
                 quiet_streak = 0 if ledger.changed_this_round else quiet_streak + 1
                 termination = decide_termination(

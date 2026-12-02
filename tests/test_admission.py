@@ -101,6 +101,12 @@ def test_late_round_challenge_must_target_an_item_changed_this_round():
     assert changed[0].rejection is None
 
 
+def test_late_round_gap_challenge_is_rejected_as_it_targets_no_changed_item():
+    decisions = admit(challenge(target=None, gap="No confidentiality rule"), round_number=3)
+    assert decisions[0].rejection is not None
+    assert "changed this Round" in decisions[0].rejection
+
+
 def test_each_rule_carries_its_own_rejection_message():
     cases = [
         admit(challenge(target="S99")),  # existing target

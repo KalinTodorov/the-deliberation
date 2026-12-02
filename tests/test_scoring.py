@@ -5,31 +5,69 @@ from deliberation.domain.scoring import confidence_gaps, score_round
 
 
 def test_score_counts_two_per_open_blocking_and_one_per_open_minor():
-    first = score_round(1, open_blocking=2, open_minor=1, proposer=0.5, critic=0.5, previous=None)
+    first = score_round(
+        1,
+        open_blocking=2,
+        open_minor=1,
+        proposer_confidence=0.5,
+        critic_confidence=0.5,
+        previous=None,
+    )
     assert first.score == 5
     assert first.delta is None  # Round 1 has nothing to change from
 
 
 def test_score_change_is_measured_from_the_previous_round():
-    first = score_round(1, open_blocking=2, open_minor=1, proposer=0.5, critic=0.5, previous=None)
+    first = score_round(
+        1,
+        open_blocking=2,
+        open_minor=1,
+        proposer_confidence=0.5,
+        critic_confidence=0.5,
+        previous=None,
+    )
     falling = score_round(
-        2, open_blocking=0, open_minor=1, proposer=0.5, critic=0.5, previous=first
+        2,
+        open_blocking=0,
+        open_minor=1,
+        proposer_confidence=0.5,
+        critic_confidence=0.5,
+        previous=first,
     )
     rising = score_round(
-        3, open_blocking=2, open_minor=0, proposer=0.5, critic=0.5, previous=falling
+        3,
+        open_blocking=2,
+        open_minor=0,
+        proposer_confidence=0.5,
+        critic_confidence=0.5,
+        previous=falling,
     )
     assert (falling.score, falling.delta) == (1, -4)
     assert (rising.score, rising.delta) == (4, 3)
 
 
 def test_score_of_a_settled_ledger_is_zero():
-    settled = score_round(2, open_blocking=0, open_minor=0, proposer=0.9, critic=0.9, previous=None)
+    settled = score_round(
+        2,
+        open_blocking=0,
+        open_minor=0,
+        proposer_confidence=0.9,
+        critic_confidence=0.9,
+        previous=None,
+    )
     assert settled.score == 0
     assert settled.confidence_gaps == ()
 
 
 def test_round_score_carries_both_confidences_and_its_gaps():
-    scored = score_round(2, open_blocking=1, open_minor=0, proposer=0.4, critic=0.8, previous=None)
+    scored = score_round(
+        2,
+        open_blocking=1,
+        open_minor=0,
+        proposer_confidence=0.4,
+        critic_confidence=0.8,
+        previous=None,
+    )
     assert (scored.round, scored.proposer_confidence, scored.critic_confidence) == (2, 0.4, 0.8)
     assert len(scored.confidence_gaps) == 1
 

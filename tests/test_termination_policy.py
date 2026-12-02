@@ -1,6 +1,8 @@
 """The termination policy at the domain seam: Satisfaction Signal validation
 and the order of the three endings (SPEC, Round and termination)."""
 
+import pytest
+
 from deliberation.domain.termination import (
     TerminationConfig,
     decide_termination,
@@ -37,12 +39,18 @@ def test_minimum_round_is_configurable():
     assert validate_signal(3, [], TerminationConfig(min_round=3)) is None
 
 
-def decide(round_number: int, *, signal_valid: bool = False, quiet_streak: int = 0):
+def decide(
+    round_number: int,
+    *,
+    signal_valid: bool = False,
+    quiet_streak: int = 0,
+    config: TerminationConfig = DEFAULTS,
+):
     return decide_termination(
         round_number=round_number,
         signal_valid=signal_valid,
         quiet_streak=quiet_streak,
-        config=DEFAULTS,
+        config=config,
     )
 
 
@@ -83,10 +91,17 @@ def test_stalemate_wins_over_the_ceiling():
 
 
 def test_stalemate_sensitivity_is_configurable():
-    ending = decide_termination(
-        round_number=4,
-        signal_valid=False,
-        quiet_streak=2,
-        config=TerminationConfig(quiet_rounds=3),
-    )
-    assert ending is None
+    assert decide(4, quiet_streak=2, config=TerminationConfig(quiet_rounds=3)) is None
+
+
+@pytest.mark.parametrize(
+    "settings",
+    [
+        {"min_round": 0},
+        {"quiet_rounds": 0},
+        {"round_ceiling": 1, "min_round": 2},  # a valid signal could never happen
+    ],
+)
+def test_a_policy_that_cannot_work_is_refused(settings: dict[str, int]):
+    with pytest.raises(ValueError):
+        TerminationConfig(**settings)

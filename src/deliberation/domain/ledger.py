@@ -216,7 +216,8 @@ class Ledger:
         challenge.proposer_argument = response.argument
         item = self.items.get(challenge.target) if challenge.target else None
         if response.action == "defend":
-            if item is not None:
+            # A defence never undoes an earlier revision: revised outranks upheld.
+            if item is not None and item.status == "proposed":
                 item.status = "defended"
             return []
         if response.action == "revise":

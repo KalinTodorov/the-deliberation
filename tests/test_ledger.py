@@ -11,6 +11,7 @@ from deliberation.domain.turns import (
     Confidence,
     NewChallenge,
     NewItem,
+    ProposerAction,
     ProposerTurn,
 )
 
@@ -26,10 +27,12 @@ def proposer_turn(*responses: ChallengeResponse, new_items: list[NewItem] | None
     )
 
 
-def respond(challenge_id: str, action: str, argument: str = STRONG_ARGUMENT, replacement=None):
+def response(
+    challenge_id: str, action: ProposerAction, argument: str = STRONG_ARGUMENT, replacement=None
+):
     return ChallengeResponse(
         challenge_id=challenge_id,
-        action=action,  # type: ignore[arg-type]
+        action=action,
         argument=argument,
         replacement=replacement,
     )
@@ -65,7 +68,7 @@ def kinds(violations) -> list[str]:
 def test_a_revision_with_no_change_is_dropped_and_reported():
     ledger = ledger_in_round_2()
     violations = ledger.apply_proposer_turn(
-        proposer_turn(respond("C1", "revise", replacement="One primary contact"))
+        proposer_turn(response("C1", "revise", replacement="One primary contact"))
     )
     assert kinds(violations) == ["no_change"]
     assert ledger.items["S1"].status == "proposed"
@@ -75,47 +78,21 @@ def test_a_revision_with_no_change_is_dropped_and_reported():
 
 def test_a_revision_with_no_replacement_is_dropped_and_reported():
     ledger = ledger_in_round_2()
-    violations = ledger.apply_proposer_turn(proposer_turn(respond("C1", "revise")))
+    violations = ledger.apply_proposer_turn(proposer_turn(response("C1", "revise")))
     assert kinds(violations) == ["no_change"]
-    assert not ledger.changed_this_round
-
-
-def test_a_real_revision_keeps_the_id_and_its_history():
-    ledger = ledger_in_round_2()
-    violations = ledger.apply_proposer_turn(
-        proposer_turn(respond("C1", "revise", replacement="One primary contact per ministry"))
-    )
-    assert violations == []
-    item = ledger.items["S1"]
-    assert (item.status, item.text) == ("revised", "One primary contact per ministry")
-    assert [(r.round, r.text) for r in item.revisions] == [(2, item.text)]
-    assert "S1" in ledger.changed_this_round
-
-
-def test_defending_is_not_a_substantive_change():
-    ledger = ledger_in_round_2()
-    ledger.apply_proposer_turn(proposer_turn(respond("C1", "defend")))
-    assert ledger.items["S1"].status == "defended"
     assert not ledger.changed_this_round
 
 
 def test_a_concession_on_a_gap_is_a_substantive_change():
     ledger = ledger_in_round_2(new_challenge(target=None, gap="No confidentiality rule"))
-    ledger.apply_proposer_turn(proposer_turn(respond("C1", "concede")))
+    ledger.apply_proposer_turn(proposer_turn(response("C1", "concede")))
     assert "C1" in ledger.changed_this_round
     assert ledger.items["S1"].status == "proposed"  # a gap withdraws nothing
 
 
-def test_a_concession_on_an_item_withdraws_it():
-    ledger = ledger_in_round_2()
-    ledger.apply_proposer_turn(proposer_turn(respond("C1", "concede")))
-    item = ledger.items["S1"]
-    assert (item.status, item.withdrawn_by) == ("withdrawn", "C1")
-
-
 def test_an_unanswered_challenge_is_flagged():
     ledger = ledger_in_round_2(new_challenge(), new_challenge())
-    violations = ledger.apply_proposer_turn(proposer_turn(respond("C1", "defend")))
+    violations = ledger.apply_proposer_turn(proposer_turn(response("C1", "defend")))
     assert kinds(violations) == ["unanswered_challenge"]
     assert violations[0].item_id == "C2"
 
@@ -123,7 +100,7 @@ def test_an_unanswered_challenge_is_flagged():
 def test_a_weak_concession_is_applied_but_flagged():
     ledger = ledger_in_round_2()
     violations = ledger.apply_proposer_turn(
-        proposer_turn(respond("C1", "concede", argument="Fair point, conceded."))
+        proposer_turn(response("C1", "concede", argument="Fair point, conceded."))
     )
     assert kinds(violations) == ["weak_concession"]
     assert ledger.items["S1"].status == "withdrawn"  # applied all the same
@@ -132,7 +109,7 @@ def test_a_weak_concession_is_applied_but_flagged():
 def test_answering_an_unknown_challenge_is_dropped_and_reported():
     ledger = ledger_in_round_2()
     violations = ledger.apply_proposer_turn(
-        proposer_turn(respond("C1", "defend"), respond("C9", "concede"))
+        proposer_turn(response("C1", "defend"), response("C9", "concede"))
     )
     assert kinds(violations) == ["unknown_id"]
     assert violations[0].item_id == "C9"

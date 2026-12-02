@@ -43,8 +43,8 @@ def score_round(
     *,
     open_blocking: int,
     open_minor: int,
-    proposer: float,
-    critic: float,
+    proposer_confidence: float,
+    critic_confidence: float,
     previous: RoundScore | None,
 ) -> RoundScore:
     """Score a Round from the Ledger's open Challenges and both Confidences;
@@ -54,7 +54,7 @@ def score_round(
         round=round_number,
         score=score,
         delta=None if previous is None else score - previous.score,
-        proposer_confidence=proposer,
-        critic_confidence=critic,
-        confidence_gaps=confidence_gaps(proposer, critic, open_blocking),
+        proposer_confidence=proposer_confidence,
+        critic_confidence=critic_confidence,
+        confidence_gaps=confidence_gaps(proposer_confidence, critic_confidence, open_blocking),
     )

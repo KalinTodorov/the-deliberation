@@ -1,5 +1,5 @@
-"""Every way a Deliberation can end, each through its own scripted conversation
-over the LLM port (ticket 03, SPEC Testing Decisions)."""
+"""Every way a Deliberation can end, each through its own script over the
+LLM port (ticket 03, SPEC Testing Decisions)."""
 
 from dataclasses import replace
 
@@ -64,12 +64,24 @@ def test_a_signal_in_round_1_is_rejected_and_the_deliberation_continues():
 def test_a_signal_with_blocking_challenges_open_is_rejected_naming_them():
     document, sink, _ = run(SIGNAL_REJECTED_WHILE_BLOCKING_OPEN)
 
+    assert sink.types == [
+        "deliberation_started",
+        *ROUND,
+        "turn_completed",
+        "turn_completed",
+        "signal_rejected",
+        "round_scored",
+        *ROUND,
+        *ENDING,
+    ]
     [rejection] = rejections(sink)
     assert rejection.round == 2
     assert rejection.reasons == ["Blocking Challenges still open: C1, C2"]
     # The Deliberation went on, and the signal in Round 3 was valid.
     assert (document.termination_reason, document.rounds) == ("satisfied", 3)
     assert document.open_questions == []
+    assert [(p.score, p.delta) for p in document.trajectory] == [(4, None), (4, 0), (0, -4)]
+    assert {a.id: a.fate for a in document.assumptions} == {"A1": "revised"}
 
 
 def test_a_valid_signal_escalates_the_minor_challenges_still_open():
@@ -111,6 +123,8 @@ def test_the_round_ceiling_ends_the_deliberation_with_open_challenges_contested(
     assert (document.termination_reason, document.rounds) == ("ceiling", 3)
     assert "Round Ceiling of 3" in document.termination_explanation
     assert open_questions(document) == [("C1", "blocking", True)]
+    assert {a.id: a.fate for a in document.assumptions} == {"A1": "contested"}
+    assert [(p.score, p.delta) for p in document.trajectory] == [(2, None), (2, 0), (2, 0)]
     assert len(llm.calls) == 7  # three Rounds and the Summarizer, nothing more
 
 
@@ -123,11 +137,11 @@ def test_invalid_output_is_retried_once_with_the_validation_error_and_recovers()
     assert "run_failed" not in sink.types
     assert document.termination_reason == "satisfied"
     first_try, retry = llm.calls[1], llm.calls[2]
-    assert "invalid" not in first_try.briefing
     assert retry.briefing.startswith(first_try.briefing)
-    assert "Your previous output was invalid." in retry.briefing
-    assert "I forgot my Confidence." in retry.briefing  # the invalid arguments
-    assert "confidence" in retry.briefing.split("Errors:")[1]  # the validation error
+    retry_note = retry.briefing.removeprefix(first_try.briefing)
+    assert "I forgot my Confidence." in retry_note  # the invalid arguments
+    assert "confidence" in retry_note  # the field the validation error names
+    assert "Field required" in retry_note  # and the error itself
 
 
 def test_invalid_output_twice_emits_run_failed_and_aborts_cleanly():

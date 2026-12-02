@@ -17,6 +17,15 @@ class TerminationConfig:
     quiet_rounds: int = 2
     round_ceiling: int = 6
 
+    def __post_init__(self) -> None:
+        if self.min_round < 1 or self.quiet_rounds < 1:
+            raise ValueError("the minimum Round and the quiet Rounds must be at least 1")
+        if self.round_ceiling < self.min_round:
+            raise ValueError(
+                f"Round Ceiling {self.round_ceiling} is before the minimum Round "
+                f"{self.min_round}, so no Satisfaction Signal could ever be valid"
+            )
+
 
 @dataclass(frozen=True)
 class SignalRejection:
