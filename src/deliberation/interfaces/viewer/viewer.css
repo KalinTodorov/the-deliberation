@@ -200,6 +200,30 @@ main > * { max-width: 1500px; margin-left: auto; margin-right: auto; }
 .turn.proposer .card-label { color: var(--blue); }
 .turn.critic { border-color: var(--amber-line); background: var(--amber-tint); }
 .turn.critic .card-label { color: var(--amber); }
+.turn.summarizer { border-color: var(--violet); background: var(--violet-tint); }
+.turn.summarizer .card-label { color: var(--violet); }
+
+/* The turn a live run is waiting on. It fades in after a moment, so the
+   Round that a run's ending overtakes (its events arrive together) never shows. */
+.writing { border-style: dashed; color: var(--muted); }
+.writing, .round.pending { animation: appear 0.3s ease-out 0.4s both; }
+@keyframes appear { from { opacity: 0; } }
+.writing .message { font-style: italic; }
+.dots { display: inline-flex; gap: 0.2rem; margin-left: 0.35rem; }
+.dots span {
+  width: 0.35rem;
+  height: 0.35rem;
+  border-radius: 50%;
+  background: currentColor;
+  animation: typing 1.2s ease-in-out infinite;
+}
+.dots span:nth-child(2) { animation-delay: 0.2s; }
+.dots span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes typing { 0%, 60%, 100% { opacity: 0.25; } 30% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .dots span { animation: none; opacity: 0.6; }
+  .writing, .round.pending { animation-duration: 0s; }
+}
 
 .actions { list-style: none; margin: 0.6rem 0 0; padding: 0; display: grid; gap: 0.3rem; }
 .action {
@@ -504,6 +528,24 @@ summary.panel-title { cursor: pointer; margin: 0; }
   border-radius: 8px;
   padding: 0.7rem 1rem;
 }
+.model-sets { border: none; margin: 0; padding: 0; }
+.model-sets legend { font-weight: 600; font-size: 0.85rem; padding: 0; margin-bottom: 0.4rem; }
+.model-set-options { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.model-set {
+  flex: 1 1 14rem;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 0.5rem;
+  align-items: baseline;
+  border: 2px solid var(--line);
+  border-radius: 8px;
+  padding: 0.5rem 0.75rem;
+  cursor: pointer;
+}
+.model-set:has(input:checked) { border-color: var(--blue); background: var(--blue-tint); }
+.model-set-name { font-weight: 600; }
+.model-set-models { grid-column: 2; font-size: 0.7rem; color: var(--muted); }
+.model-sets:disabled .model-set { opacity: 0.5; cursor: not-allowed; }
 .live-models { font-size: 0.75rem; color: var(--muted); }
 .live-models:empty { display: none; }
 .presets { display: flex; flex-wrap: wrap; gap: 0.5rem; }

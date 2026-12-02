@@ -16,7 +16,7 @@ from deliberation.application.config import EngineConfig
 from deliberation.application.ports import LlmClient, LlmError
 from deliberation.domain.events import DeliberationStarted, TurnCompleted
 from deliberation.infrastructure.run_folder import TRACE, TraceSink
-from deliberation.infrastructure.settings import load_settings
+from deliberation.infrastructure.settings import Settings, load_settings
 from deliberation.interfaces.server import VIEWER_DIR, create_app
 from fakes import ScriptedLlm, run_scripted
 from scripts import CEILING_OF_3, REQUEST, SATISFIED_IN_ROUND_2
@@ -31,9 +31,10 @@ def server(
     script: list[dict[str, Any] | Exception] = SATISFIED_IN_ROUND_2,
     llm_factory: Callable[[str], LlmClient] | None = None,
     clock: Callable[[], datetime] = datetime.now,
+    settings: Settings = SETTINGS,
 ) -> TestClient:
     app = create_app(
-        settings=SETTINGS,
+        settings=settings,
         api_key=api_key,
         runs_dir=runs_dir,
         presets_dir=ROOT / "inputs",
@@ -52,11 +53,55 @@ def test_without_an_api_key_live_runs_are_reported_unavailable(runs_dir: Path):
     status = server(runs_dir, api_key=None).get("/api/status")
 
     assert status.status_code == 200
-    assert status.json() == {"live_available": False, "models": SETTINGS.engine.models()}
+    assert status.json()["live_available"] is False
+    assert status.json()["models"] == SETTINGS.engine.models()
 
 
 def test_with_an_api_key_live_runs_are_reported_available(runs_dir: Path):
     assert server(runs_dir).get("/api/status").json()["live_available"] is True
+
+
+FREE = {"proposer": "a/free:free", "critic": "b/free:free", "summarizer": "a/free:free"}
+PAID = {"proposer": "c/paid", "critic": "c/paid", "summarizer": "c/paid"}
+
+
+def test_the_status_lists_the_model_sets_a_live_run_can_choose(runs_dir: Path):
+    settings = replace(SETTINGS, model_sets={"free": FREE, "paid": PAID})
+
+    status = server(runs_dir, settings=settings).get("/api/status").json()
+
+    assert status["model_sets"] == {"free": FREE, "paid": PAID}
+
+
+def test_a_live_run_deliberates_on_the_model_set_it_chose(runs_dir: Path):
+    settings = replace(SETTINGS, model_sets={"free": FREE, "paid": PAID})
+    client = server(runs_dir, settings=settings)
+
+    started = client.post("/api/runs", json={"request": REQUEST, "model_set": "paid"})
+    assert started.status_code == 202
+
+    events = stream_events(client, started.json()["run_id"])
+    assert events[0]["models"] == PAID
+    assert events[-1]["type"] == "decision_ready"
+
+
+def test_a_live_run_without_a_model_set_uses_the_configured_models(runs_dir: Path):
+    settings = replace(SETTINGS, model_sets={"free": FREE, "paid": PAID})
+    client = server(runs_dir, settings=settings)
+
+    events = stream_events(client, start_run(client))
+
+    assert events[0]["models"] == SETTINGS.engine.models()
+
+
+def test_an_unknown_model_set_starts_no_run(runs_dir: Path):
+    client = server(runs_dir, settings=replace(SETTINGS, model_sets={"free": FREE}))
+
+    refused = client.post("/api/runs", json={"request": REQUEST, "model_set": "paid"})
+
+    assert refused.status_code == 422
+    assert "paid" in refused.json()["detail"]
+    assert client.get("/api/runs").json() == []
 
 
 def test_presets_are_the_three_example_requests_from_the_brief(runs_dir: Path):

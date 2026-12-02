@@ -9,7 +9,7 @@
 import { FINAL_EVENTS, followRun, getJson, setupLauncher } from "./live.js";
 import { renderDecision, renderLedger, renderStats, renderTrajectory } from "./panels.js";
 import { REASON_LABELS, renderTimeline } from "./render.js";
-import { buildPanels, buildTimeline } from "./timeline.js";
+import { buildPanels, buildTimeline, nextWriter } from "./timeline.js";
 
 const BASE_DELAY_MS = 3000; // one event per 3 s at 1× speed
 
@@ -148,7 +148,10 @@ async function startLive(runId, request) {
 function goTo(step) {
   const last = state.events.length - 1;
   state.step = Math.min(Math.max(step, 0), Math.max(last, 0));
-  const current = renderTimeline(timelineNode, buildTimeline(state.events, state.step), state.step);
+  // A live run at its latest event shows whose turn is being written.
+  const writing = state.following && state.step >= last ? nextWriter(state.events) : null;
+  const timeline = buildTimeline(state.events, state.step, writing);
+  const current = renderTimeline(timelineNode, timeline, state.step);
   current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   renderPanels();
   showProgress();

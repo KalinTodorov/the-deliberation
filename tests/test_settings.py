@@ -25,3 +25,11 @@ def test_the_strong_profile_puts_the_critic_on_another_model_family():
     assert not any(
         role.model.endswith(":free") for role in (engine.proposer, engine.critic, engine.summarizer)
     )
+
+
+def test_the_default_profile_offers_live_runs_a_free_and_a_paid_model_set():
+    model_sets = load_settings(CONFIG / "engine.yaml").model_sets
+
+    assert list(model_sets) == ["free", "paid"]
+    assert all(model.endswith(":free") for model in model_sets["free"].values())
+    assert set(model_sets["paid"].values()) == {"deepseek/deepseek-v4.1-flash-1017"}

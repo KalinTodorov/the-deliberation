@@ -68,10 +68,13 @@ the Ledger with a status chip on every item and Challenge, and a collapsible
 table of tokens, latency and cost per turn. The Decision Document tab renders
 the final document once the Deliberation has ended.
 
-**Live run** (or `N`) starts a new Deliberation from the browser: pick one of
-the example requests or type your own. Its events arrive in the same timeline a
-replay uses, and the view follows them while you are on the latest step; step
-back to narrate and it stays put until you press `End`. A failure ends on an
+**Live run** (or `N`) starts a new Deliberation from the browser: choose the
+free or the paid models (DeepSeek V4.1 Flash 1017 for every role; the sets are
+`model_sets` in `config/engine.yaml`), then pick one of the example requests or
+type your own. Its events arrive in the same timeline a replay uses, and the
+view follows them while you are on the latest step; step back to narrate and it
+stays put until you press `End`. While an agent works, a placeholder card says
+who is writing. A failure ends on an
 error card, and the finished run is in the run picker at once, ready to replay.
 Without `OPENROUTER_API_KEY` the dialog says live runs are off and why.
 
@@ -94,11 +97,11 @@ live runs are reported unavailable and replays work.
 
 | Endpoint | What it returns |
 | --- | --- |
-| `GET /api/status` | whether live runs are available, and the configured models |
+| `GET /api/status` | whether live runs are available, the configured models, and the model sets a live run may choose |
 | `GET /api/presets` | the example requests in `inputs/` |
 | `GET /api/runs` | golden runs (`runs/samples/`) then local runs, with Termination Reason, Rounds and outcome |
 | `GET /api/runs/{id}/trace` | a run's full event list |
-| `POST /api/runs` `{"request": "..."}` | starts a run in the background; `202` with its `run_id` |
+| `POST /api/runs` `{"request": "...", "model_set": "paid"}` | starts a run in the background (`model_set` is optional; without it, the configured models); `202` with its `run_id` |
 | `GET /api/runs/{id}/stream` | server-sent events: every earlier event, then the live ones; closes after `decision_ready` or `run_failed` |
 
 A run started here writes the same run folder as the CLI. The live stream and

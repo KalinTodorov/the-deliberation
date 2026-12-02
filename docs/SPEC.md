@@ -216,11 +216,11 @@ narrate.
 - The deliberation service only emits events. Three sinks consume them: the console printer, the JSON-lines trace file, and a live event log for the web stream. A replay is the viewer reading the trace file.
 
 **HTTP demo server (API contract)**
-- Status: whether live runs are available (an API key is present) and which models are configured.
+- Status: whether live runs are available (an API key is present), which models are configured, and the named model sets (such as free and paid) a live run may choose instead.
 - Presets: the shipped example requests.
 - Runs list: golden runs and local runs, with request, Termination Reason and number of Rounds.
 - A run's trace: the full event list.
-- Start a run: accepts a Feature Request and returns a run ID; the run happens in the background.
+- Start a run: accepts a Feature Request and, optionally, a model set; returns a run ID; the run happens in the background.
 - A run's live stream: a server-sent event stream that replays earlier events to late subscribers and closes on the decision or on failure.
 - Run IDs are validated against a strict pattern so they can't be used for path traversal.
 - The viewer is served as static files: plain HTML, CSS and JavaScript in a few small modules (pure view models apart from the DOM code), a hand-drawn SVG chart, no build step and no CDN.

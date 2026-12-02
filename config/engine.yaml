@@ -26,6 +26,21 @@ summarizer:
   model: nvidia/nemotron-3-ultra-550b-a55b:free
   temperature: 0.0
 
+# The model sets the viewer's live-run dialog offers, the first preselected.
+# Each names a model for every role and replaces only the models above;
+# temperatures and rules stay. The CLI always uses the models above.
+# DeepSeek V4.1 Flash 1017 is the paid set: cheap, and it supports forced
+# tool calls (OpenRouter catalogue, checked 2026-12-02).
+model_sets:
+  free:
+    proposer: nvidia/nemotron-3-ultra-550b-a55b:free
+    critic: nvidia/nemotron-3.5-super-vl:free
+    summarizer: nvidia/nemotron-3-ultra-550b-a55b:free
+  paid:
+    proposer: deepseek/deepseek-v4.1-flash-1017
+    critic: deepseek/deepseek-v4.1-flash-1017
+    summarizer: deepseek/deepseek-v4.1-flash-1017
+
 termination:
   min_round: 2       # no Satisfaction Signal is valid before this Round
   quiet_rounds: 2    # consecutive Rounds without a Ledger change make a Stalemate

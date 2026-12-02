@@ -3,12 +3,53 @@
 // and no fetching, so a live view can reuse them (ticket 09).
 
 /**
- * Arrange events[0..step] into the header, Rounds and ending.
+ * Who a running Deliberation is waiting on once these events have happened:
+ * { role, round }, or null when no one is writing (before the start, while a
+ * Round is being scored, and after the run has ended). The service asks the
+ * Proposer, then the Critic, each Round, and the Summarizer once it ends.
+ */
+export function nextWriter(events) {
+  let writer = null;
+  for (const event of events) {
+    switch (event.type) {
+      case "deliberation_started":
+        writer = { role: "proposer", round: 1 };
+        break;
+      case "turn_completed":
+        // After the Critic the Round is scored, and only then is it known
+        // whether another Round follows.
+        writer = event.role === "proposer" ? { role: "critic", round: event.round } : null;
+        break;
+      case "round_scored":
+        writer = { role: "proposer", round: event.round + 1 };
+        break;
+      case "terminated":
+        writer = { role: "summarizer", round: event.round };
+        break;
+      case "decision_ready":
+      case "run_failed":
+        writer = null;
+        break;
+    }
+  }
+  return writer;
+}
+
+/**
+ * Arrange events[0..step] into the header, Rounds and ending, with a
+ * placeholder for `writing` (see nextWriter), the turn a live run waits on.
  * Every entry keeps the index of the event it shows, so the view can mark
  * the current step.
  */
-export function buildTimeline(events, step) {
-  const timeline = { start: null, rounds: [], ending: null, decisionReady: null, failure: null };
+export function buildTimeline(events, step, writing = null) {
+  const timeline = {
+    start: null,
+    rounds: [],
+    ending: null,
+    decisionReady: null,
+    failure: null,
+    summarizing: false,
+  };
   const rounds = new Map();
   const roundFor = (number) => {
     if (!rounds.has(number)) {
@@ -52,6 +93,12 @@ export function buildTimeline(events, step) {
         break;
     }
   });
+  if (writing?.role === "summarizer") timeline.summarizing = true;
+  else if (writing) {
+    // A Round the writer opens is pending until its first event arrives.
+    if (!rounds.has(writing.round)) roundFor(writing.round).pending = true;
+    roundFor(writing.round)[writing.role].push({ kind: "writing", role: writing.role });
+  }
   return timeline;
 }
 

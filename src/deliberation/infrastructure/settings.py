@@ -9,7 +9,7 @@ file, and the process environment wins.
 
 import os
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -24,15 +24,30 @@ API_KEY_VARIABLE = "OPENROUTER_API_KEY"
 
 @dataclass(frozen=True)
 class Settings:
-    """Where the System Context and prompts live, and the engine's own
-    configuration, validated against the domain's types."""
+    """Where the System Context and prompts live, the engine's own
+    configuration, validated against the domain's types, and the named model
+    sets a live run started from the viewer may choose instead of the
+    configured models (each names a model for every role)."""
 
     system_context: Path
     prompts: Path
     engine: EngineConfig
+    model_sets: Mapping[str, Mapping[str, str]] = field(default_factory=dict)
 
 
 PATH_KEYS = ("system_context", "prompts")
+NON_ENGINE_KEYS = (*PATH_KEYS, "model_sets")
+
+
+class _ModelSet(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    proposer: str
+    critic: str
+    summarizer: str
+
+
+class _ModelSets(BaseModel):
+    model_sets: dict[str, _ModelSet] = {}
 
 
 class _EngineSection(BaseModel):
@@ -78,8 +93,11 @@ def load_settings(path: Path, overrides: Sequence[str] = ()) -> Settings:
         raise SetupError(f"{path} must set {' and '.join(missing)}")
     try:
         engine = _EngineSection.model_validate(
-            {"engine": {k: v for k, v in data.items() if k not in PATH_KEYS}}
+            {"engine": {k: v for k, v in data.items() if k not in NON_ENGINE_KEYS}}
         ).engine
+        model_sets = _ModelSets.model_validate(
+            {"model_sets": data.get("model_sets") or {}}
+        ).model_sets
     except ValidationError as error:
         problems = "\n".join(
             f"  {'.'.join(str(part) for part in e['loc'][1:])}: {e['msg']}" for e in error.errors()
@@ -90,6 +108,7 @@ def load_settings(path: Path, overrides: Sequence[str] = ()) -> Settings:
         system_context=base / data["system_context"],
         prompts=base / data["prompts"],
         engine=engine,
+        model_sets={name: models.model_dump() for name, models in model_sets.items()},
     )
 
 

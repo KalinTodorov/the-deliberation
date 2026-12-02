@@ -31,7 +31,8 @@ export function el(tag, className, ...children) {
   return node;
 }
 
-/** Replace the container's contents; return the element showing `step`. */
+/** Replace the container's contents; return the element to keep in view:
+ * the placeholder of the turn being written, or else the one showing `step`. */
 export function renderTimeline(container, timeline, step) {
   const marked = [];
   const mark = (node, index) => {
@@ -44,6 +45,7 @@ export function renderTimeline(container, timeline, step) {
   if (timeline.start) parts.push(mark(startView(timeline.start), timeline.start.index));
   for (const round of timeline.rounds) parts.push(roundView(round, mark));
   if (timeline.ending) parts.push(mark(endingView(timeline.ending), timeline.ending.index));
+  if (timeline.summarizing) parts.push(writingView("summarizer"));
   if (timeline.decisionReady) {
     parts.push(
       mark(
@@ -67,7 +69,19 @@ export function renderTimeline(container, timeline, step) {
   }
   container.replaceChildren(...parts);
   for (const node of marked) node.classList.add("current");
-  return marked[0] ?? null;
+  return container.querySelector(".writing") ?? marked[0] ?? null;
+}
+
+/** The turn a live run is waiting on: "Critic is writing...". */
+function writingView(role) {
+  const dots = el("span", "dots", el("span"), el("span"), el("span"));
+  dots.setAttribute("aria-hidden", "true");
+  return el(
+    "div",
+    `card turn ${role} writing`,
+    el("div", "card-label", ROLE_LABELS[role]),
+    el("p", "message", `${ROLE_LABELS[role]} is writing`, dots),
+  );
 }
 
 function startView(start) {
@@ -102,13 +116,14 @@ function roundView(round, mark) {
     el(
       "div",
       `column ${role}`,
-      round[role].map((entry) =>
-        mark(entry.kind === "turn" ? turnView(entry) : violationView(entry), entry.index),
-      ),
+      round[role].map((entry) => {
+        if (entry.kind === "writing") return writingView(entry.role);
+        return mark(entry.kind === "turn" ? turnView(entry) : violationView(entry), entry.index);
+      }),
     );
   return el(
     "section",
-    "round",
+    round.pending ? "round pending" : "round",
     header,
     el("div", "columns", column("proposer"), column("critic")),
     after.length ? el("div", "after", after) : null,

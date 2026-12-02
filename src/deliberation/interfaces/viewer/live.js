@@ -53,6 +53,8 @@ export async function setupLauncher({ dialog, openButton, onStarted }) {
   const presetsNode = dialog.querySelector("#presets");
   const notice = dialog.querySelector("#live-off");
   const models = dialog.querySelector("#live-models");
+  const modelSets = dialog.querySelector("#model-sets");
+  const modelSetOptions = dialog.querySelector("#model-set-options");
   const error = dialog.querySelector("#launch-error");
   const start = dialog.querySelector("#launch");
 
@@ -68,9 +70,28 @@ export async function setupLauncher({ dialog, openButton, onStarted }) {
   });
 
   const [status, presets] = await Promise.all([getJson("/api/status"), getJson("/api/presets")]);
-  models.textContent = Object.entries(status.models ?? {})
-    .map(([role, model]) => `${ROLE_LABELS[role] ?? role}: ${model}`)
-    .join(" · ");
+  // With model sets configured the presenter picks one (the first is
+  // preselected); without, the run uses the configured models, listed.
+  const sets = Object.entries(status.model_sets ?? {});
+  modelSets.hidden = !sets.length;
+  models.textContent = sets.length ? "" : modelsLine(status.models);
+  modelSetOptions.replaceChildren(
+    ...sets.map(([name, setModels], index) => {
+      const radio = document.createElement("input");
+      radio.type = "radio";
+      radio.name = "model-set";
+      radio.value = name;
+      radio.checked = index === 0;
+      const label = name[0].toUpperCase() + name.slice(1);
+      return el(
+        "label",
+        "model-set",
+        radio,
+        el("span", "model-set-name", label),
+        el("span", "model-set-models", modelsLine(setModels)),
+      );
+    }),
+  );
   presetsNode.replaceChildren(
     ...presets.map((preset) => {
       const chip = el("button", "preset", preset.title);
@@ -90,7 +111,9 @@ export async function setupLauncher({ dialog, openButton, onStarted }) {
   notice.hidden = available;
   openButton.classList.toggle("off", !available);
   openButton.title = available ? "Start a live run (N)" : "Live runs are off: the server has no API key";
-  for (const control of form.querySelectorAll("textarea, .preset, #launch")) control.disabled = !available;
+  for (const control of form.querySelectorAll("textarea, .preset, #launch, #model-sets")) {
+    control.disabled = !available;
+  }
   openButton.addEventListener("click", () => open());
 
   form.addEventListener("submit", async (event) => {
@@ -104,7 +127,7 @@ export async function setupLauncher({ dialog, openButton, onStarted }) {
       const response = await fetch("/api/runs", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ request: text }),
+        body: JSON.stringify({ request: text, model_set: form.elements["model-set"]?.value || null }),
       });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) return showError(refusal(response, body));
@@ -124,6 +147,13 @@ export async function setupLauncher({ dialog, openButton, onStarted }) {
     (available ? request : cancel).focus();
   }
   return { open };
+}
+
+/** "Proposer: a · Critic: b · Summarizer: c" for a role-to-model mapping. */
+function modelsLine(models) {
+  return Object.entries(models ?? {})
+    .map(([role, model]) => `${ROLE_LABELS[role] ?? role}: ${model}`)
+    .join(" · ");
 }
 
 /** Why the server refused to start a run, in one sentence. */

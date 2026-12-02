@@ -63,6 +63,8 @@ class _RevalidatedFiles(StaticFiles):
 
 class StartRun(BaseModel):
     request: str = Field(min_length=1, max_length=4000)
+    # One of the configured model sets; none means the configured models.
+    model_set: str | None = None
 
 
 def _sse(event_json: str) -> str:
@@ -104,7 +106,11 @@ def create_app(
 
     @app.get("/api/status")
     def status() -> dict[str, object]:
-        return {"live_available": api_key is not None, "models": settings.engine.models()}
+        return {
+            "live_available": api_key is not None,
+            "models": settings.engine.models(),
+            "model_sets": settings.model_sets,
+        }
 
     @app.get("/api/presets")
     def presets() -> list[dict[str, str]]:
@@ -130,6 +136,12 @@ def create_app(
         request = body.request.strip()
         if not request:
             raise HTTPException(422, "The Feature Request is empty")
+        config = settings.engine
+        if body.model_set is not None:
+            models = settings.model_sets.get(body.model_set)
+            if models is None:
+                raise HTTPException(422, f"No model set '{body.model_set}' is configured")
+            config = config.with_models(models)
         try:
             llm = llm_factory(api_key)
         except Exception as error:
@@ -148,7 +160,7 @@ def create_app(
                     request=request,
                     system_context=system_context,
                     prompts=prompts,
-                    config=settings.engine,
+                    config=config,
                     llm=llm,
                     folder=folder,
                     extra_sinks=[events],
