@@ -87,3 +87,6 @@ Event = Annotated[
     | RunFailed,
     Field(discriminator="type"),
 ]
+
+# Every Deliberation's event stream ends on exactly one of these.
+FINAL_EVENT_TYPES = ("decision_ready", "run_failed")

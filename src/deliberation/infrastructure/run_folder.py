@@ -8,13 +8,14 @@ run's ID is its folder name.
 
 import json
 import re
+from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Literal
 
 from deliberation.domain.decision import DecisionDocument
-from deliberation.domain.events import DecisionReady, Event
+from deliberation.domain.events import FINAL_EVENT_TYPES, DecisionReady, Event
 from deliberation.infrastructure.markdown import render_decision_markdown
 
 TRACE = "trace.jsonl"
@@ -73,8 +74,8 @@ def is_run_id(text: str) -> bool:
 
 
 def find_run(runs_dir: Path, run_id: str) -> Path | None:
-    """The folder of a golden or local run with a trace, or None. Callers
-    validate the ID first; this never looks outside the two run folders."""
+    """The folder of a golden or local run with a trace, or None. A malformed
+    ID finds nothing, so this never looks outside the two run folders."""
     if not is_run_id(run_id):
         return None
     for folder in (runs_dir / GOLDEN / run_id, runs_dir / run_id):
@@ -83,61 +84,71 @@ def find_run(runs_dir: Path, run_id: str) -> Path | None:
     return None
 
 
-def read_trace(folder: Path) -> list[dict[str, Any]]:
-    """Every event in a run's trace, in order. A line still being written by a
-    run in progress is left out rather than failing the read."""
-    events = []
+def trace_lines(folder: Path) -> list[str]:
+    """Each event of a run's trace as the JSON line it was written as. A line
+    still being written by a run in progress is left out."""
+    lines = []
     for line in (folder / TRACE).read_text(encoding="utf-8").splitlines():
         try:
-            events.append(json.loads(line))
+            json.loads(line)
         except json.JSONDecodeError:
             break
-    return events
+        lines.append(line)
+    return lines
+
+
+def read_trace(folder: Path) -> list[dict[str, Any]]:
+    """Every event in a run's trace, in order."""
+    return [json.loads(line) for line in trace_lines(folder)]
+
+
+Outcome = Literal["decision", "failed", "running", "interrupted"]
 
 
 @dataclass(frozen=True)
 class RunSummary:
-    """A run as the runs list shows it. ``outcome`` is ``running`` while the
-    trace has neither ending (or the run was interrupted before one)."""
+    """A run as the runs list shows it. A trace with neither ending is
+    ``running`` while its run is in progress, otherwise ``interrupted``: the
+    server stopped before the run ended."""
 
     id: str
     golden: bool
     request: str
     termination_reason: str | None
     rounds: int
-    outcome: Literal["decision", "failed", "running"]
+    outcome: Outcome
 
 
-def summarize_run(folder: Path, golden: bool) -> RunSummary:
+def summarize_run(folder: Path, golden: bool, in_progress: bool) -> RunSummary:
     events = read_trace(folder)
     request = next((e["request"] for e in events if e["type"] == "deliberation_started"), "")
     terminated = next((e for e in events if e["type"] == "terminated"), None)
-    rounds = max((e["round"] for e in events if "round" in e), default=0)
-    types = {e["type"] for e in events}
-    outcome: Literal["decision", "failed", "running"] = (
-        "decision"
-        if "decision_ready" in types
-        else "failed"
-        if "run_failed" in types
-        else "running"
-    )
+    ending = next((e["type"] for e in events if e["type"] in FINAL_EVENT_TYPES), None)
+    outcome: Outcome
+    if ending == "decision_ready":
+        outcome = "decision"
+    elif ending == "run_failed":
+        outcome = "failed"
+    else:
+        outcome = "running" if in_progress else "interrupted"
     return RunSummary(
         id=folder.name,
         golden=golden,
         request=request,
         termination_reason=terminated["reason"] if terminated else None,
-        rounds=rounds,
+        rounds=max((e["round"] for e in events if "round" in e), default=0),
         outcome=outcome,
     )
 
 
-def list_runs(runs_dir: Path) -> list[RunSummary]:
-    """Golden runs first, then local runs; newest first within each."""
+def list_runs(runs_dir: Path, in_progress: Collection[str] = ()) -> list[RunSummary]:
+    """Golden runs first, then local runs; newest first within each.
+    ``in_progress`` names the runs still being deliberated."""
     summaries = []
     for folder, golden in ((runs_dir / GOLDEN, True), (runs_dir, False)):
         if not folder.is_dir():
             continue
         for run in sorted(folder.iterdir(), reverse=True):
             if is_run_id(run.name) and (run / TRACE).is_file():
-                summaries.append(summarize_run(run, golden))
+                summaries.append(summarize_run(run, golden, run.name in in_progress))
     return summaries

@@ -30,6 +30,7 @@ from deliberation.infrastructure.settings import (
     API_KEY_VARIABLE,
     load_environment,
     load_settings,
+    optional_api_key,
     require_api_key,
 )
 from deliberation.interfaces.composition import run_deliberation
@@ -113,7 +114,7 @@ def _serve(args: argparse.Namespace) -> int:
     try:
         env = load_environment()
         settings = load_settings(args.config, args.set)
-        api_key = env.get(API_KEY_VARIABLE, "").strip() or None
+        api_key = optional_api_key(env)
         app = create_app(
             settings=settings,
             api_key=api_key,

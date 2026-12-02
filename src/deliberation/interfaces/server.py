@@ -1,7 +1,7 @@
 """The HTTP demo server (SPEC, HTTP demo server): the API the viewer builds on.
 
-A run started here happens in a background thread and writes the same run
-folder as the CLI. Its live stream follows the run's event log; any other run
+A Deliberation started here happens in a background thread and writes the
+same run folder as the CLI. Its live stream follows the run's event log; any other run
 is streamed from its trace file, so live and replay are the same data.
 
 The LLM client is made by an injected factory, so tests run the server with
@@ -11,7 +11,7 @@ the scripted fake LLM and never need an API key or the network.
 import json
 import logging
 import threading
-from collections.abc import Callable, Iterator
+from collections.abc import AsyncIterator, Callable, Iterator
 from dataclasses import asdict
 from datetime import datetime
 from pathlib import Path
@@ -22,7 +22,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from deliberation.application.ports import LlmClient
-from deliberation.domain.events import RunFailed
+from deliberation.domain.events import FINAL_EVENT_TYPES, RunFailed
 from deliberation.infrastructure.inputs import (
     FilePromptRepository,
     load_presets,
@@ -35,6 +35,7 @@ from deliberation.infrastructure.run_folder import (
     list_runs,
     new_run_folder,
     read_trace,
+    trace_lines,
 )
 from deliberation.infrastructure.settings import API_KEY_VARIABLE, Settings
 from deliberation.interfaces.composition import run_deliberation
@@ -75,6 +76,14 @@ def create_app(
             raise HTTPException(404, f"No run {run_id}")
         return folder
 
+    def live_log(run_id: str) -> LiveEventLog | None:
+        with live_lock:
+            return live.get(run_id)
+
+    def in_progress() -> set[str]:
+        with live_lock:
+            return {run_id for run_id, events in live.items() if not events.finished}
+
     @app.get("/api/status")
     def status() -> dict[str, object]:
         return {"live_available": api_key is not None, "models": settings.engine.models()}
@@ -85,10 +94,13 @@ def create_app(
 
     @app.get("/api/runs")
     def runs() -> list[dict[str, Any]]:
-        return [asdict(r) for r in list_runs(runs_dir)]
+        return [asdict(r) for r in list_runs(runs_dir, in_progress())]
 
     @app.get("/api/runs/{run_id}/trace")
     def trace(run_id: str) -> list[dict[str, Any]]:
+        events = live_log(run_id)
+        if events is not None:  # answers even before the run's trace file exists
+            return [e.model_dump(mode="json") for e in events.events()]
         return read_trace(run_folder(run_id))
 
     @app.post("/api/runs", status_code=202)
@@ -100,6 +112,11 @@ def create_app(
         request = body.request.strip()
         if not request:
             raise HTTPException(422, "The Feature Request is empty")
+        try:
+            llm = llm_factory(api_key)
+        except Exception as error:
+            log.exception("Could not create the model client")
+            raise HTTPException(500, f"Could not create the model client: {error}") from error
         folder = new_run_folder(runs_dir, request, clock())
         events = LiveEventLog()
         with live_lock:
@@ -114,7 +131,7 @@ def create_app(
                     system_context=system_context,
                     prompts=prompts,
                     config=settings.engine,
-                    llm=llm_factory(api_key),
+                    llm=llm,
                     folder=folder,
                     extra_sinks=[events],
                 )
@@ -133,15 +150,26 @@ def create_app(
         """Server-sent events: every earlier event, then the live ones; the
         stream closes after decision_ready or run_failed. A viewer using
         EventSource must close it then, or the browser reconnects."""
-        lines: Iterator[str]
-        with live_lock:
-            events = live.get(run_id)
-        if events is not None:
-            lines = (_sse(e.model_dump_json()) for e in events.follow())
-        else:
-            lines = (_sse(json.dumps(e)) for e in read_trace(run_folder(run_id)))
+        events = live_log(run_id)
+        lines = _follow(events) if events is not None else _replay(run_folder(run_id))
         return StreamingResponse(
             lines, media_type="text/event-stream", headers={"Cache-Control": "no-cache"}
         )
 
     return app
+
+
+async def _follow(events: LiveEventLog) -> AsyncIterator[str]:
+    async for event in events.follow():
+        yield _sse(event.model_dump_json())
+
+
+def _replay(folder: Path) -> Iterator[str]:
+    """The trace's own lines, so a replay is byte for byte what a live
+    subscriber saw. A trace the server stopped writing mid-run ends with a
+    run_failed, so every stream ends on one of the two final events."""
+    lines = trace_lines(folder)
+    yield from (_sse(line) for line in lines)
+    if not lines or json.loads(lines[-1])["type"] not in FINAL_EVENT_TYPES:
+        interrupted = RunFailed(error="the run was interrupted before it ended")
+        yield _sse(interrupted.model_dump_json())

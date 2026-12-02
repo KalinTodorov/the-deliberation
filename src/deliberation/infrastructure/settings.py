@@ -116,9 +116,14 @@ def load_environment(dotenv: Path = Path(".env")) -> dict[str, str]:
     return {**read_dotenv(dotenv), **os.environ}
 
 
+def optional_api_key(env: Mapping[str, str]) -> str | None:
+    """The API key, or None when it is unset or blank."""
+    return env.get(API_KEY_VARIABLE, "").strip() or None
+
+
 def require_api_key(env: Mapping[str, str]) -> str:
-    key = env.get(API_KEY_VARIABLE, "").strip()
-    if not key:
+    key = optional_api_key(env)
+    if key is None:
         raise SetupError(
             f"{API_KEY_VARIABLE} is not set. Get a key at https://openrouter.ai/keys, "
             f"then copy .env.example to .env and fill it in, or export {API_KEY_VARIABLE}."

@@ -1,5 +1,5 @@
 """The composition root: wires the deliberation service to its adapters (SPEC,
-Implementation Decisions). The CLI uses it, and so will the demo server."""
+Implementation Decisions). Both the CLI and the demo server use it."""
 
 from collections.abc import Sequence
 from pathlib import Path

@@ -2,7 +2,9 @@
 in place of OpenRouter: no API key or network is ever used."""
 
 import json
+from collections.abc import Callable
 from dataclasses import replace
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -10,8 +12,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 from deliberation.application.config import EngineConfig
-from deliberation.application.ports import LlmError
-from deliberation.infrastructure.run_folder import TraceSink
+from deliberation.application.ports import LlmClient, LlmError
+from deliberation.domain.events import DeliberationStarted, TurnCompleted
+from deliberation.infrastructure.run_folder import TRACE, TraceSink
 from deliberation.infrastructure.settings import load_settings
 from deliberation.interfaces.server import create_app
 from fakes import ScriptedLlm, run_scripted
@@ -25,13 +28,16 @@ def server(
     runs_dir: Path,
     api_key: str | None = "sk-test",
     script: list[dict[str, Any] | Exception] = SATISFIED_IN_ROUND_2,
+    llm_factory: Callable[[str], LlmClient] | None = None,
+    clock: Callable[[], datetime] = datetime.now,
 ) -> TestClient:
     app = create_app(
         settings=SETTINGS,
         api_key=api_key,
         runs_dir=runs_dir,
         presets_dir=ROOT / "inputs",
-        llm_factory=lambda key: ScriptedLlm(script),
+        llm_factory=llm_factory or (lambda key: ScriptedLlm(script)),
+        clock=clock,
     )
     return TestClient(app)
 
@@ -48,6 +54,10 @@ def test_without_an_api_key_live_runs_are_reported_unavailable(runs_dir: Path):
     assert status.json() == {"live_available": False, "models": SETTINGS.engine.models()}
 
 
+def test_with_an_api_key_live_runs_are_reported_available(runs_dir: Path):
+    assert server(runs_dir).get("/api/status").json()["live_available"] is True
+
+
 def test_presets_are_the_three_example_requests_from_the_brief(runs_dir: Path):
     presets = server(runs_dir).get("/api/presets").json()
 
@@ -60,16 +70,25 @@ def test_presets_are_the_three_example_requests_from_the_brief(runs_dir: Path):
     }
 
 
-def stream_events(client: TestClient, run_id: str) -> list[dict[str, Any]]:
-    """Read a run's server-sent events until the server closes the stream."""
+def stream_data(client: TestClient, run_id: str) -> list[str]:
+    """Read a run's server-sent events until the server closes the stream;
+    return each event's data exactly as sent."""
     response = client.get(f"/api/runs/{run_id}/stream")
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("text/event-stream")
     return [
-        json.loads(line.removeprefix("data: "))
+        line.removeprefix("data: ")
         for line in response.text.splitlines()
         if line.startswith("data: ")
     ]
+
+
+def stream_events(client: TestClient, run_id: str) -> list[dict[str, Any]]:
+    return [json.loads(data) for data in stream_data(client, run_id)]
+
+
+def trace_lines(folder: Path) -> list[str]:
+    return (folder / TRACE).read_text(encoding="utf-8").splitlines()
 
 
 def start_run(client: TestClient, request: str = REQUEST) -> str:
@@ -82,12 +101,15 @@ def test_a_started_run_streams_live_the_same_events_its_trace_holds(runs_dir: Pa
     client = server(runs_dir)
     run_id = start_run(client)
 
-    streamed = stream_events(client, run_id)
+    streamed = stream_data(client, run_id)
 
-    assert streamed[0]["type"] == "deliberation_started"
-    assert streamed[0]["request"] == REQUEST
-    assert streamed[-1]["type"] == "decision_ready"
-    assert client.get(f"/api/runs/{run_id}/trace").json() == streamed
+    # Byte for byte what the trace file holds: live and replay are the same data.
+    assert streamed == trace_lines(runs_dir / run_id)
+    events = [json.loads(data) for data in streamed]
+    assert events[0]["type"] == "deliberation_started"
+    assert events[0]["request"] == REQUEST
+    assert events[-1]["type"] == "decision_ready"
+    assert client.get(f"/api/runs/{run_id}/trace").json() == events
     assert (runs_dir / run_id / "decision.md").is_file()
 
 
@@ -106,7 +128,7 @@ def test_without_an_api_key_golden_runs_still_replay(runs_dir: Path):
 
     trace = client.get(f"/api/runs/{run_id}/trace").json()
     assert trace[0]["type"] == "deliberation_started"
-    assert stream_events(client, run_id) == trace
+    assert stream_data(client, run_id) == trace_lines(runs_dir / "samples" / run_id)
 
     refused = client.post("/api/runs", json={"request": REQUEST})
     assert refused.status_code == 503
@@ -142,25 +164,25 @@ def test_the_runs_list_shows_golden_and_local_runs_with_their_ending(runs_dir: P
     ]
 
 
-@pytest.mark.parametrize(
-    "run_id",
-    [
-        "%2e%2e",
-        "..%2F..%2Fconfig",
-        "..%5C..%5Cconfig",
-        "20261201-090000-x%2F..%2F..%2Fconfig",
-        "20261201-090000-UPPER",
-        "engine.yaml",
-    ],
-)
 @pytest.mark.parametrize("endpoint", ["trace", "stream"])
-def test_a_malformed_run_id_is_rejected_and_reads_nothing(
-    runs_dir: Path, run_id: str, endpoint: str
-):
+@pytest.mark.parametrize(
+    "run_id", ["%2e%2e", "..%5C..%5Cconfig", "20261201-090000-UPPER", "engine.yaml"]
+)
+def test_a_malformed_run_id_is_rejected(runs_dir: Path, run_id: str, endpoint: str):
     golden_run(runs_dir)
     response = server(runs_dir).get(f"/api/runs/{run_id}/{endpoint}")
 
-    assert response.status_code in (400, 404)
+    assert response.status_code == 400
+    assert "is not a run ID" in response.json()["detail"]
+
+
+@pytest.mark.parametrize("endpoint", ["trace", "stream"])
+@pytest.mark.parametrize("run_id", ["..%2F..%2Fconfig", "20261201-090000-x%2F..%2F..%2Fconfig"])
+def test_a_run_id_holding_a_slash_matches_no_route(runs_dir: Path, run_id: str, endpoint: str):
+    golden_run(runs_dir)
+    response = server(runs_dir).get(f"/api/runs/{run_id}/{endpoint}")
+
+    assert response.status_code == 404
     assert "deliberation_started" not in response.text
 
 
@@ -186,22 +208,43 @@ def test_a_failed_live_run_closes_its_stream_on_run_failed(runs_dir: Path):
     assert client.get("/api/runs").json()[0]["outcome"] == "failed"
 
 
-def test_a_run_that_cannot_start_still_closes_its_stream(runs_dir: Path):
-    def no_client(api_key: str) -> ScriptedLlm:
+def test_a_model_client_that_cannot_be_made_starts_no_run(runs_dir: Path):
+    def no_client(api_key: str) -> LlmClient:
         raise RuntimeError("no client")
 
-    client = TestClient(
-        create_app(
-            settings=SETTINGS,
-            api_key="sk-test",
-            runs_dir=runs_dir,
-            presets_dir=ROOT / "inputs",
-            llm_factory=no_client,
-        )
+    client = server(runs_dir, llm_factory=no_client)
+    response = client.post("/api/runs", json={"request": REQUEST})
+
+    assert response.status_code == 500
+    assert "no client" in response.json()["detail"]
+    assert client.get("/api/runs").json() == []
+
+
+def test_the_same_request_started_twice_in_one_second_is_refused(runs_dir: Path):
+    client = server(runs_dir, clock=lambda: datetime(2026, 12, 2, 10, 0, 0))
+    start_run(client)
+
+    again = client.post("/api/runs", json={"request": REQUEST})
+
+    assert again.status_code == 409
+
+
+def test_a_run_whose_trace_never_ended_is_reported_interrupted(runs_dir: Path):
+    # The server stopped mid-run: the trace has no decision_ready or run_failed.
+    run_id = "20261202-101500-the-crm-should-alert-us"
+    sink = TraceSink(runs_dir / run_id)
+    sink.emit(DeliberationStarted(request=REQUEST, models={}, round_ceiling=6))
+    sink.emit(
+        TurnCompleted(round=1, role="proposer", message="m", confidence=0.5, confidence_reason="r")
     )
-    run_id = start_run(client)
+    client = server(runs_dir)
 
+    assert client.get("/api/runs").json()[0]["outcome"] == "interrupted"
     streamed = stream_events(client, run_id)
-
-    assert [e["type"] for e in streamed] == ["run_failed"]
-    assert "no client" in streamed[0]["error"]
+    # The stream still ends on run_failed, so a browser does not reconnect forever.
+    assert [e["type"] for e in streamed] == [
+        "deliberation_started",
+        "turn_completed",
+        "run_failed",
+    ]
+    assert "interrupted" in streamed[-1]["error"]
