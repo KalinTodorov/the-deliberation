@@ -78,13 +78,51 @@ button:focus-visible, select:focus-visible, input:focus-visible {
 .speed { display: flex; align-items: center; gap: 0.4rem; font-size: 0.85rem; }
 .keys { font-size: 0.7rem; color: #cbd5e1; }
 
+#toggle-panels[aria-pressed="true"] { background: #dbeafe; border-color: #60a5fa; }
+
+/* The workspace: the debate (or the Decision Document) beside the panels */
+
+.workspace {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(22rem, 32vw, 34rem);
+}
+.workspace:has(> .panels[hidden]) { grid-template-columns: minmax(0, 1fr); }
+
+.stage { display: flex; flex-direction: column; min-height: 0; }
+
+.tabs {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.6rem 1.5rem 0;
+  border-bottom: 2px solid var(--line);
+}
+.tabs button {
+  border: 2px solid transparent;
+  border-bottom: none;
+  border-radius: 8px 8px 0 0;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 600;
+  margin-bottom: -2px;
+}
+.tabs button[aria-selected="true"] {
+  background: var(--page);
+  color: var(--ink);
+  border-color: var(--line);
+  border-bottom: 2px solid var(--page);
+}
+#tab-decision.ready::after { content: " ●"; color: var(--green); }
+
 /* The timeline */
 
-main {
+main, .decision {
   flex: 1;
   overflow-y: auto;
   padding: 1.25rem 1.5rem 3rem;
 }
+main[hidden], .decision[hidden] { display: none; }
 
 main > * { max-width: 1500px; margin-left: auto; margin-right: auto; }
 
@@ -242,3 +280,191 @@ main > * { max-width: 1500px; margin-left: auto; margin-right: auto; }
 }
 .turn.critic.current { outline-color: var(--amber-line); }
 .system.current, .banner.current { outline-color: var(--ink); }
+
+/* The side panels */
+
+.panels {
+  overflow-y: auto;
+  background: var(--card);
+  border-left: 2px solid var(--line);
+  padding: 0.75rem 1rem 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.panels[hidden] { display: none; }
+
+.panel-title {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0 0 0.4rem;
+}
+summary.panel-title { cursor: pointer; margin: 0; }
+.stats-summary { text-transform: none; letter-spacing: 0; font-weight: 600; color: var(--ink); margin-left: 0.4rem; }
+.panel-empty { color: var(--muted); font-size: 0.85rem; margin: 0.25rem 0; }
+
+/* The chart */
+
+.legend { display: flex; flex-wrap: wrap; gap: 0.3rem 0.9rem; font-size: 0.7rem; }
+.key::before {
+  content: "";
+  display: inline-block;
+  width: 1.2rem;
+  height: 0.25rem;
+  margin-right: 0.35rem;
+  vertical-align: middle;
+  background: currentColor;
+  border-radius: 2px;
+}
+.key.score { color: var(--ink); font-weight: 700; }
+.key.proposer { color: var(--blue); }
+.key.critic { color: var(--amber); }
+
+.chart { display: block; width: 100%; height: auto; }
+.chart .grid { stroke: var(--line); stroke-width: 1; }
+.chart .tick { font-size: 15px; fill: var(--muted); font-variant-numeric: tabular-nums; }
+.chart .score-tick { text-anchor: end; fill: var(--ink); }
+.chart .confidence-tick { text-anchor: start; }
+.chart .round-tick, .chart .axis-label { text-anchor: middle; }
+.chart .axis-label { font-size: 14px; fill: var(--muted); }
+.chart .series polyline { fill: none; stroke-width: 3; stroke-linejoin: round; }
+.chart .series.score polyline { stroke: var(--ink); stroke-width: 4.5; }
+.chart .series.score circle { fill: var(--ink); }
+.chart .series.proposer polyline { stroke: var(--blue); stroke-dasharray: 8 5; }
+.chart .series.proposer circle { fill: var(--blue); }
+.chart .series.critic polyline { stroke: var(--amber-line); stroke-dasharray: 8 5; }
+.chart .series.critic circle { fill: var(--amber-line); }
+.chart .point-label {
+  font-size: 16px; font-weight: 700; text-anchor: middle; fill: var(--ink);
+  paint-order: stroke; stroke: var(--card); stroke-width: 5px; stroke-linejoin: round;
+}
+
+/* The Ledger */
+
+.ledger-group h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  font-size: 0.8rem;
+  margin: 0.6rem 0 0.3rem;
+}
+.count { font-size: 0.7rem; font-weight: 600; color: var(--muted); }
+.ledger-group ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.25rem; }
+
+.ledger-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.4rem;
+  font-size: 0.75rem;
+  padding: 0.3rem 0.45rem;
+  border-radius: 6px;
+  background: var(--page);
+  border: 2px solid transparent;
+}
+.ledger-row.changed { border-color: #2563eb; background: #dbeafe; }
+.ledger-text {
+  flex-basis: 100%;
+  color: var(--muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.status-withdrawn .ledger-text { text-decoration: line-through; }
+
+.chip {
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border-radius: 999px;
+  padding: 0 0.5rem;
+  border: 1.5px solid currentColor;
+}
+.chip.proposed, .chip.accepted { color: var(--muted); }
+.chip.defended, .chip.upheld { color: var(--blue); }
+.chip.revised { color: #0e7490; }
+.chip.withdrawn { color: var(--red); }
+.chip.open { color: #fff; background: var(--red); border-color: var(--red); }
+.chip.resolved { color: var(--green); }
+.chip.escalated { color: var(--violet); }
+.chip.contested { color: #fff; background: var(--violet); border-color: var(--violet); }
+
+/* The stats table */
+
+.stats { width: 100%; border-collapse: collapse; font-size: 0.7rem; margin-top: 0.5rem; }
+.stats th, .stats td { padding: 0.2rem 0.35rem; text-align: left; border-bottom: 1px solid var(--line); }
+.stats thead th { color: var(--muted); font-weight: 700; }
+.stats .number { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.stats tr.proposer .role { color: var(--blue); font-weight: 700; }
+.stats tr.critic .role { color: var(--amber); font-weight: 700; }
+.stats .model-name { color: var(--muted); word-break: break-all; }
+.stats tfoot th { border-top: 2px solid var(--ink); }
+.stats tr.run .model-name { font-weight: 400; word-break: normal; }
+
+/* The Decision Document tab */
+
+.decision > * { max-width: 980px; margin-left: auto; margin-right: auto; }
+.decision-empty { text-align: center; margin-top: 4rem; font-size: 1rem; }
+.decision-empty button { font-size: 0.9rem; margin-top: 0.5rem; }
+
+.doc-header h1 { font-size: 1.55rem; line-height: 1.3; margin: 0.2rem 0 0.6rem; }
+.doc-ending {
+  margin: 0;
+  padding: 0.6rem 0.9rem;
+  border-radius: 8px;
+  border-left: 8px solid var(--line);
+  background: var(--card);
+}
+.doc-ending.satisfied { border-color: var(--green); }
+.doc-ending.stalemate { border-color: var(--violet); }
+.doc-ending.ceiling { border-color: #9a3412; }
+
+.doc-section { margin-top: 1.5rem; }
+.doc-section h2 { font-size: 1.15rem; margin: 0 0 0.5rem; padding-bottom: 0.25rem; border-bottom: 3px solid var(--ink); }
+.doc-section h3 { font-size: 0.9rem; margin: 0.8rem 0 0.4rem; color: var(--muted); }
+.prose { margin: 0; }
+.prose-list { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.4rem; }
+.none { color: var(--muted); margin: 0; }
+
+.entries { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+.entry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.3rem 0.5rem;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 0.45rem 0.7rem;
+}
+.entry-text { flex: 1; min-width: 12rem; }
+.provenance { flex-basis: 100%; font-size: 0.75rem; color: var(--muted); }
+
+.questions { display: grid; gap: 0.75rem; }
+.question {
+  background: var(--card);
+  border: 2px solid var(--line);
+  border-left-width: 8px;
+  border-radius: 8px;
+  padding: 0.7rem 1rem;
+}
+.question.blocking { border-color: var(--red); }
+.question.minor { border-color: var(--violet); }
+.question-head { display: flex; align-items: baseline; gap: 0.5rem; }
+.question-text { font-weight: 600; margin: 0.4rem 0; }
+.question dl { display: grid; grid-template-columns: auto 1fr; gap: 0.25rem 0.9rem; margin: 0; font-size: 0.85rem; }
+.question dt { font-weight: 700; color: var(--muted); }
+.question dd { margin: 0; }
+
+.trajectory { font-size: 0.85rem; max-width: 26rem; }
+.trajectory th, .trajectory td, .trajectory .number { text-align: center; }
+
+@media (max-width: 1100px) {
+  .workspace { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
+  .panels { border-left: none; border-top: 2px solid var(--line); max-height: 40vh; }
+}

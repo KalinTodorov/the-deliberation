@@ -1,7 +1,7 @@
 // Draws a timeline (see timeline.js) as DOM. Agent and model text is always
 // set as text, never as HTML, so nothing a model writes can inject markup.
 
-const ROLE_LABELS = { proposer: "Proposer", critic: "Critic", summarizer: "Summarizer" };
+export const ROLE_LABELS = { proposer: "Proposer", critic: "Critic", summarizer: "Summarizer" };
 
 export const REASON_LABELS = {
   satisfied: "Satisfied",
@@ -20,7 +20,7 @@ const VIOLATION_LABELS = {
 };
 
 /** A new element with a class and children (strings become text). */
-function el(tag, className, ...children) {
+export function el(tag, className, ...children) {
   // Children may be nested arrays (a mapped list); null and false are skipped.
   const node = document.createElement(tag);
   if (className) node.className = className;

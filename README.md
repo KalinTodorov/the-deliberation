@@ -62,7 +62,11 @@ uv run deliberation serve            # http://127.0.0.1:8000, takes --config and
 Open http://127.0.0.1:8000 for the viewer: pick a run and step through it one
 event at a time, with the Proposer's turns in blue, the Critic's in amber,
 rule violations and rejected Satisfaction Signals inline, and a banner for the
-Termination Reason.
+Termination Reason. Beside the debate, side panels show the state behind it at
+the current step: the Disagreement Score chart with both agents' Confidence,
+the Ledger with a status chip on every item and Challenge, and a collapsible
+table of tokens, latency and cost per turn. The Decision Document tab renders
+the final document once the Deliberation has ended.
 
 | Key | Does |
 | --- | --- |
@@ -70,6 +74,8 @@ Termination Reason.
 | `←` `PageUp` | previous event |
 | `Home` / `End` | first / last event |
 | `P` | auto-play on or off (speed in the control bar) |
+| `D` | the Decision Document tab, or back to the debate |
+| `L` | show or hide the side panels |
 
 The viewer is plain HTML, CSS and JavaScript modules in
 `src/deliberation/interfaces/viewer/`: no build step, and nothing loaded from

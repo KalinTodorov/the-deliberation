@@ -2,7 +2,10 @@
 //   → Space PageDown  next        ← PageUp  previous
 //   Home / End        first / last event
 //   P                 auto-play on or off
+//   D                 the Decision Document tab, or back to the debate
+//   L                 show or hide the side panels
 
+import { buildPanels, renderDecision, renderLedger, renderStats, renderTrajectory } from "./panels.js";
 import { REASON_LABELS, renderTimeline } from "./render.js";
 import { buildTimeline } from "./timeline.js";
 
@@ -15,6 +18,11 @@ const scrubber = $("scrubber");
 const progress = $("progress");
 const playButton = $("play");
 const speed = $("speed");
+const debateTab = $("tab-debate");
+const decisionTab = $("tab-decision");
+const decisionNode = $("decision");
+const panelsNode = $("panels");
+const panelsButton = $("toggle-panels");
 
 const state = { runs: [], events: [], step: 0, timer: null };
 
@@ -65,6 +73,7 @@ async function openRun(runId) {
   picker.value = runId;
   history.replaceState(null, "", `#${runId}`);
   scrubber.max = Math.max(state.events.length - 1, 0);
+  showTab(false);
   goTo(0);
 }
 
@@ -73,9 +82,33 @@ function goTo(step) {
   state.step = Math.min(Math.max(step, 0), Math.max(last, 0));
   const current = renderTimeline(timelineNode, buildTimeline(state.events, state.step), state.step);
   current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  renderPanels();
   scrubber.value = state.step;
   progress.textContent = state.events.length ? `${state.step + 1} / ${state.events.length}` : "0 / 0";
   if (state.step >= last) stopPlaying();
+}
+
+function renderPanels() {
+  const panels = buildPanels(state.events, state.step);
+  renderTrajectory($("chart"), panels);
+  renderLedger($("ledger"), panels);
+  $("stats-summary").textContent = renderStats($("stats"), panels);
+  renderDecision(decisionNode, panels, last);
+  decisionTab.classList.toggle("ready", panels.decision !== null);
+}
+
+function showTab(decision) {
+  debateTab.setAttribute("aria-selected", String(!decision));
+  decisionTab.setAttribute("aria-selected", String(decision));
+  timelineNode.hidden = decision;
+  decisionNode.hidden = !decision;
+}
+
+const toggleTab = () => showTab(decisionNode.hidden);
+
+function togglePanels() {
+  panelsNode.hidden = !panelsNode.hidden;
+  panelsButton.setAttribute("aria-pressed", String(!panelsNode.hidden));
 }
 
 const next = () => goTo(state.step + 1);
@@ -111,6 +144,7 @@ function showMessage(text) {
   note.className = "empty";
   note.textContent = text;
   timelineNode.replaceChildren(note);
+  showTab(false);
 }
 
 // PageUp and PageDown are what a presentation clicker sends.
@@ -124,6 +158,10 @@ const KEYS = {
   End: last,
   p: togglePlaying,
   P: togglePlaying,
+  d: toggleTab,
+  D: toggleTab,
+  l: togglePanels,
+  L: togglePanels,
 };
 
 document.addEventListener("keydown", (event) => {
@@ -148,6 +186,9 @@ scrubber.addEventListener("input", () => goTo(Number(scrubber.value)));
 document.addEventListener("click", (event) => event.target.closest("button")?.blur());
 scrubber.addEventListener("change", () => scrubber.blur());
 playButton.addEventListener("click", togglePlaying);
+debateTab.addEventListener("click", () => showTab(false));
+decisionTab.addEventListener("click", () => showTab(true));
+panelsButton.addEventListener("click", togglePanels);
 $("first").addEventListener("click", first);
 $("previous").addEventListener("click", previous);
 $("next").addEventListener("click", next);

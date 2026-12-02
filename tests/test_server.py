@@ -265,7 +265,8 @@ def test_the_viewer_loads_nothing_from_the_internet(runs_dir: Path):
     assert {p.suffix for p in files} >= {".html", ".css", ".js"}
 
     for file in files:
-        served = client.get(f"/{file.name}").text
+        # The SVG namespace is a name the browser never fetches.
+        served = client.get(f"/{file.name}").text.replace('"http://www.w3.org/2000/svg"', "")
         # No absolute or protocol-relative URL: no CDN, web font or analytics.
         assert not re.search(r"https?:|(?:src|href)=\"//|url\(\s*['\"]?//", served), file.name
 

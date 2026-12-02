@@ -14,11 +14,41 @@
       <span class="visually-hidden">Run</span>
       <select id="run-picker" aria-label="Run to replay"></select>
     </label>
+    <button id="toggle-panels" type="button" aria-pressed="true" title="Show or hide the side panels (L)">Panels</button>
   </header>
 
-  <main id="timeline" aria-live="polite">
-    <p class="empty">Loading runs…</p>
-  </main>
+  <div class="workspace">
+    <div class="stage">
+      <nav class="tabs" role="tablist" aria-label="View">
+        <button id="tab-debate" type="button" role="tab" aria-selected="true" aria-controls="timeline">Debate</button>
+        <button id="tab-decision" type="button" role="tab" aria-selected="false" aria-controls="decision" title="Decision Document (D)">Decision Document</button>
+      </nav>
+      <main id="timeline" role="tabpanel" aria-labelledby="tab-debate" aria-live="polite">
+        <p class="empty">Loading runs…</p>
+      </main>
+      <article id="decision" class="decision" role="tabpanel" aria-labelledby="tab-decision" hidden></article>
+    </div>
+
+    <aside id="panels" class="panels" aria-label="The state behind the debate">
+      <section class="panel">
+        <h2 class="panel-title">Disagreement Score</h2>
+        <div class="legend">
+          <span class="key score">Score</span>
+          <span class="key proposer">Proposer Confidence</span>
+          <span class="key critic">Critic Confidence</span>
+        </div>
+        <div id="chart"></div>
+      </section>
+      <section class="panel">
+        <h2 class="panel-title">Ledger</h2>
+        <div id="ledger"></div>
+      </section>
+      <details class="panel" id="stats-panel">
+        <summary class="panel-title">Tokens, latency and cost <span id="stats-summary" class="stats-summary"></span></summary>
+        <div id="stats"></div>
+      </details>
+    </aside>
+  </div>
 
   <footer class="bar controls">
     <div class="buttons">
@@ -39,7 +69,7 @@
         <option value="4">4×</option>
       </select>
     </label>
-    <span class="keys">→ / Space / PgDn next · ← / PgUp back · Home / End · P play</span>
+    <span class="keys">→ / Space / PgDn next · ← / PgUp back · Home / End · P play · D document · L panels</span>
   </footer>
 </body>
 </html>
