@@ -28,3 +28,19 @@ uv run pytest                # tests (no API key or network needed)
 ```
 
 The same gates run in CI on every push (`.github/workflows/ci.yml`).
+
+## Tests
+
+The main test seam is the LLM port: `tests/fakes.py` holds a scripted fake
+LLM that returns canned tool-call arguments in order, and `tests/scripts.py`
+holds one scripted conversation per path. The deliberation service runs end to
+end against them and the tests check the emitted events and the Decision
+Document.
+
+## A run folder
+
+Each run gets its own folder containing:
+
+- `trace.jsonl`: every event, one JSON object per line
+- `decision.json`: the validated Decision Document
+- `decision.md`: the same document rendered as Markdown

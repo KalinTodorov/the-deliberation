@@ -5,9 +5,7 @@ from typing import Any
 import pytest
 
 from deliberation.application.config import EngineConfig
-from deliberation.application.ports import LlmResponse
 from deliberation.application.service import DeliberationError, DeliberationService
-from deliberation.domain.events import Event, Usage
 from deliberation.domain.ledger import Ledger
 from deliberation.domain.rules import ChallengeRules
 from deliberation.domain.turns import (
@@ -17,6 +15,7 @@ from deliberation.domain.turns import (
     NewItem,
     ProposerTurn,
 )
+from fakes import RecordingSink, ScriptedLlm, StaticPrompts
 
 
 def test_concession_on_a_gap_is_a_substantive_change():
@@ -62,35 +61,6 @@ def test_new_item_linking_an_unknown_challenge_is_reported():
     violations = ledger.apply_proposer_turn(turn)
     assert any(v.kind == "unknown_id" for v in violations)
     assert ledger.items["S1"].answers_challenge is None
-
-
-class ScriptedLlm:
-    def __init__(self, script: list[dict[str, Any]]) -> None:
-        self._script = list(script)
-
-    def complete(
-        self,
-        *,
-        model: str,
-        temperature: float,
-        system_prompt: str,
-        briefing: str,
-        tool_schema: dict[str, Any],
-    ) -> LlmResponse:
-        return LlmResponse(arguments=self._script.pop(0), usage=Usage())
-
-
-class RecordingSink:
-    def __init__(self) -> None:
-        self.events: list[Event] = []
-
-    def emit(self, event: Event) -> None:
-        self.events.append(event)
-
-
-class StaticPrompts:
-    def get(self, role: str) -> str:
-        return f"You are the {role}."
 
 
 def _conf() -> dict[str, Any]:

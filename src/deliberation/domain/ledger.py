@@ -6,6 +6,7 @@ unanswered Challenges and weak concessions are applied but flagged. The
 orchestrator assigns every ID — agents never invent them.
 """
 
+from collections.abc import Collection
 from dataclasses import asdict, dataclass, field
 from typing import Any, Literal
 
@@ -47,12 +48,8 @@ class ProposalItem:
     proposed_round: int
     status: ItemStatus = "proposed"
     revisions: list[Revision] = field(default_factory=list)
-    challenged: bool = False
     answers_challenge: str | None = None
-
-    @property
-    def fate(self) -> Fate:
-        return fate_of(self.status, challenged=self.challenged)
+    withdrawn_by: str | None = None
 
 
 @dataclass
@@ -70,25 +67,20 @@ class Challenge:
     notes: list[str] = field(default_factory=list)
     proposer_argument: str | None = None
 
-    @property
-    def fate(self) -> Fate:
-        return fate_of(self.status)
 
-
-def fate_of(status: str, *, challenged: bool = False) -> Fate:
-    """Final fate, in order of precedence (SPEC): withdrawn, contested,
+def fate_of(status: ItemStatus, challenge_statuses: Collection[ChallengeStatus]) -> Fate:
+    """An item's final fate from its own status and the statuses of the
+    Challenges against it, in order of precedence (SPEC): withdrawn, contested,
     escalated, revised, upheld, accepted."""
     if status == "withdrawn":
         return "withdrawn"
-    if status == "contested":
+    if "contested" in challenge_statuses:
         return "contested"
-    if status == "escalated":
+    if "escalated" in challenge_statuses:
         return "escalated"
     if status == "revised":
         return "revised"
-    if status in ("defended", "resolved"):
-        return "upheld" if status == "defended" else "accepted"
-    return "upheld" if challenged else "accepted"
+    return "upheld" if challenge_statuses else "accepted"
 
 
 @dataclass(frozen=True)
@@ -152,6 +144,15 @@ class Ledger:
     def changed_this_round_count(self) -> int:
         return len(self.changed_this_round)
 
+    def challenges_against(self, item_id: str) -> list[Challenge]:
+        return [c for c in self.challenges.values() if c.target == item_id]
+
+    def fate(self, item: ProposalItem) -> Fate:
+        return fate_of(item.status, [c.status for c in self.challenges_against(item.id)])
+
+    def items_proposed_in(self, round_number: int) -> list[ProposalItem]:
+        return [i for i in self.items.values() if i.proposed_round == round_number]
+
     # -- Proposer turn ---------------------------------------------------
     def add_item(self, new: NewItem, round_number: int) -> ProposalItem:
         item = ProposalItem(
@@ -210,8 +211,6 @@ class Ledger:
             ]
         challenge.proposer_argument = response.argument
         item = self.items.get(challenge.target) if challenge.target else None
-        if item is not None:
-            item.challenged = True
         if response.action == "defend":
             if item is not None:
                 item.status = "defended"
@@ -236,6 +235,7 @@ class Ledger:
         self._touch(challenge.id)
         if item is not None:
             item.status = "withdrawn"
+            item.withdrawn_by = challenge.id
             self._touch(item.id)
         violations: list[RuleViolation] = []
         if len(response.argument.split()) < _WEAK_CONCESSION_WORDS:

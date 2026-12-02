@@ -13,10 +13,15 @@ from deliberation.domain.termination import Termination, TerminationReason
 from deliberation.domain.turns import Severity, SummarizerOutput
 
 
+class RevisionEntry(BaseModel):
+    round: int
+    text: str
+
+
 class Provenance(BaseModel):
     proposed_round: int
-    challenged: bool
-    revisions: list[str] = Field(default_factory=list)
+    challenged_by: list[str] = Field(default_factory=list)
+    revisions: list[RevisionEntry] = Field(default_factory=list)
 
 
 class ScopeEntry(BaseModel):
@@ -84,12 +89,19 @@ class DecisionDocument(BaseModel):
     run_stats: RunStats
 
 
-def _provenance(item: ProposalItem) -> Provenance:
+def _provenance(item: ProposalItem, ledger: Ledger) -> Provenance:
     return Provenance(
         proposed_round=item.proposed_round,
-        challenged=item.challenged,
-        revisions=[f"Round {r.round}: {r.text}" for r in item.revisions],
+        challenged_by=[c.id for c in ledger.challenges_against(item.id)],
+        revisions=[RevisionEntry(round=r.round, text=r.text) for r in item.revisions],
     )
+
+
+def _rejection_reason(item: ProposalItem, ledger: Ledger) -> str:
+    challenge = ledger.challenges.get(item.withdrawn_by or "")
+    if challenge is None:
+        return "Withdrawn by the Proposer."
+    return f"Conceded to {challenge.id}: {challenge.proposer_argument}"
 
 
 def _open_question(challenge: Challenge, drafts: dict[str, str]) -> OpenQuestion:
@@ -119,17 +131,19 @@ def assemble(
 ) -> DecisionDocument:
     items = list(ledger.items.values())
     scope_in = [
-        ScopeEntry(id=i.id, text=i.text, provenance=_provenance(i))
+        ScopeEntry(id=i.id, text=i.text, provenance=_provenance(i, ledger))
         for i in items
         if i.kind == "scope_in" and i.status != "withdrawn"
     ]
     scope_out = [
-        ScopeEntry(id=i.id, text=i.text, provenance=_provenance(i))
+        ScopeEntry(id=i.id, text=i.text, provenance=_provenance(i, ledger))
         for i in items
         if i.kind == "scope_out" and i.status != "withdrawn"
     ]
     assumptions = [
-        AssumptionEntry(id=i.id, text=i.text, fate=i.fate) for i in items if i.kind == "assumption"
+        AssumptionEntry(id=i.id, text=i.text, fate=ledger.fate(i))
+        for i in items
+        if i.kind == "assumption"
     ]
     criteria = [
         SuccessCriterionEntry(id=i.id, text=i.text)
@@ -137,7 +151,7 @@ def assemble(
         if i.kind == "success_criterion" and i.status != "withdrawn"
     ]
     rejected = [
-        RejectedEntry(id=i.id, text=i.text, reason="withdrawn by the Proposer")
+        RejectedEntry(id=i.id, text=i.text, reason=_rejection_reason(i, ledger))
         for i in items
         if i.status == "withdrawn"
     ]

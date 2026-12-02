@@ -6,9 +6,9 @@
 
 **Status:** ready-for-agent
 
-- [ ] A scripted fake LLM client returns canned tool-call arguments in order
-- [ ] An integration test runs a full Deliberation through the LLM port and checks the event sequence and the Decision Document
-- [ ] The console shows each Round's turns, actions, scores and the termination as they happen
-- [ ] Each run folder contains the trace, the decision JSON and the decision Markdown
-- [ ] The Decision Document contains scope in/out with provenance, assumptions with fates, rejected items, Open Questions, key tensions, trajectory and confidence gaps
-- [ ] Open Questions and fates come from the Ledger; drafts the Summarizer writes for unknown Challenges are ignored
+- [x] A scripted fake LLM client returns canned tool-call arguments in order
+- [x] An integration test runs a full Deliberation through the LLM port and checks the event sequence and the Decision Document
+- [x] The console shows each Round's turns, actions, scores and the termination as they happen
+- [x] Each run folder contains the trace, the decision JSON and the decision Markdown
+- [x] The Decision Document contains scope in/out with provenance, assumptions with fates, rejected items, Open Questions, key tensions, trajectory and confidence gaps
+- [x] Open Questions and fates come from the Ledger; drafts the Summarizer writes for unknown Challenges are ignored

@@ -1,9 +1,15 @@
 """Briefings: the factual, per-Round context each agent sees. Static personas
 live in the prompt repository; only facts go here (SPEC).
+
+A rendered turn is used twice: as the other agent's latest turn in the next
+briefing, and as one entry of the transcript the Summarizer reads.
 """
 
-from deliberation.domain.ledger import Ledger
+from collections.abc import Sequence
+
+from deliberation.domain.ledger import Challenge, DroppedChallenge, Ledger, ProposalItem
 from deliberation.domain.termination import Termination, TerminationConfig
+from deliberation.domain.turns import CriticTurn, ProposerTurn
 
 
 def render_ledger(ledger: Ledger) -> str:
@@ -16,8 +22,47 @@ def render_ledger(ledger: Ledger) -> str:
     return "\n".join(lines)
 
 
+def render_proposer_turn(
+    round_number: int, turn: ProposerTurn, new_items: Sequence[ProposalItem]
+) -> str:
+    lines = [f"Round {round_number} Proposer:"]
+    for r in turn.responses:
+        lines.append(f"  {r.action} {r.challenge_id}: {r.argument}")
+        if r.replacement:
+            lines.append(f"    New wording: {r.replacement}")
+    for item in new_items:
+        link = f" (answers {item.answers_challenge})" if item.answers_challenge else ""
+        lines.append(f"  new {item.id} [{item.kind}]{link}: {item.text}")
+    lines.append(f"  Message: {turn.message}")
+    lines.append(f"  Confidence: {turn.confidence.score:.2f} ({turn.confidence.reason})")
+    return "\n".join(lines)
+
+
+def render_critic_turn(
+    round_number: int,
+    turn: CriticTurn,
+    admitted: Sequence[Challenge],
+    dropped: Sequence[DroppedChallenge],
+) -> str:
+    lines = [f"Round {round_number} Critic:"]
+    for v in turn.verdicts:
+        role = f" (deciding role: {v.deciding_role})" if v.deciding_role else ""
+        lines.append(f"  {v.action} {v.challenge_id}{role}: {v.note}")
+    for c in admitted:
+        target = c.target or f"gap: {c.gap}"
+        lines.append(f"  new {c.id} [{c.severity}] -> {target}: {c.challenge}")
+        lines.append(f"    Scenario: {c.scenario}")
+        lines.append(f"    Would resolve it: {c.resolution_hint}")
+    for d in dropped:
+        lines.append(f"  dropped {d.id}: {d.reason}")
+    lines.append(f"  Satisfaction Signal: {'given' if turn.satisfied else 'not given'}")
+    lines.append(f"  Message: {turn.message}")
+    lines.append(f"  Confidence: {turn.confidence.score:.2f} ({turn.confidence.reason})")
+    return "\n".join(lines)
+
+
 def proposer_briefing(
-    system_context: str, request: str, ledger: Ledger, last_critic_message: str | None
+    system_context: str, request: str, ledger: Ledger, last_critic_turn: str | None
 ) -> str:
     parts = [
         f"System Context:\n{system_context}",
@@ -28,8 +73,8 @@ def proposer_briefing(
     parts.append(
         "Open Challenges to answer (defend / revise / concede): " + (", ".join(open_ids) or "none")
     )
-    if last_critic_message:
-        parts.append(f"Critic's latest message:\n{last_critic_message}")
+    if last_critic_turn:
+        parts.append(f"Critic's latest turn:\n{last_critic_turn}")
     return "\n\n".join(parts)
 
 
@@ -37,7 +82,7 @@ def critic_briefing(
     system_context: str,
     request: str,
     ledger: Ledger,
-    last_proposer_message: str | None,
+    last_proposer_turn: str,
     config: TerminationConfig,
     per_round_limit: int,
 ) -> str:
@@ -49,22 +94,22 @@ def critic_briefing(
         f"Satisfaction Signal {signal}; "
         f"give a verdict on each open Challenge: {open_ids}."
     )
-    parts = [
-        f"System Context:\n{system_context}",
-        f"Feature Request:\n{request}",
-        render_ledger(ledger),
-        rules,
-    ]
-    if last_proposer_message:
-        parts.append(f"Proposer's latest message:\n{last_proposer_message}")
-    return "\n\n".join(parts)
+    return "\n\n".join(
+        [
+            f"System Context:\n{system_context}",
+            f"Feature Request:\n{request}",
+            render_ledger(ledger),
+            rules,
+            f"Proposer's latest turn:\n{last_proposer_turn}",
+        ]
+    )
 
 
-def summarizer_briefing(transcript: str, ledger: Ledger, termination: Termination) -> str:
+def summarizer_briefing(transcript: Sequence[str], ledger: Ledger, termination: Termination) -> str:
     return "\n\n".join(
         [
             f"Termination Reason: {termination.reason} — {termination.explanation}",
             render_ledger(ledger),
-            f"Transcript:\n{transcript}",
+            "Transcript:\n" + "\n\n".join(transcript),
         ]
     )

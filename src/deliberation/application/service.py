@@ -12,6 +12,8 @@ from pydantic import BaseModel, ValidationError
 from deliberation.application.briefings import (
     critic_briefing,
     proposer_briefing,
+    render_critic_turn,
+    render_proposer_turn,
     summarizer_briefing,
 )
 from deliberation.application.config import EngineConfig
@@ -143,8 +145,7 @@ class DeliberationService:
         scores: list[RoundScore] = []
         transcript: list[str] = []
         quiet_streak = 0
-        last_critic_message: str | None = None
-        last_proposer_message: str | None = None
+        last_critic_turn: str | None = None
         termination: Termination | None = None
         try:
             for round_number in range(1, self._config.termination.round_ceiling + 1):
@@ -152,22 +153,23 @@ class DeliberationService:
                 proposer_turn = self._ask(
                     "proposer",
                     ProposerTurn,
-                    proposer_briefing(system_context, request, ledger, last_critic_message),
+                    proposer_briefing(system_context, request, ledger, last_critic_turn),
                     usages,
                 )
                 self._emit_violations(round_number, ledger.apply_proposer_turn(proposer_turn))
+                new_items = ledger.items_proposed_in(round_number)
                 self._emit_turn(
                     round_number,
                     "proposer",
                     proposer_turn.message,
                     proposer_turn.confidence,
                     [f"{r.action} {r.challenge_id}" for r in proposer_turn.responses]
-                    + [f"new {i.kind}" for i in proposer_turn.new_items],
+                    + [f"new {i.id}" for i in new_items],
                     ledger,
                     usages[-1],
                 )
-                transcript.append(f"Round {round_number} Proposer: {proposer_turn.message}")
-                last_proposer_message = proposer_turn.message
+                last_proposer_turn = render_proposer_turn(round_number, proposer_turn, new_items)
+                transcript.append(last_proposer_turn)
 
                 critic_turn = self._ask(
                     "critic",
@@ -176,7 +178,7 @@ class DeliberationService:
                         system_context,
                         request,
                         ledger,
-                        last_proposer_message,
+                        last_proposer_turn,
                         self._config.termination,
                         self._config.challenge_rules.per_round_limit,
                     ),
@@ -198,8 +200,10 @@ class DeliberationService:
                     ledger,
                     usages[-1],
                 )
-                transcript.append(f"Round {round_number} Critic: {critic_turn.message}")
-                last_critic_message = critic_turn.message
+                last_critic_turn = render_critic_turn(
+                    round_number, critic_turn, admission.admitted, admission.dropped
+                )
+                transcript.append(last_critic_turn)
 
                 signal_valid = False
                 if critic_turn.satisfied:
@@ -273,7 +277,7 @@ class DeliberationService:
             summarizer_output = self._ask(
                 "summarizer",
                 SummarizerOutput,
-                summarizer_briefing("\n".join(transcript), ledger, termination),
+                summarizer_briefing(transcript, ledger, termination),
                 usages,
             )
             duration_ms = int((time.monotonic() - start) * 1000)
