@@ -14,3 +14,4 @@ runs/*
 
 # Eval reports are local; a committed baseline is un-ignored by name.
 evals/*
+!evals/20261203-004806/

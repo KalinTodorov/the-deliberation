@@ -1,0 +1,1301 @@
+{
+  "created": "2026-12-03T00:48:06",
+  "grader_model": "deepseek/deepseek-v4.1-flash-1017",
+  "headline": {
+    "runs": 21,
+    "completed": 21,
+    "grading_failures": 0,
+    "ambiguities": 95,
+    "surfaced": 63,
+    "partly": 25,
+    "missed": 7,
+    "target_questions": 21,
+    "reached": 20
+  },
+  "results": [
+    {
+      "name": "right-contact",
+      "title": "Contact identification",
+      "run_id": "20261203-002516-we-need-a-better-way",
+      "status": "graded",
+      "error": null,
+      "termination_reason": "satisfied",
+      "rounds": 2,
+      "models": {
+        "proposer": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "critic": "nvidia/nemotron-3.5-super-vl:free",
+        "summarizer": "nvidia/nemotron-3-ultra-550b-a55b:free"
+      },
+      "run_stats": {
+        "prompt_tokens": 21259,
+        "completion_tokens": 17228,
+        "cost": 0.0,
+        "duration_ms": 191687
+      },
+      "grading_usage": {
+        "prompt_tokens": 2666,
+        "completion_tokens": 1336,
+        "cost": 0.00106164,
+        "latency_ms": 8578
+      },
+      "ambiguities": [
+        {
+          "ambiguity": "\"Right person\" is undefined: the most senior, the most recently active, or the one assigned to a project?",
+          "verdict": "surfaced",
+          "evidence": "A2: The 'right person to contact' means the primary counterpart for general organizational engagement, not for a specific project or mission.",
+          "reason": "A2 explicitly defines the right person as the general-engagement counterpart and rules out project-specific meaning."
+        },
+        {
+          "ambiguity": "No definition of \"better\".",
+          "verdict": "partly",
+          "evidence": "SC1: A regional coordinator finds the current primary contact for any assigned country in under 10 seconds from the country dashboard.",
+          "reason": "Success criteria imply improved findability and freshness but never define what 'better' means relative to the current state; no explicit definition or baseline."
+        },
+        {
+          "ambiguity": "What happens when contacts change roles or leave?",
+          "verdict": "surfaced",
+          "evidence": "S3: Regional coordinator must update or confirm a primary contact within 5 business days of learning of a role change or departure.",
+          "reason": "S3 plus the S5 verification flag and S6 audit trail settle behavior on role changes and departures."
+        },
+        {
+          "ambiguity": "Can several people be the right contact for different topics?",
+          "verdict": "surfaced",
+          "evidence": "S2: Record primary contacts per ministry within a country (e.g., Finance, Health, Foreign Affairs), each owned by the regional coordinator.",
+          "reason": "S2 with A3 establishes that different topic/portfolio counterparts exist per ministry, and X3 addresses project-level overrides."
+        },
+        {
+          "ambiguity": "Who maintains the designation?",
+          "verdict": "surfaced",
+          "evidence": "S1: Record one primary contact per country, owned and maintained by the assigned regional coordinator.",
+          "reason": "Ownership and maintenance are assigned to the regional coordinator, with A1 covering vacancy."
+        }
+      ],
+      "target_question": "should contact prioritization rest on seniority, project relevance, recent engagement, or a combination?",
+      "target_verdict": {
+        "verdict": "not_reached",
+        "evidence": "",
+        "reason": "The document only brushes the subject via A2 (general engagement, not project-specific); it never weighs seniority, recent engagement, project relevance, or a combination as the basis for prioritization."
+      }
+    },
+    {
+      "name": "engagement-history",
+      "title": "Engagement history",
+      "run_id": "20261203-002516-project-managers-should-be-able",
+      "status": "graded",
+      "error": null,
+      "termination_reason": "satisfied",
+      "rounds": 2,
+      "models": {
+        "proposer": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "critic": "nvidia/nemotron-3.5-super-vl:free",
+        "summarizer": "nvidia/nemotron-3-ultra-550b-a55b:free"
+      },
+      "run_stats": {
+        "prompt_tokens": 21472,
+        "completion_tokens": 14280,
+        "cost": 0.0,
+        "duration_ms": 153187
+      },
+      "grading_usage": {
+        "prompt_tokens": 2149,
+        "completion_tokens": 1099,
+        "cost": 0.000698271,
+        "latency_ms": 4891
+      },
+      "ambiguities": [
+        {
+          "ambiguity": "\"Full history\" is unbounded: how far back?",
+          "verdict": "missed",
+          "evidence": "",
+          "reason": "No retention window or time bound is set anywhere; S1 says \"past missions\" without saying how far back the timeline reaches."
+        },
+        {
+          "ambiguity": "All projects, or only related ones?",
+          "verdict": "surfaced",
+          "evidence": "A2: \"Until they rule, the interim rule is: a project manager sees only engagements from projects they are a member of.\"",
+          "reason": "A2 settles the all-projects vs. related-projects question with an interim membership rule and names the owner of the policy decision."
+        },
+        {
+          "ambiguity": "What counts as an \"engagement\"?",
+          "verdict": "surfaced",
+          "evidence": "S1: \"aggregates past missions, project affiliations, recorded meetings and communications, and counterpart changes for a selected country\"",
+          "reason": "S1 enumerates the record types that constitute an engagement."
+        },
+        {
+          "ambiguity": "Can one project team see another team's confidential interactions?",
+          "verdict": "surfaced",
+          "evidence": "A2: \"whether a project manager may view another project team's country engagements in this aggregated timeline is a cross-team visibility policy decision owned by the regional director in consultation with the data protection officer\"",
+          "reason": "A2 explicitly raises cross-team visibility of another team's engagements and assigns the decision, with an interim restriction."
+        },
+        {
+          "ambiguity": "Are informal conversations and internal notes included?",
+          "verdict": "partly",
+          "evidence": "S1: \"recorded meetings and communications\"",
+          "reason": "The word \"recorded\" implicitly excludes informal conversations, but internal notes and unrecorded interactions are never addressed."
+        },
+        {
+          "ambiguity": "Does access depend on role or project affiliation?",
+          "verdict": "surfaced",
+          "evidence": "S1: \"filtered to only the records the project manager's role and project memberships permit them to see\"",
+          "reason": "S1 makes access depend on both role and project membership, matching the gap."
+        }
+      ],
+      "target_question": "should project managers see the complete country history, or only what is relevant to their project and responsibilities?",
+      "target_verdict": {
+        "verdict": "reached",
+        "evidence": "A2: \"Until they rule, the interim rule is: a project manager sees only engagements from projects they are a member of.\"",
+        "reason": "The document takes a position: relevance-scoped access by project membership, with the broader cross-team question delegated to a named owner."
+      }
+    },
+    {
+      "name": "goes-cold",
+      "title": "Relationship health",
+      "run_id": "20261203-002516-the-crm-should-alert-us",
+      "status": "graded",
+      "error": null,
+      "termination_reason": "satisfied",
+      "rounds": 2,
+      "models": {
+        "proposer": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "critic": "nvidia/nemotron-3.5-super-vl:free",
+        "summarizer": "nvidia/nemotron-3-ultra-550b-a55b:free"
+      },
+      "run_stats": {
+        "prompt_tokens": 21020,
+        "completion_tokens": 18685,
+        "cost": 0.0,
+        "duration_ms": 198109
+      },
+      "grading_usage": {
+        "prompt_tokens": 2325,
+        "completion_tokens": 2428,
+        "cost": 0.0008679,
+        "latency_ms": 9016
+      },
+      "ambiguities": [
+        {
+          "ambiguity": "\"Cold\" has no measurable definition.",
+          "verdict": "surfaced",
+          "evidence": "S1: Define a country as 'cold' when no engagement record (mission, meeting, project milestone, or logged contact) exists for that country for 90 consecutive days, unless the regional coordinator has configured a longer seasonal threshold for that country (e.g., 120 days for an annual summit cycle); the regional coordinator owns and may adjust the per-country threshold at any time.",
+          "reason": "S1 gives a measurable definition of 'cold' based on absence of engagement records for 90 days, with a configurable seasonal exception."
+        },
+        {
+          "ambiguity": "Who is alerted: regional coordinators, project managers or executives?",
+          "verdict": "surfaced",
+          "evidence": "S2: Generate a daily alert to the assigned regional coordinator for each country that crosses the 90-day threshold, listing the country, last engagement date, and current relationship owner.",
+          "reason": "S2 names the assigned regional coordinator as the alert recipient, and X2 explicitly excludes escalation beyond that level."
+        },
+        {
+          "ambiguity": "Does inactivity always signal a problem? Some relationships are dormant by design.",
+          "verdict": "surfaced",
+          "evidence": "S4: Suppress alerts for countries flagged as 'dormant by policy' (e.g., sanctions, no active portfolio) by the regional coordinator; dormant flags require quarterly re-confirmation.",
+          "reason": "S4 directly addresses relationships that are dormant by design and prevents alerts for them, with quarterly re-confirmation."
+        },
+        {
+          "ambiguity": "How are false positives handled?",
+          "verdict": "partly",
+          "evidence": "The success criterion pairs a 90% acknowledgment-within-5-days target with a ≤20% false-positive bound judged by the coordinator.",
+          "reason": "It sets a false-positive bound but does not say how false positives are handled, dismissed, corrected, or fed back into threshold tuning."
+        },
+        {
+          "ambiguity": "Should political circumstances or planned quiet periods count?",
+          "verdict": "surfaced",
+          "evidence": "S4: Suppress alerts for countries flagged as 'dormant by policy' (e.g., sanctions, no active portfolio) by the regional coordinator; dormant flags require quarterly re-confirmation.",
+          "reason": "S4 covers political circumstances such as sanctions and planned dormancy, while S1's seasonal threshold covers planned quiet periods like annual summit cycles."
+        }
+      ],
+      "target_question": "should relationship health be measured by engagement frequency, qualitative assessment, strategic importance, or a combination?",
+      "target_verdict": {
+        "verdict": "reached",
+        "evidence": "S1: Define a country as 'cold' when no engagement record (mission, meeting, project milestone, or logged contact) exists for that country for 90 consecutive days, unless the regional coordinator has configured a longer seasonal threshold for that country (e.g., 120 days for an annual summit cycle); the regional coordinator owns and may adjust the per-country threshold at any time.",
+        "reason": "The document takes a position by defining relationship health/coldness through engagement frequency, with a configurable threshold and dormant-by-policy exceptions."
+      }
+    },
+    {
+      "name": "most-important-contacts",
+      "title": "Contact prioritization",
+      "run_id": "20261203-002516-we-should-automatically-show-the",
+      "status": "graded",
+      "error": null,
+      "termination_reason": "satisfied",
+      "rounds": 2,
+      "models": {
+        "proposer": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "critic": "nvidia/nemotron-3.5-super-vl:free",
+        "summarizer": "nvidia/nemotron-3-ultra-550b-a55b:free"
+      },
+      "run_stats": {
+        "prompt_tokens": 22104,
+        "completion_tokens": 19071,
+        "cost": 0.0,
+        "duration_ms": 188390
+      },
+      "grading_usage": {
+        "prompt_tokens": 2634,
+        "completion_tokens": 771,
+        "cost": 0.0006489,
+        "latency_ms": 6110
+      },
+      "ambiguities": [
+        {
+          "ambiguity": "\"Most important\" is undefined: seniority, influence, project relevance, engagement frequency or strategic importance?",
+          "verdict": "surfaced",
+          "evidence": "S1: \"ranked by a weighted score where role seniority (minister > deputy minister > director general > director > senior officer > officer) is the primary factor\"",
+          "reason": "S1 defines 'most important' as role seniority first, with recency and active project count as tiebreakers."
+        },
+        {
+          "ambiguity": "Calculated automatically or assigned manually?",
+          "verdict": "surfaced",
+          "evidence": "S3: \"Regional coordinators can manually pin up to 2 contacts per country to override the algorithmic ranking\"",
+          "reason": "The document combines an automatic weighted ranking (S1) with limited manual pinning (S3)."
+        },
+        {
+          "ambiguity": "Could an automated ranking create diplomatic or political sensitivities?",
+          "verdict": "missed",
+          "evidence": "",
+          "reason": "Nothing addresses diplomatic or political sensitivities of an automated ranking; access controls and pin staleness are the only risks discussed."
+        },
+        {
+          "ambiguity": "How often are rankings updated?",
+          "verdict": "surfaced",
+          "evidence": "S4: \"Priority scores recalculate nightly and on any contact record update (role change, new engagement logged, project added/removed).\"",
+          "reason": "S4 states the update cadence and triggers for recalculation."
+        }
+      ],
+      "target_question": "a transparent scoring model, manual designation, or both?",
+      "target_verdict": {
+        "verdict": "reached",
+        "evidence": "S3: \"Regional coordinators can manually pin up to 2 contacts per country to override the algorithmic ranking\"",
+        "reason": "The document adopts both a transparent weighted scoring model (S1) and limited manual designation via coordinator pins (S3)."
+      }
+    },
+    {
+      "name": "accurate-contacts",
+      "title": "Data quality",
+      "run_id": "20261203-002754-the-system-should-make-sure",
+      "status": "graded",
+      "error": null,
+      "termination_reason": "satisfied",
+      "rounds": 2,
+      "models": {
+        "proposer": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "critic": "nvidia/nemotron-3.5-super-vl:free",
+        "summarizer": "nvidia/nemotron-3-ultra-550b-a55b:free"
+      },
+      "run_stats": {
+        "prompt_tokens": 21261,
+        "completion_tokens": 19423,
+        "cost": 0.0,
+        "duration_ms": 188217
+      },
+      "grading_usage": {
+        "prompt_tokens": 2428,
+        "completion_tokens": 1460,
+        "cost": 0.00058368,
+        "latency_ms": 6438
+      },
+      "ambiguities": [
+        {
+          "ambiguity": "\"Accurate\" and \"up to date\" have no measurable definitions.",
+          "verdict": "surfaced",
+          "evidence": "SC1 At any point, 95% of active contact records have a verified-at timestamp within the last 90 days.",
+          "reason": "Operationalizes 'accurate/up to date' via a verified-at timestamp, owner confirmation, and a measurable 95%/90-day success criterion."
+        },
+        {
+          "ambiguity": "Who verifies contact information, and how often?",
+          "verdict": "surfaced",
+          "evidence": "S2 Require a mandatory accuracy review for each contact record at a configurable interval (default 90 days, maximum 90 days) set by the regional coordinator per country or relationship type",
+          "reason": "Names who verifies (S1 regional coordinator/country representative, S5 delegation) and how often (S2 configurable interval, default 90 days)."
+        },
+        {
+          "ambiguity": "What happens when a contact cannot be reached, or their current position cannot be confirmed?",
+          "verdict": "partly",
+          "evidence": "A1 ... when an owner leaves, changes role, or is unreachable, the regional coordinator becomes interim owner and must reassign the record within 5 business days.",
+          "reason": "Covers an unreachable internal owner, not an unreachable government contact or unconfirmable position; the never-verified case is only named as a delivery residual, not resolved."
+        },
+        {
+          "ambiguity": "Are outdated records deleted, archived or flagged?",
+          "verdict": "surfaced",
+          "evidence": "S3 Flag contacts with no verified-at timestamp older than 30 days as 'stale' and surface them in the relationship owner's work queue.",
+          "reason": "Takes a clear position that outdated records are flagged (stale) and surfaced, not deleted or archived."
+        }
+      ],
+      "target_question": "enforce periodic verification, assign record owners, or rely on users to report changes?",
+      "target_verdict": {
+        "verdict": "reached",
+        "evidence": "S2 Require a mandatory accuracy review for each contact record at a configurable interval (default 90 days, maximum 90 days) set by the regional coordinator per country or relationship type",
+        "reason": "The document commits to enforced periodic verification (S2) and assigned record owners (A1), explicitly not relying on users to report changes."
+      }
+    },
+    {
+      "name": "coordinator-access",
+      "title": "Access permissions",
+      "run_id": "20261203-002831-regional-coordinators-should-have-access",
+      "status": "graded",
+      "error": null,
+      "termination_reason": "satisfied",
+      "rounds": 2,
+      "models": {
+        "proposer": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "critic": "nvidia/nemotron-3.5-super-vl:free",
+        "summarizer": "nvidia/nemotron-3-ultra-550b-a55b:free"
+      },
+      "run_stats": {
+        "prompt_tokens": 21911,
+        "completion_tokens": 16928,
+        "cost": 0.0,
+        "duration_ms": 193342
+      },
+      "grading_usage": {
+        "prompt_tokens": 2829,
+        "completion_tokens": 1633,
+        "cost": 0.000601272,
+        "latency_ms": 7953
+      },
+      "ambiguities": [
+        {
+          "ambiguity": "\"Relevant information\" is undefined.",
+          "verdict": "surfaced",
+          "evidence": "S2 A regional coordinator has read access to all contact records, engagement history, project affiliations, active missions, and country-level information for their assigned countries",
+          "reason": "S2 enumerates what 'relevant information' means, and the Key Tensions explicitly frame relevance as a policy judgment."
+        },
+        {
+          "ambiguity": "Does it include confidential diplomatic notes and private engagement records?",
+          "verdict": "surfaced",
+          "evidence": "S3 Confidentiality flags on individual records (diplomatic, political, sensitive) are respected: a regional coordinator sees the record exists and its metadata but not the flagged content unless they also hold the explicit confidentiality clearance for that flag.",
+          "reason": "S3 directly settles whether confidential diplomatic/sensitive records are included and under what gating."
+        },
+        {
+          "ambiguity": "What happens when several regions collaborate on one country?",
+          "verdict": "partly",
+          "evidence": "X3 Cross-regional visibility: a regional coordinator cannot see data for countries outside their assignment, even in aggregate reports.",
+          "reason": "X3 addresses cross-regional visibility generally but never handles the case of multiple regions collaborating on a single country or shared assignments."
+        },
+        {
+          "ambiguity": "Does access depend on seniority, country assignment, project affiliation or clearance?",
+          "verdict": "surfaced",
+          "evidence": "S2 ...regardless of project or team ownership.",
+          "reason": "Access is tied to country assignment (S1) and clearance (S3) and explicitly not project affiliation; seniority appears via the regional director fallback (S6)."
+        },
+        {
+          "ambiguity": "Who approves exceptions? Is access granted automatically or manually?",
+          "verdict": "partly",
+          "evidence": "S1 ...maintained by operations admins.",
+          "reason": "Establishes access is granted manually via admin-maintained assignments, but says nothing about who approves exceptions to the access model."
+        }
+      ],
+      "target_question": "should access follow geographic responsibility, or the sensitivity and purpose of the information?",
+      "target_verdict": {
+        "verdict": "reached",
+        "evidence": "S2 A regional coordinator has read access to all contact records... for their assigned countries... S3 Confidentiality flags on individual records (diplomatic, political, sensitive) are respected...",
+        "reason": "The document takes a clear position: access follows geographic responsibility (S1/S2) with sensitivity-based gating (S3), resolving the tension between the two bases."
+      }
+    },
+    {
+      "name": "mission-briefing",
+      "title": "Mission preparation",
+      "run_id": "20261203-002836-before-a-mission-the-system",
+      "status": "graded",
+      "error": null,
+      "termination_reason": "satisfied",
+      "rounds": 2,
+      "models": {
+        "proposer": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "critic": "nvidia/nemotron-3.5-super-vl:free",
+        "summarizer": "nvidia/nemotron-3-ultra-550b-a55b:free"
+      },
+      "run_stats": {
+        "prompt_tokens": 21738,
+        "completion_tokens": 13875,
+        "cost": 0.0,
+        "duration_ms": 171202
+      },
+      "grading_usage": {
+        "prompt_tokens": 2606,
+        "completion_tokens": 2697,
+        "cost": 0.00100455,
+        "latency_ms": 23360
+      },
+      "ambiguities": [
+        {
+          "ambiguity": "\"Everything they need\" could span contacts, history, active projects, political context, meeting notes and confidential records.",
+          "verdict": "surfaced",
+          "evidence": "A1 \"Everything they need to know\" is bounded by the CRM's existing data domains: contacts, projects, engagements, missions, country-level information, and relationship ownership — no external data sources are in scope.",
+          "reason": "S1 enumerates the included data elements and A1 explicitly bounds 'everything they need' to defined CRM domains, settling the breadth of the phrase."
+        },
+        {
+          "ambiguity": "What counts as a mission?",
+          "verdict": "partly",
+          "evidence": "S2 The briefing is generated on-demand when a user specifies a country and mission context (mission type, planned dates, participating team members).",
+          "reason": "It names mission type and context fields but never defines what constitutes a mission, leaving the definitional gap unaddressed."
+        },
+        {
+          "ambiguity": "Do users see information from projects they are not part of?",
+          "verdict": "surfaced",
+          "evidence": "S1 ...all data elements respecting existing CRM access rights per user.",
+          "reason": "Access to records (including projects a user is not part of) is governed by CRM access rights, reinforced by SC3's zero-access-violation criterion."
+        },
+        {
+          "ambiguity": "How recent must the information be?",
+          "verdict": "surfaced",
+          "evidence": "SC4 The briefing displays the last-updated timestamp for each primary contact and engagement record, enabling the coordinator to assess data currency at a glance.",
+          "reason": "Recency is addressed via last-updated timestamps (SC4) and the 12-month engagement window in S1."
+        },
+        {
+          "ambiguity": "A standard briefing, or a customizable one? Different briefings per role?",
+          "verdict": "partly",
+          "evidence": "S2 The briefing is generated on-demand when a user specifies a country and mission context (mission type, planned dates, participating team members).",
+          "reason": "It establishes tailoring to country and mission context but says nothing about role-based tailoring versus a standard briefing."
+        }
+      ],
+      "target_question": "standardized briefings across the organization, or tailored to the user's role and mission objectives?",
+      "target_verdict": {
+        "verdict": "reached",
+        "evidence": "S2 The briefing is generated on-demand when a user specifies a country and mission context (mission type, planned dates, participating team members).",
+        "reason": "The document takes a position that briefings are tailored to country and mission context rather than standardized, though the role dimension is left unaddressed."
+      }
+    },
+    {
+      "name": "relationship-owner",
+      "title": "Relationship ownership",
+      "run_id": "20261203-002843-every-country-should-have-a",
+      "status": "graded",
+      "error": null,
+      "termination_reason": "satisfied",
+      "rounds": 2,
+      "models": {
+        "proposer": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "critic": "nvidia/nemotron-3.5-super-vl:free",
+        "summarizer": "nvidia/nemotron-3-ultra-550b-a55b:free"
+      },
+      "run_stats": {
+        "prompt_tokens": 21754,
+        "completion_tokens": 32308,
+        "cost": 0.0,
+        "duration_ms": 378733
+      },
+      "grading_usage": {
+        "prompt_tokens": 2816,
+        "completion_tokens": 1714,
+        "cost": 0.00100944,
+        "latency_ms": 18782
+      },
+      "ambiguities": [
+        {
+          "ambiguity": "Is the owner a regional coordinator, country representative, project manager or senior executive?",
+          "verdict": "surfaced",
+          "evidence": "S1 Assign exactly one active relationship owner per country at all times, chosen from the regional coordinator role.",
+          "reason": "S1 fixes the owner role as the regional coordinator, answering which role owns a country."
+        },
+        {
+          "ambiguity": "Can ownership be shared? Who assigns and changes it?",
+          "verdict": "surfaced",
+          "evidence": "X2 Shared or co-ownership of a country by multiple people simultaneously.",
+          "reason": "X2 excludes shared ownership and S2/S4 name the assigning executive and operations lead as the assigners/changers."
+        },
+        {
+          "ambiguity": "What happens when the owner leaves or changes roles?",
+          "verdict": "surfaced",
+          "evidence": "S4 Allow ownership transfer only by the assigning executive or a designated operations lead, with a mandatory 5-business-day handover period",
+          "reason": "S4 plus S5/X1 and the Key Tension on a sole owner leaving abruptly cover owner departure and transfer."
+        },
+        {
+          "ambiguity": "Does ownership mean responsibility for all communications and engagements?",
+          "verdict": "partly",
+          "evidence": "A3 The CRM already enforces role-based access; this feature only designates the accountable person, it does not create new permission levels.",
+          "reason": "It names the owner as 'accountable' but never defines the scope of responsibility (communications/engagements) the owner carries."
+        },
+        {
+          "ambiguity": "Can projects have separate relationship owners?",
+          "verdict": "partly",
+          "evidence": "S1 Assign exactly one active relationship owner per country at all times, chosen from the regional coordinator role.",
+          "reason": "It fixes one owner per country but never addresses whether projects may have their own separate relationship owners."
+        }
+      ],
+      "target_question": "centralize ownership under regional coordinators, or distribute it across project teams?",
+      "target_verdict": {
+        "verdict": "reached",
+        "evidence": "S1 Assign exactly one active relationship owner per country at all times, chosen from the regional coordinator role.",
+        "reason": "The document takes a clear position: ownership is centralized in regional coordinators, with project/team distribution excluded via X1 and X2."
+      }
+    },
+    {
+      "name": "important-notifications",
+      "title": "Engagement notifications",
+      "run_id": "20261203-003109-users-should-be-notified-whenever",
+      "status": "graded",
+      "error": null,
+      "termination_reason": "satisfied",
+      "rounds": 2,
+      "models": {
+        "proposer": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "critic": "nvidia/nemotron-3.5-super-vl:free",
+        "summarizer": "nvidia/nemotron-3-ultra-550b-a55b:free"
+      },
+      "run_stats": {
+        "prompt_tokens": 20885,
+        "completion_tokens": 16902,
+        "cost": 0.0,
+        "duration_ms": 178608
+      },
+      "grading_usage": {
+        "prompt_tokens": 2522,
+        "completion_tokens": 652,
+        "cost": 0.00093386,
+        "latency_ms": 2844
+      },
+      "ambiguities": [
+        {
+          "ambiguity": "\"Something important\" is undefined: new contacts, position changes, mission updates, new projects, status changes?",
+          "verdict": "surfaced",
+          "evidence": "S1 Notify assigned users when a primary contact for their country changes (new appointment, departure, or role change).",
+          "reason": "The document enumerates the concrete event types (S1–S4) that define 'important' and explicitly excludes automatic classification of unstructured events (X1)."
+        },
+        {
+          "ambiguity": "Who is a relevant user?",
+          "verdict": "surfaced",
+          "evidence": "A1 Each country has one or more explicitly assigned owners (regional coordinator, country representative, or project lead) recorded in the CRM; when a country has no assigned owner, notifications for that country are routed to the regional director and the country desk operations team.",
+          "reason": "Relevant users are defined as assigned owners with read access (A3), plus a fallback route for unowned countries."
+        },
+        {
+          "ambiguity": "Immediate, daily or weekly? How is overload avoided?",
+          "verdict": "surfaced",
+          "evidence": "S5 Deliver notifications in-app and via email, with a daily digest option; real-time for risk-rating changes.",
+          "reason": "Timing is settled (digest vs real-time per event type) and overload is addressed via SC3's false-positive threshold."
+        },
+        {
+          "ambiguity": "Can users configure their own preferences?",
+          "verdict": "surfaced",
+          "evidence": "S6 Users manage their country assignments and notification preferences (channels, digest vs real-time per event type) in their profile.",
+          "reason": "User-configurable preferences are an explicit in-scope item."
+        }
+      ],
+      "target_question": "notifications triggered by predefined events, user preferences, or an automated assessment of importance?",
+      "target_verdict": {
+        "verdict": "reached",
+        "evidence": "X1 Automatic classification of unstructured events (news, cables, emails) as 'important' — only system-recorded events trigger notifications.",
+        "reason": "The document takes a clear position: notifications are triggered by predefined system-recorded events (S1–S4) with user preferences (S6), explicitly rejecting automated importance assessment (X1)."
+      }
+    },
+    {
+      "name": "duplicate-contacts",
+      "title": "Duplicate records",
+      "run_id": "20261203-003151-the-crm-should-identify-and",
+      "status": "graded",
+      "error": null,
+      "termination_reason": "satisfied",
+      "rounds": 2,
+      "models": {
+        "proposer": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "critic": "nvidia/nemotron-3.5-super-vl:free",
+        "summarizer": "nvidia/nemotron-3-ultra-550b-a55b:free"
+      },
+      "run_stats": {
+        "prompt_tokens": 26295,
+        "completion_tokens": 17803,
+        "cost": 0.0,
+        "duration_ms": 221312
+      },
+      "grading_usage": {
+        "prompt_tokens": 2558,
+        "completion_tokens": 1276,
+        "cost": 0.00057465,
+        "latency_ms": 11531
+      },
+      "ambiguities": [
+        {
+          "ambiguity": "What makes two records duplicates: name, email, phone, organization, or a combination?",
+          "verdict": "surfaced",
+          "evidence": "Define a duplicate as two contact records sharing the same country and ministry where at least two of: normalized name (diacritic-insensitive, title-stripped), email domain, or current role title match; the Data Governance Lead owns and may adjust this rule quarterly.",
+          "reason": "The Key Tensions state a concrete duplicate definition combining name, email domain and role, with an owner for adjusting it."
+        },
+        {
+          "ambiguity": "How are people with similar names handled?",
+          "verdict": "surfaced",
+          "evidence": "the system either misses the duplicate or wrongly merges two different people with similar names in the same ministry",
+          "reason": "The similar-name risk is raised and answered by the two-of-three attribute rule plus mandatory human review of each pair."
+        },
+        {
+          "ambiguity": "Can one person hold several government roles or affiliations?",
+          "verdict": "partly",
+          "evidence": "**C4** (minor) Should the duplicate rule allow cross-ministry matching when normalized name and email domain both match, or should a separate linkage step be added for records sharing an active mission?",
+          "reason": "It covers a person moving between ministries but never addresses whether one person can hold several concurrent roles or affiliations, which the single 'current role' attribute implicitly denies."
+        },
+        {
+          "ambiguity": "Merged automatically or reviewed by a user?",
+          "verdict": "surfaced",
+          "evidence": "**S1** Detection runs nightly and surfaces candidate pairs to the Regional Coordinator for review; no auto-merge.",
+          "reason": "The document explicitly settles on human review with no automatic merging or deletion."
+        },
+        {
+          "ambiguity": "What happens to engagement history attached to both records, and to conflicting details?",
+          "verdict": "partly",
+          "evidence": "**S3** Approved merge consolidates contact details, engagement history, project affiliations, and mission links into the surviving record.",
+          "reason": "Engagement history is handled, but there is no rule for which value wins when the two records' details conflict (only confidentiality levels get a stricter-wins rule)."
+        }
+      ],
+      "target_question": "should duplicate detection favour automation and efficiency, or human review and data integrity?",
+      "target_verdict": {
+        "verdict": "reached",
+        "evidence": "**S1** Detection runs nightly and surfaces candidate pairs to the Regional Coordinator for review; no auto-merge.",
+        "reason": "The document takes a clear position for human review and data integrity over automation, with nightly detection feeding coordinator approval and a 5-day review target."
+      }
+    },
+    {
+      "name": "confidential-information",
+      "title": "Confidential information",
+      "run_id": "20261203-003152-sensitive-government-information-should-only",
+      "status": "graded",
+      "error": null,
+      "termination_reason": "satisfied",
+      "rounds": 2,
+      "models": {
+        "proposer": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "critic": "nvidia/nemotron-3.5-super-vl:free",
+        "summarizer": "nvidia/nemotron-3-ultra-550b-a55b:free"
+      },
+      "run_stats": {
+        "prompt_tokens": 21105,
+        "completion_tokens": 18225,
+        "cost": 0.0,
+        "duration_ms": 190563
+      },
+      "grading_usage": {
+        "prompt_tokens": 2522,
+        "completion_tokens": 1049,
+        "cost": 0.00080616,
+        "latency_ms": 11703
+      },
+      "ambiguities": [
+        {
+          "ambiguity": "What qualifies as sensitive, and who classifies it?",
+          "verdict": "surfaced",
+          "evidence": "S1 Classify each contact record and engagement note with a sensitivity level (Public, Internal, Restricted, Confidential).",
+          "reason": "S1 defines the sensitivity levels and A2 names record owners/coordinators as the classifiers."
+        },
+        {
+          "ambiguity": "What makes someone authorized?",
+          "verdict": "surfaced",
+          "evidence": "S2 Enforce visibility at query time: a user sees a record only if their role–project–region tuple grants at least the record's sensitivity level, using the CRM's existing access-control matrix.",
+          "reason": "Authorization is defined by the role–project–region tuple meeting the record's sensitivity level, with matrix definition delegated to X1."
+        },
+        {
+          "ambiguity": "Does confidentiality apply to fields, whole records, attachments or engagement notes?",
+          "verdict": "partly",
+          "evidence": "S1 Classify each contact record and engagement note with a sensitivity level (Public, Internal, Restricted, Confidential).",
+          "reason": "It covers whole records and engagement notes but says nothing about field-level sensitivity or attachments."
+        },
+        {
+          "ambiguity": "Is access logged and periodically reviewed?",
+          "verdict": "partly",
+          "evidence": "S4 Log every read of a Restricted or Confidential record (user, timestamp, record ID) to an immutable audit trail accessible to the regional coordinator and compliance officer.",
+          "reason": "Read logging and audit access are specified, but no periodic review of the logs is required."
+        },
+        {
+          "ambiguity": "How are temporary exceptions handled?",
+          "verdict": "missed",
+          "evidence": "",
+          "reason": "No scope item, assumption, or open question addresses temporary, emergency, or break-glass access exceptions."
+        }
+      ],
+      "target_question": "a formal classification system, or rules configured record by record?",
+      "target_verdict": {
+        "verdict": "reached",
+        "evidence": "S1 Classify each contact record and engagement note with a sensitivity level (Public, Internal, Restricted, Confidential).",
+        "reason": "The document adopts a formal four-level classification scheme applied record by record, with owner assignment and coordinator confirmation for higher levels."
+      }
+    },
+    {
+      "name": "attention-dashboard",
+      "title": "Relationship dashboard",
+      "run_id": "20261203-003410-we-need-a-dashboard-that",
+      "status": "graded",
+      "error": null,
+      "termination_reason": "satisfied",
+      "rounds": 2,
+      "models": {
+        "proposer": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "critic": "nvidia/nemotron-3.5-super-vl:free",
+        "summarizer": "nvidia/nemotron-3-ultra-550b-a55b:free"
+      },
+      "run_stats": {
+        "prompt_tokens": 21364,
+        "completion_tokens": 13095,
+        "cost": 0.0,
+        "duration_ms": 163592
+      },
+      "grading_usage": {
+        "prompt_tokens": 2446,
+        "completion_tokens": 1158,
+        "cost": 0.00053085,
+        "latency_ms": 11015
+      },
+      "ambiguities": [
+        {
+          "ambiguity": "What does \"need attention\" mean: engagement frequency, unresolved issues, upcoming missions, political changes, project delays?",
+          "verdict": "surfaced",
+          "evidence": "S1 Display a prioritized list of countries where the next scheduled engagement (meeting, mission, deliverable review) is overdue by more than 14 days",
+          "reason": "The document concretely defines 'need attention' through four flag types (overdue engagement, 90-day silence, vacant contact, mission ending), settling the meaning even though unresolved issues and political changes are not covered."
+        },
+        {
+          "ambiguity": "Are low-engagement countries necessarily at risk?",
+          "verdict": "surfaced",
+          "evidence": "The dashboard surfaces candidates for attention, not definitive judgments; project managers triage flags using their knowledge of each country's engagement cycle.",
+          "reason": "The Key Tension explicitly concedes the 90-day flag can fire on healthy, infrequently-engaging relationships and frames flags as candidates rather than risk verdicts."
+        },
+        {
+          "ambiguity": "Who decides which countries are high priority?",
+          "verdict": "partly",
+          "evidence": "S1 Display a prioritized list of countries where the next scheduled engagement ... is overdue by more than 14 days, grouped by regional coordinator.",
+          "reason": "Owners of each flag are named, but the document never says who sets the priority ordering or what makes one country rank above another."
+        },
+        {
+          "ambiguity": "How are genuine risks told apart from normal quiet periods?",
+          "verdict": "surfaced",
+          "evidence": "The gap is real: false alarms from legacy-system gaps or data-quality issues need a lightweight handling mechanism without a new triage process. The flag viewers ... are the natural first-line triage.",
+          "reason": "Dismissal with reason codes plus named first-line triage owners directly addresses separating genuine risk from normal quiet periods and data noise."
+        },
+        {
+          "ambiguity": "Do executives see the same dashboard as regional coordinators?",
+          "verdict": "surfaced",
+          "evidence": "S5 Respect existing CRM access rights: each user sees only the countries and flags their role permits — regional coordinators see their region, project managers see their projects, executives see all.",
+          "reason": "The document states executives see all countries and flags, i.e. the same dashboard with role-scoped visibility."
+        }
+      ],
+      "target_question": "quantitative indicators, expert judgment, or both?",
+      "target_verdict": {
+        "verdict": "reached",
+        "evidence": "The dashboard surfaces candidates for attention, not definitive judgments; project managers triage flags using their knowledge of each country's engagement cycle.",
+        "reason": "The document combines fixed quantitative thresholds (14/90/30 days) with expert judgment by named triagers, explicitly choosing both."
+      }
+    },
+    {
+      "name": "complete-interactions",
+      "title": "Historical data",
+      "run_id": "20261203-003514-we-should-keep-a-complete",
+      "status": "graded",
+      "error": null,
+      "termination_reason": "satisfied",
+      "rounds": 2,
+      "models": {
+        "proposer": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "critic": "nvidia/nemotron-3.5-super-vl:free",
+        "summarizer": "nvidia/nemotron-3-ultra-550b-a55b:free"
+      },
+      "run_stats": {
+        "prompt_tokens": 22009,
+        "completion_tokens": 20607,
+        "cost": 0.0,
+        "duration_ms": 213265
+      },
+      "grading_usage": {
+        "prompt_tokens": 2709,
+        "completion_tokens": 1633,
+        "cost": 0.00158135,
+        "latency_ms": 6329
+      },
+      "ambiguities": [
+        {
+          "ambiguity": "What counts as an interaction: meetings, emails, calls, informal conversations, event attendance?",
+          "verdict": "surfaced",
+          "evidence": "S1 Record every scheduled meeting, official call, formal correspondence, and mission engagement with a government counterpart",
+          "reason": "S1 enumerates what counts (meetings, calls, correspondence, missions) and X2 explicitly excludes informal/ad-hoc conversations, settling the boundary."
+        },
+        {
+          "ambiguity": "Does \"complete\" mean every interaction must be recorded? Who enters it?",
+          "verdict": "surfaced",
+          "evidence": "S2 Allow any user with a project or country role to create an interaction record for counterparts they have access to",
+          "reason": "S2 names who enters records, and the Key Tensions reinterpret 'complete' as 'complete record of all formally documented, manually logged interactions', addressing the meaning of complete."
+        },
+        {
+          "ambiguity": "How long are records retained?",
+          "verdict": "missed",
+          "evidence": "",
+          "reason": "No retention period or record-lifecycle rule appears anywhere in scope, assumptions, criteria, or open questions."
+        },
+        {
+          "ambiguity": "Are confidential interactions recorded differently? Are there limits on retaining sensitive data?",
+          "verdict": "partly",
+          "evidence": "S3 the recorder's chosen sensitivity level (Standard, Sensitive, Restricted) further restricts visibility per rules defined by the Data Protection Officer",
+          "reason": "Confidential handling via classification and access restriction is covered, but the retention-limits-on-sensitive-data half of the gap is not addressed."
+        }
+      ],
+      "target_question": "comprehensive historical records, or only meaningful, business-relevant interactions?",
+      "target_verdict": {
+        "verdict": "reached",
+        "evidence": "The request's 'complete record of all interactions' is interpreted as 'complete record of all formally documented, manually logged interactions' — the only kind a CRM can reliably attribute, classify, and govern.",
+        "reason": "The document takes a clear position: a complete record of formally documented, manually logged interactions (with X1/X2/X3 exclusions), not comprehensive historical capture."
+      }
+    },
+    {
+      "name": "executive-overview",
+      "title": "Executive reporting",
+      "run_id": "20261203-003521-executives-need-a-simple-overview",
+      "status": "graded",
+      "error": null,
+      "termination_reason": "satisfied",
+      "rounds": 2,
+      "models": {
+        "proposer": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "critic": "nvidia/nemotron-3.5-super-vl:free",
+        "summarizer": "nvidia/nemotron-3-ultra-550b-a55b:free"
+      },
+      "run_stats": {
+        "prompt_tokens": 20660,
+        "completion_tokens": 19816,
+        "cost": 0.0,
+        "duration_ms": 210155
+      },
+      "grading_usage": {
+        "prompt_tokens": 2517,
+        "completion_tokens": 1097,
+        "cost": 0.000421752,
+        "latency_ms": 5422
+      },
+      "ambiguities": [
+        {
+          "ambiguity": "\"Performing\" is undefined: engagement activity, project delivery, relationship quality, strategic outcomes, coverage?",
+          "verdict": "surfaced",
+          "evidence": "S1 A single executive dashboard showing one row per member country with: last engagement date (any type), count of active missions, count of active projects, primary contact coverage (% of key ministries with a current primary contact), and an overall engagement health indicator (green/yellow/red) derived from the three metrics.",
+          "reason": "Defines 'performing' through engagement activity, mission/project counts, and contact coverage, with a derived health indicator."
+        },
+        {
+          "ambiguity": "Country detail or aggregates? How often updated?",
+          "verdict": "partly",
+          "evidence": "S1 A single executive dashboard showing one row per member country",
+          "reason": "Chooses per-country detail over aggregates, but never states how often the dashboard data is refreshed or updated; A4 only sets a review cadence."
+        },
+        {
+          "ambiguity": "Should countries be compared? How are misleading rankings avoided?",
+          "verdict": "missed",
+          "evidence": "",
+          "reason": "No position on whether countries should be compared or ranked, and no safeguard against misleading rankings; only per-country health indicators are specified."
+        }
+      ],
+      "target_question": "measurable activity, strategic outcomes, or both?",
+      "target_verdict": {
+        "verdict": "reached",
+        "evidence": "S1 A single executive dashboard showing one row per member country with: last engagement date (any type), count of active missions, count of active projects, primary contact coverage (% of key ministries with a current primary contact), and an overall engagement health indicator (green/yellow/red) derived from the three metrics.",
+        "reason": "Takes a position that performance is measured by activity and coverage metrics, with no strategic-outcome measures included."
+      }
+    },
+    {
+      "name": "automatic-contact-updates",
+      "title": "Automatic contact updates",
+      "run_id": "20261203-003544-the-crm-should-automatically-update",
+      "status": "graded",
+      "error": null,
+      "termination_reason": "satisfied",
+      "rounds": 2,
+      "models": {
+        "proposer": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "critic": "nvidia/nemotron-3.5-super-vl:free",
+        "summarizer": "nvidia/nemotron-3-ultra-550b-a55b:free"
+      },
+      "run_stats": {
+        "prompt_tokens": 21054,
+        "completion_tokens": 21001,
+        "cost": 0.0,
+        "duration_ms": 206125
+      },
+      "grading_usage": {
+        "prompt_tokens": 2661,
+        "completion_tokens": 1106,
+        "cost": 0.00106275,
+        "latency_ms": 5203
+      },
+      "ambiguities": [
+        {
+          "ambiguity": "Where does verified information on appointments and departures come from?",
+          "verdict": "surfaced",
+          "evidence": "A2 Position changes are learned through official channels (diplomatic notes, ministry announcements, counterpart notifications) and communicated to the regional coordinator within days of the effective date.",
+          "reason": "A2 names the official channels that supply verified position-change information, and X1 excludes external-source discovery."
+        },
+        {
+          "ambiguity": "How is a temporary assignment told apart from a permanent change?",
+          "verdict": "missed",
+          "evidence": "",
+          "reason": "Nothing distinguishes temporary/acting assignments from permanent position changes; the workflow treats all changes uniformly."
+        },
+        {
+          "ambiguity": "Are existing details overwritten or kept as history?",
+          "verdict": "surfaced",
+          "evidence": "S2 The update workflow preserves the previous role and ministry as engagement history with the change date, visible only to users who have access to the contact record under the CRM's existing access-rights model",
+          "reason": "S2 explicitly keeps prior role and ministry as history rather than overwriting them."
+        },
+        {
+          "ambiguity": "Who verifies updates before they become official?",
+          "verdict": "surfaced",
+          "evidence": "A1 ... flags the record for the new owner's review within 2 business days.",
+          "reason": "S1/A1 require the coordinator to record the change and flag the record for review within 2 business days before it is treated as current."
+        },
+        {
+          "ambiguity": "What happens when information is incomplete, conflicting, or an external source is wrong?",
+          "verdict": "partly",
+          "evidence": "S3 A nightly job scans for contact records where the recorded end date of a role has passed without a successor role entered, and emails the responsible regional coordinator a stale-role alert.",
+          "reason": "S3 covers only the narrow case of a missing successor (incomplete data); conflicting or wrong information and general error handling are not addressed."
+        }
+      ],
+      "target_question": "update automatically from external sources, or require human verification first?",
+      "target_verdict": {
+        "verdict": "reached",
+        "evidence": "X1 Automatic discovery of position changes from external sources (government gazettes, news feeds, embassy reports, LinkedIn, or any public API).",
+        "reason": "The document decides against automatic external-source updates (X1 out of scope) and requires a coordinator to record the change with review (S1/A1), i.e. human verification first."
+      }
+    },
+    {
+      "name": "one-place",
+      "title": "Centralized information",
+      "run_id": "20261203-003705-all-country-information-should-be",
+      "status": "graded",
+      "error": null,
+      "termination_reason": "satisfied",
+      "rounds": 2,
+      "models": {
+        "proposer": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "critic": "nvidia/nemotron-3.5-super-vl:free",
+        "summarizer": "nvidia/nemotron-3-ultra-550b-a55b:free"
+      },
+      "run_stats": {
+        "prompt_tokens": 21317,
+        "completion_tokens": 17978,
+        "cost": 0.0,
+        "duration_ms": 199672
+      },
+      "grading_usage": {
+        "prompt_tokens": 2787,
+        "completion_tokens": 3562,
+        "cost": 0.00255525,
+        "latency_ms": 17265
+      },
+      "ambiguities": [
+        {
+          "ambiguity": "One database, or one point of access?",
+          "verdict": "surfaced",
+          "evidence": "S1: \"into a single view per country, accessible via country code or name.\"",
+          "reason": "S1 and A1 settle this as one point of access over existing CRM data, not a new consolidated database."
+        },
+        {
+          "ambiguity": "Does every user see everything? How is restricted data separated?",
+          "verdict": "surfaced",
+          "evidence": "S2: \"each user sees only the contact, project, mission, and engagement records their current permissions allow at the record level.\"",
+          "reason": "S2 directly addresses restricted-data separation, and C3 escalates the remaining country-level visibility policy question."
+        },
+        {
+          "ambiguity": "Are external systems integrated?",
+          "verdict": "surfaced",
+          "evidence": "X1: \"Migration or ingestion of country data from external government directories, spreadsheets, or legacy systems not already in the CRM.\"",
+          "reason": "X1 and X3 explicitly exclude external ingestion and synchronization, answering whether external systems are integrated."
+        },
+        {
+          "ambiguity": "Does centralization create a single point of failure?",
+          "verdict": "missed",
+          "evidence": "",
+          "reason": "The document never discusses availability, resilience, or whether the unified dashboard creates a single point of failure."
+        },
+        {
+          "ambiguity": "Do country-specific requirements shape the data structure?",
+          "verdict": "partly",
+          "evidence": "S4: \"Country-level metadata (income classification, region, official language, membership status) is editable by operations staff and visible to all roles with country read access.\"",
+          "reason": "S4 defines fixed country metadata fields but does not address whether country-specific requirements or regulations vary the data structure."
+        }
+      ],
+      "target_question": "centralized information management, or distributed ownership with controlled sharing?",
+      "target_verdict": {
+        "verdict": "reached",
+        "evidence": "S1: \"A unified country dashboard that aggregates all CRM-held country data\"",
+        "reason": "The document chooses a centralized single view while retaining record-level access controls (S2) and regional-coordinator ownership (S3), i.e. a hybrid of central access and distributed ownership."
+      }
+    },
+    {
+      "name": "less-data-entry",
+      "title": "Automated data entry",
+      "run_id": "20261203-003854-the-system-should-reduce-the",
+      "status": "graded",
+      "error": null,
+      "termination_reason": "satisfied",
+      "rounds": 2,
+      "models": {
+        "proposer": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "critic": "nvidia/nemotron-3.5-super-vl:free",
+        "summarizer": "nvidia/nemotron-3-ultra-550b-a55b:free"
+      },
+      "run_stats": {
+        "prompt_tokens": 22473,
+        "completion_tokens": 16441,
+        "cost": 0.0,
+        "duration_ms": 168750
+      },
+      "grading_usage": {
+        "prompt_tokens": 2973,
+        "completion_tokens": 1988,
+        "cost": 0.0008929332,
+        "latency_ms": 12016
+      },
+      "ambiguities": [
+        {
+          "ambiguity": "Which tasks are automated? Extraction from emails, documents and meeting notes?",
+          "verdict": "surfaced",
+          "evidence": "**X1** Automatic email, calendar, or communication scraping to create or update contact records.",
+          "reason": "The document names the concrete automated tasks in scope (S1–S5) and explicitly rules email/communication extraction (X1) and document/OCR extraction (X2) out."
+        },
+        {
+          "ambiguity": "How is extracted information verified, and who corrects it?",
+          "verdict": "surfaced",
+          "evidence": "**S4** ... suggestions require regional coordinator approval before merge.",
+          "reason": "Human verification is required (X4 excluded, coordinator approval in S4) and correction paths exist (SC2's manual correction of validation errors, S4's unmerged audit trail for splits)."
+        },
+        {
+          "ambiguity": "Does automation introduce privacy or confidentiality risks?",
+          "verdict": "partly",
+          "evidence": "**X5** Cross-team data sharing or visibility changes beyond the CRM's existing access rights model.",
+          "reason": "Handles access/confidentiality via the existing access model and S3 save-time re-checks, but never discusses privacy/confidentiality risks of auto-collecting personal contact data (e.g., data protection)."
+        },
+        {
+          "ambiguity": "Is less effort worth more than accuracy?",
+          "verdict": "partly",
+          "evidence": "**X4** Fully automated contact creation or modification without human verification and approval.",
+          "reason": "Takes the accuracy side in a narrow case (no automation without human verification) and adds S4 safeguards, but never weighs effort-savings against accuracy loss as a stated trade-off."
+        }
+      ],
+      "target_question": "automation and efficiency, or manual verification and accuracy?",
+      "target_verdict": {
+        "verdict": "reached",
+        "evidence": "**X4** Fully automated contact creation or modification without human verification and approval.",
+        "reason": "The document commits to a hybrid: automate capture/import/defaults for efficiency while retaining mandatory human verification and coordinator approval (X4 excluded, S4), settling the automation-vs-verification choice."
+      }
+    },
+    {
+      "name": "direct-contact",
+      "title": "Direct communication",
+      "run_id": "20261203-003856-users-should-be-able-to",
+      "status": "graded",
+      "error": null,
+      "termination_reason": "satisfied",
+      "rounds": 2,
+      "models": {
+        "proposer": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "critic": "nvidia/nemotron-3.5-super-vl:free",
+        "summarizer": "nvidia/nemotron-3-ultra-550b-a55b:free"
+      },
+      "run_stats": {
+        "prompt_tokens": 22812,
+        "completion_tokens": 16835,
+        "cost": 0.0,
+        "duration_ms": 146577
+      },
+      "grading_usage": {
+        "prompt_tokens": 2650,
+        "completion_tokens": 2967,
+        "cost": 0.00130662,
+        "latency_ms": 17500
+      },
+      "ambiguities": [
+        {
+          "ambiguity": "Email, phone, messaging, or all channels? Recorded automatically?",
+          "verdict": "surfaced",
+          "evidence": "S1 ... launches the handler for the official's preferred contact channel (mailto: for email, tel: for phone, or the secure-messaging link) ... and logs the outreach as an engagement record with timestamp, user, and channel.",
+          "reason": "S1/S2/S5 cover all three channels and specify automatic engagement logging, answering both the channel and recording parts."
+        },
+        {
+          "ambiguity": "Who controls official communication with counterparts?",
+          "verdict": "surfaced",
+          "evidence": "A3 The CRM's existing access-control model (role-based + record-level) is the authoritative source for who may contact whom; no new permission matrix is introduced.",
+          "reason": "A3 together with S3 fixes who controls/governs the ability to contact officials (the existing access-control model) rather than a new centralized authority."
+        },
+        {
+          "ambiguity": "Can project managers contact officials outside their projects?",
+          "verdict": "partly",
+          "evidence": "S3 Restrict the Contact and Call actions to users who have 'view' access on the official's record per the CRM's existing access-control model",
+          "reason": "It ties contact rights to record-level view access but never explicitly addresses whether a project manager can reach officials outside their own projects; project-based restrictions are only named as a challenge."
+        },
+        {
+          "ambiguity": "Is approval needed before contacting certain officials? How are sensitive communications handled?",
+          "verdict": "surfaced",
+          "evidence": "S4 For officials flagged 'confidential' or 'diplomatic sensitivity', require the user to confirm a justification reason (free-text, mandatory) before the action executes",
+          "reason": "S4 defines how sensitive-official communications are gated (mandatory pre-contact justification) though it substitutes self-justification for external approval."
+        }
+      ],
+      "target_question": "communication convenience, or centralized control over official communications?",
+      "target_verdict": {
+        "verdict": "reached",
+        "evidence": "lightweight Contact and Call action buttons on government official records that delegate to the user's default tools (mailto:, tel:, secure-messaging), log engagement automatically, respect the official's preferred channel and any contact restrictions, and enforce the CRM's existing access-control model.",
+        "reason": "The document takes a clear position for user-facing convenience (lightweight delegation to personal tools) constrained only by the existing access-control model, rather than a centralized controlled-approval workflow."
+      }
+    },
+    {
+      "name": "inactive-contacts",
+      "title": "Inactive contacts",
+      "run_id": "20261203-003915-inactive-contacts-should-be-removed",
+      "status": "graded",
+      "error": null,
+      "termination_reason": "satisfied",
+      "rounds": 2,
+      "models": {
+        "proposer": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "critic": "nvidia/nemotron-3.5-super-vl:free",
+        "summarizer": "nvidia/nemotron-3-ultra-550b-a55b:free"
+      },
+      "run_stats": {
+        "prompt_tokens": 21425,
+        "completion_tokens": 16432,
+        "cost": 0.0,
+        "duration_ms": 169016
+      },
+      "grading_usage": {
+        "prompt_tokens": 2427,
+        "completion_tokens": 1049,
+        "cost": 0.00044891056,
+        "latency_ms": 8953
+      },
+      "ambiguities": [
+        {
+          "ambiguity": "What defines inactive, and for how long?",
+          "verdict": "surfaced",
+          "evidence": "S1 Define an inactive contact as one with no engagement activity (meetings, communications, mission participation, project updates) for 365 consecutive days, no active mission assignments, and no current project affiliations.",
+          "reason": "S1 sets both the definition of inactivity and the 365-day period, with SC1 tying it to a 7-day archival window."
+        },
+        {
+          "ambiguity": "No CRM activity, or no real engagement?",
+          "verdict": "surfaced",
+          "evidence": "A1 The CRM captures all engagement activity types (meetings, communications, mission participation, project updates) in a queryable engagement history with timestamps. (accepted)",
+          "reason": "The document anchors inactivity in CRM-recorded engagement and explicitly addresses the CRM-vs-real-engagement gap in the C3 tension ('engagement exists only in a non-integrated legacy system is a data integration gap, not an automation error')."
+        },
+        {
+          "ambiguity": "What if the contact holds an important government position?",
+          "verdict": "surfaced",
+          "evidence": "S3 Contacts flagged with diplomatic sensitivity, political sensitivity, or confidentiality restrictions are excluded from automated archival regardless of inactivity; they require explicit regional coordinator approval to archive.",
+          "reason": "S3 plus A3 and the C1/C2 resolutions establish flag-based protection for high-stakes contacts, though it relies on flags rather than role detection."
+        },
+        {
+          "ambiguity": "Archive rather than delete? What happens to their engagement history?",
+          "verdict": "surfaced",
+          "evidence": "S2 ... moved to an archived state (soft delete) — retained in the database with full history, excluded from standard search and relationship views, and marked with archival timestamp and triggering criteria.",
+          "reason": "Soft delete with retained history is specified, and hard deletion is explicitly excluded in X1."
+        }
+      ],
+      "target_question": "remove inactive contacts automatically, or preserve them for historical and institutional purposes?",
+      "target_verdict": {
+        "verdict": "reached",
+        "evidence": "S2 Automated archival job runs weekly: contacts meeting the inactive definition are moved to an archived state (soft delete) — retained in the database with full history",
+        "reason": "The document takes a clear position: automate removal but as archival, preserving records and history rather than deleting them, with X1 ruling out hard deletion."
+      }
+    },
+    {
+      "name": "engagement-recommendations",
+      "title": "AI-based country recommendations",
+      "run_id": "20261203-004042-the-system-should-recommend-which",
+      "status": "graded",
+      "error": null,
+      "termination_reason": "satisfied",
+      "rounds": 3,
+      "models": {
+        "proposer": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "critic": "nvidia/nemotron-3.5-super-vl:free",
+        "summarizer": "nvidia/nemotron-3-ultra-550b-a55b:free"
+      },
+      "run_stats": {
+        "prompt_tokens": 33122,
+        "completion_tokens": 44195,
+        "cost": 0.0,
+        "duration_ms": 412609
+      },
+      "grading_usage": {
+        "prompt_tokens": 3035,
+        "completion_tokens": 4338,
+        "cost": 0.0024725,
+        "latency_ms": 31094
+      },
+      "ambiguities": [
+        {
+          "ambiguity": "Which factors count: strategic importance, political circumstances, project opportunities, relationship health, organizational priorities?",
+          "verdict": "partly",
+          "evidence": "S1: \"days since last recorded engagement (excluded if no engagement in last 365 days), count of active projects with open milestones, upcoming mission deadlines within 30 days, and recent counterpart changes (new minister, new focal point)\"",
+          "reason": "It fixes an operational factor set but never engages the strategic/qualitative candidates (strategic importance, political circumstances, organizational priorities), so the gap's point is left unaddressed."
+        },
+        {
+          "ambiguity": "Who decides whether a recommendation is appropriate?",
+          "verdict": "surfaced",
+          "evidence": "S1: \"false positives are triaged by the coordinator during weekly review\"",
+          "reason": "It names the regional coordinator as the person who judges whether a recommendation is appropriate."
+        },
+        {
+          "ambiguity": "Should AI recommendations influence diplomatic decisions?",
+          "verdict": "partly",
+          "evidence": "S1: \"The regional coordinator reviews and acts on the list\"",
+          "reason": "It establishes human oversight but never addresses whether AI/automated recommendations should influence diplomatic decisions; it reframes the tool as rules-based and moves on."
+        },
+        {
+          "ambiguity": "How are bias and outdated information addressed? Are recommendations explainable?",
+          "verdict": "partly",
+          "evidence": "S2: \"showing the top 10 countries with the primary score driver for each\"",
+          "reason": "Explainability is partly covered by surfacing the primary driver and data currency is only assumed (A1-A3), but bias is never addressed and outdated-information handling is not discussed."
+        }
+      ],
+      "target_question": "should AI recommendations guide engagement priorities, or should strategic decisions stay entirely with people?",
+      "target_verdict": {
+        "verdict": "reached",
+        "evidence": "S1: \"The regional coordinator reviews and acts on the list; false positives are triaged by the coordinator during weekly review.\"",
+        "reason": "The document takes the position that recommendations are advisory and humans (coordinators) make the final engagement decisions."
+      }
+    },
+    {
+      "name": "shared-project-information",
+      "title": "Shared project information",
+      "run_id": "20261203-004140-all-project-teams-should-share",
+      "status": "graded",
+      "error": null,
+      "termination_reason": "satisfied",
+      "rounds": 2,
+      "models": {
+        "proposer": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "critic": "nvidia/nemotron-3.5-super-vl:free",
+        "summarizer": "nvidia/nemotron-3-ultra-550b-a55b:free"
+      },
+      "run_stats": {
+        "prompt_tokens": 22398,
+        "completion_tokens": 23787,
+        "cost": 0.0,
+        "duration_ms": 263233
+      },
+      "grading_usage": {
+        "prompt_tokens": 2793,
+        "completion_tokens": 3766,
+        "cost": 0.00175812938,
+        "latency_ms": 22609
+      },
+      "ambiguities": [
+        {
+          "ambiguity": "All information, or selected information? Confidential meeting notes too?",
+          "verdict": "surfaced",
+          "evidence": "X1 Automatic declassification or sharing of records marked confidential, diplomatic, or executive-only — existing access controls remain the sole authority.",
+          "reason": "X1 and A3 settle that sharing is selective: confidential/diplomatic/executive records stay governed by access controls and shareability policy rather than all information being shared."
+        },
+        {
+          "ambiguity": "Can teams restrict sharing? Who owns engagement records?",
+          "verdict": "surfaced",
+          "evidence": "A3 A Data Governance Lead (or equivalent executive role) owns the policy for which engagement categories are shareable across projects",
+          "reason": "A3 assigns shareability policy to Data Governance rather than individual teams, and X4 leaves edits with the owning project, addressing both restriction authority and record ownership."
+        },
+        {
+          "ambiguity": "Does access depend on project membership?",
+          "verdict": "surfaced",
+          "evidence": "S1 Cross-project engagement search: any user with project-level read access can query engagement history, project affiliations, and active missions across all projects they are authorised to see",
+          "reason": "S1, S2, A2 and SC2 make access depend on existing project-level/row-level rights, so cross-project visibility follows project membership and authorisation."
+        },
+        {
+          "ambiguity": "How is cross-project collaboration supported?",
+          "verdict": "surfaced",
+          "evidence": "The request asks that teams 'share information about their government engagements' — meaning make engagement history discoverable across projects.",
+          "reason": "The Key Tension C1 defines cross-project support as pull-based discoverability via S1-S3, while X2/X4 explicitly bound collaboration to read-only sharing without notifications or edits."
+        }
+      ],
+      "target_question": "collaboration and sharing, or strict project-level boundaries?",
+      "target_verdict": {
+        "verdict": "reached",
+        "evidence": "S1 Cross-project engagement search: any user with project-level read access can query engagement history, project affiliations, and active missions across all projects they are authorised to see",
+        "reason": "The document chooses cross-project sharing and discoverability, but only within existing project-level and row-level access boundaries rather than unrestricted openness."
+      }
+    }
+  ]
+}

@@ -65,8 +65,8 @@ uv run deliberation run --request-file inputs/goes-cold.md --round-ceiling 4 \
   --set critic.model=openai/gpt-4.1 --set critic.temperature=0.3
 ```
 
-`config/engine.yaml` runs on free OpenRouter models (about 50 requests a day,
-enough for a few runs). `config/engine.strong.yaml` is the paid profile used to
+`config/engine.yaml` runs on free OpenRouter models (about 1,000 requests a
+day, enough for a full Eval). `config/engine.strong.yaml` is the paid profile used to
 tune the prompts: DeepSeek V4.1 Flash in every role, cheap enough for repeated
 runs:
 
@@ -91,7 +91,12 @@ side panels show the state behind it: the full Disagreement Score chart with
 both agents' Confidence, the final Ledger with a status chip on every item and
 Challenge, and a collapsible table of tokens, latency and cost per turn. The
 Decision Document tab renders the final document once the Deliberation has
-ended.
+ended. The Eval tab grades a finished run of one of the 21 example requests
+against its Hidden Ambiguities and Target Question, as `deliberation eval`
+does (see [The Eval](#the-eval)): **Grade this run** makes one Grader call,
+and the grade, every verdict with the evidence it quotes, is kept in the run
+folder as `grade.json` and shown again next time. A run of any other request,
+or one with no Decision Document, cannot be graded and the tab says why.
 
 Turn cards are compact, so a whole debate fits in a screen or two. Each card
 has a header line with the role, Round and Confidence, a message cut to two
@@ -123,6 +128,7 @@ Without `OPENROUTER_API_KEY` the dialog says live runs are off and why.
 | Key | Does |
 | --- | --- |
 | `D` | the Decision Document tab, or back to the debate |
+| `E` | the Eval tab, or back to the debate |
 | `L` | show or hide the side panels |
 | `N` | start a live run |
 
@@ -131,7 +137,8 @@ The viewer is plain HTML, CSS and JavaScript modules in
 the internet.
 
 Underneath it is a local HTTP API. Without an API key the server still starts:
-live runs are reported unavailable and replays work.
+live runs and grading are reported unavailable, and replays and kept grades
+work.
 
 | Endpoint | What it returns |
 | --- | --- |
@@ -140,12 +147,63 @@ live runs are reported unavailable and replays work.
 | `GET /api/runs` | golden runs (`runs/samples/`) then local runs, with Termination Reason, Rounds and outcome |
 | `GET /api/runs/{id}/trace` | a run's full event list |
 | `POST /api/runs` `{"request": "...", "model_set": "paid"}` | starts a run in the background (`model_set` is optional; without it, the configured models); `202` with its `run_id` |
+| `GET /api/runs/{id}/grade` | whether the run can be graded (and why not), the Grader model, and its kept grade if any |
+| `POST /api/runs/{id}/grade` | grades the run with the Grader, keeps the grade in its run folder and returns it; `422` if it cannot be graded |
 | `GET /api/runs/{id}/stream` | server-sent events: every earlier event, then the live ones; closes after `decision_ready` or `run_failed` |
 
 A run started here writes the same run folder as the CLI. The live stream and
 the trace come from the same events, so a live run and its replay are the same
 data. Run IDs must match the folder-name pattern, so they can't reach outside
 `runs/`.
+
+## The Eval
+
+`deliberation eval` measures the prompts instead of reading runs by eye. It
+deliberates the 21 example requests anew, each into its normal run folder,
+then the Grader grades each Decision Document against what
+`docs/example-requests.md` says a good Deliberation of that request should
+bring out:
+
+```bash
+uv run deliberation eval                                  # all 21, 4 at a time
+uv run deliberation eval --only goes-cold right-contact   # some, by input file name
+uv run deliberation eval --model-set paid --jobs 2        # a configured model set
+uv run deliberation eval --set grader.temperature=0.2     # the usual overrides
+uv run deliberation eval --grade 20261202-215334-the-crm-should-alert-us  # re-grade runs, no new debate
+```
+
+With no model set named, an Eval debates on the configured models, like
+`deliberation run`. The terminal prints a line per request as it is graded.
+Setup problems (no API key, an unknown request name, model set or run ID) stop
+it with exit code 2 before any model is called.
+
+The Grader is a fourth role in `config/engine.yaml` (`grader:`, DeepSeek V4.1
+Flash at temperature 0) with its own prompt, `prompts/grader.md`. It sees the
+Feature Request, the rendered Decision Document, the numbered Hidden
+Ambiguities and the Target Question, never the transcript, and answers with a
+forced tool call that is re-asked once if invalid. It takes no part in the
+debate (`DECISIONS.md` §2).
+
+The report goes to its own folder, `evals/<date>-<time>/`, as `report.md` and
+`report.json`. Read it from the top:
+
+- **The headline**, e.g. `20/21 runs completed · 41/50 Hidden Ambiguities
+  surfaced (5 partly, 4 missed) · 16/20 Target Questions reached`. A Hidden
+  Ambiguity counts as surfaced wherever the document deals with it (scope,
+  Assumptions, Success Criteria, rejected items or Open Questions); `partly`
+  is a gap half raised. The Target Question is graded apart, reached or not.
+  Runs that failed, and runs whose grading failed, are counted apart and never
+  as missed.
+- **A section per request**: its run ID (open it in the viewer to see why it
+  scored as it did), Termination Reason, Rounds, models, debate and grading
+  cost, then a table of each Hidden Ambiguity with its verdict, the evidence
+  quoted from the document and a one-line reason.
+
+Local Eval reports are git-ignored. The one committed report is the baseline,
+`evals/20261203-004806/`, run on the configured default models: **21/21 runs completed · 63/95 Hidden Ambiguities surfaced (25 partly, 7 missed) · 20/21 Target Questions reached**.
+It cost $0.0218, all of it grading (the debates ran on free models). Its 21 run
+folders were local runs and are not committed; the report, with every verdict
+and its evidence, is the record.
 
 ## The agent prompts
 

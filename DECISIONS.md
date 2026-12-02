@@ -74,6 +74,22 @@ After tuning, all 12 runs ended satisfied, 11 in 2–3 Rounds, and so did all
 nine golden-batch runs, in 2–4. No real run produced a rejected signal, so only the scripted tests
 show that path; validation guarantees a valid ending rather than hoping for one.
 
+**The Eval's Grader is not that judge.** It runs only after a Deliberation has
+ended, reads only the finished Decision Document, and has no say in how any
+debate ends; the Critic still gives the signal and the engine still checks it.
+What it judges is fixed before the run: the Hidden Ambiguities and Target
+Question that `docs/example-requests.md` sets for each example request. Every
+verdict quotes its evidence from the document, so a reviewer can check the
+Grader rather than trust it, and a failed grading is reported apart, never as
+"missed". The Grader is DeepSeek V4.1 Flash at temperature 0, another family
+from the default debate models (Nvidia), so the baseline never grades a
+model's own work; an Eval on the DeepSeek paid set would, and its report names
+both. The committed baseline (`evals/20261203-004806/`, the configured default
+models): **21/21 runs completed · 63/95 Hidden Ambiguities surfaced (25 partly, 7 missed) · 20/21 Target Questions reached**.
+The debates find the decision that matters (the one miss is `right-contact`)
+more reliably than they cover every gap: a quarter of the Hidden Ambiguities
+are only partly raised, which is where prompt tuning should go next.
+
 ## 3. Other choices
 
 - **The Ledger.** The Disagreement Score (2 × open Blocking + 1 × open Minor)

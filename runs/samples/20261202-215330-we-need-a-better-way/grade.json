@@ -1,0 +1,67 @@
+{
+  "grader_model": "deepseek/deepseek-v4.1-flash-1017",
+  "result": {
+    "name": "right-contact",
+    "title": "Contact identification",
+    "run_id": "20261202-215330-we-need-a-better-way",
+    "status": "graded",
+    "error": null,
+    "termination_reason": "satisfied",
+    "rounds": 2,
+    "models": {
+      "proposer": "deepseek/deepseek-v4.1-flash-1017",
+      "critic": "deepseek/deepseek-v4.1-flash-1017",
+      "summarizer": "deepseek/deepseek-v4.1-flash-1017"
+    },
+    "run_stats": {
+      "prompt_tokens": 28597,
+      "completion_tokens": 30629,
+      "cost": 0.0215486296,
+      "duration_ms": 178577
+    },
+    "grading_usage": {
+      "prompt_tokens": 3611,
+      "completion_tokens": 2438,
+      "cost": 0.00200445,
+      "latency_ms": 20437
+    },
+    "ambiguities": [
+      {
+        "ambiguity": "\"Right person\" is undefined: the most senior, the most recently active, or the one assigned to a project?",
+        "verdict": "partly",
+        "evidence": "A1: \"The right person to contact\" means the entry point for general country engagement. Contacts for a specific active mission or project stay with the mission or project lead and are unchanged by this feature.",
+        "reason": "Defines the right person as a general country entry point and excludes project contacts, but does not resolve seniority versus recent engagement."
+      },
+      {
+        "ambiguity": "No definition of \"better\".",
+        "verdict": "surfaced",
+        "evidence": "SC1: each coordinator reaches the current primary contact for a country from the country list in 10 seconds or less without opening the full country record.",
+        "reason": "Operationalizes \"better\" through usability, coverage, and exception-report success criteria."
+      },
+      {
+        "ambiguity": "What happens when contacts change roles or leave?",
+        "verdict": "partly",
+        "evidence": "S1: When the designated record becomes inactive, is merged into another record, or is newly restricted to a project, team or executive group, the designation is flagged to the S3 accountable owner for reconfirmation",
+        "reason": "Covers leaving/inactive, merged, restricted, and recorded counterpart changes, but not a role change that leaves the contact record active."
+      },
+      {
+        "ambiguity": "Can several people be the right contact for different topics?",
+        "verdict": "surfaced",
+        "evidence": "S2: exactly one country-level entry point per country, plus an optional ministry-level entry point that takes precedence for engagements with that ministry.",
+        "reason": "Answers multiple contacts by allowing one country-level plus an optional ministry-level entry point, with project contacts handled separately."
+      },
+      {
+        "ambiguity": "Who maintains the designation?",
+        "verdict": "surfaced",
+        "evidence": "S3: Every designation has one accountable owner — the regional coordinator for that country — who is prompted to confirm or replace it",
+        "reason": "Names the regional coordinator as maintainer and gives the Operations team queue as fallback."
+      }
+    ],
+    "target_question": "should contact prioritization rest on seniority, project relevance, recent engagement, or a combination?",
+    "target_verdict": {
+      "verdict": "not_reached",
+      "evidence": "",
+      "reason": "Defines a designated general entry point and excludes project contacts, but never weighs seniority, recent engagement, or a combination as the prioritization basis."
+    }
+  }
+}

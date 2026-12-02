@@ -1,9 +1,9 @@
 # The five-minute demo
 
-A talk track for showing The Deliberation Engine: problem → live run → paced
-replay of the key moments → tour of the code layers → cost. Every pause point
-below names a committed golden run and the exact step (the `n / total` counter
-in the viewer's control bar), so the demo works even if the live run misbehaves.
+A talk track for showing The Deliberation Engine: problem → live run → the
+key moments of a finished run → tour of the code layers → the Eval → cost.
+Every pause point below names a committed golden run, a Round and a click, so
+the demo works even if the live run misbehaves.
 
 ## Before you start
 
@@ -14,8 +14,9 @@ in the viewer's control bar), so the demo works even if the live run misbehaves.
   it, live runs are off and the fallback below is the plan.
 - Browser tab B:
   http://127.0.0.1:8000/#20261202-215334-the-crm-should-alert-us — the
-  "goes cold" golden run, at step `1 / 9`.
-- Editor open at [`docs/architecture.md`](architecture.md).
+  "goes cold" golden run. It opens on the finished debate, scrolled to the top.
+- Editor open at [`docs/architecture.md`](architecture.md), with
+  `evals/20261203-004806/report.md` (the committed baseline Eval) in a second tab.
 - Optional third tab:
   `#20261202-215345-project-managers-should-be-able` — the four-Round run with
   the flagged protocol slips, for the "show me something going wrong" question.
@@ -48,26 +49,29 @@ placeholder while the Critic works. A run takes a few minutes — the golden
 "goes cold" run took 138 seconds on the paid profile, and free models can be
 slower; it keeps running in this tab while you move on.
 
-### 1:10–2:40 — Paced replay of the key moments
+### 1:10–2:40 — The key moments of a finished run
 
 Switch to tab B (the golden run `20261202-215334-the-crm-should-alert-us`,
-recorded 2026-12-02, unedited). Step with `→` / `Space`; pause on exactly
-these steps:
+recorded 2026-12-02, unedited). The whole debate is on screen, each turn a
+compact card: click a card's message to read it in full, click a Ledger ID to
+follow it through the debate and the Ledger panel. Pause on exactly these
+moments:
 
-| Pause at | What is on screen | What to say |
+| Where | Click | What to say |
 | --- | --- | --- |
-| `3 / 9` | Critic's opening review: three new Challenges | "Two blocking, one minor. C1: a fixed 60/90-day rule calls countries that are dormant *by design* permanently cold — the digest cries wolf until the real lapse is ignored. C2: 'last engagement 3 days ago' computed over records the coordinator cannot open is a disclosure, not an aggregate. Each Challenge carries a concrete CRM scenario, not a vague worry." |
-| `5 / 9` | Proposer's Round 2: `revise C1`, `revise C2`, `defend C3` | "Watch the actions, not just the prose. S1 gains a 'dormant by design' marker; A3 is rewritten to compute per recipient. But C3 — who receives alerts for a vacant post — is *defended*: that decision belongs to the Operations lead, and the Proposer refuses to invent policy. It also refuses per-country thresholds while revising: ~100 configurable numbers with no single answer to 'why is this country cold'." |
-| `6 / 9` | Critic's Round 2: `escalate C1`, `escalate C2`, `escalate C3` | "The Critic accepts the revisions but escalates all three to named humans — Operations lead, data protection officer — because agent-made policy is not the agents' to close. It also leaves two residuals for the delivery team. With nothing Blocking left open, it signals satisfaction — the engine accepts the signal, as the next two steps show." |
-| `7 / 9` | `round_scored`: 0, change −5 | "The score is computed from the Ledger — 2 per open Blocking Challenge, 1 per Minor — not self-reported. The signal only counts from Round 2 with nothing Blocking open; the engine would reject it otherwise." |
-| `D` | the Decision Document tab | "Escalated Challenges become Open Questions with a suggested deciding role and the scenario that makes each matter. Key Tensions quotes the actual disagreement. The Summarizer wrote only the Summary prose; every fact and fate here comes from the Ledger, so it cannot invent or drop a decision." |
+| Round 1, Critic | `new C1` (then `new C2`) | "Two blocking, one minor. C1: a fixed 60/90-day rule calls countries that are dormant *by design* permanently cold — the digest cries wolf until the real lapse is ignored. C2: 'last engagement 3 days ago' computed over records the coordinator cannot open is a disclosure, not an aggregate. Each Challenge carries a concrete CRM scenario, not a vague worry." |
+| Round 2, Proposer | `defend C3` | "Watch the actions, not just the prose. S1 gains a 'dormant by design' marker; A3 is rewritten to compute per recipient. But C3 — who receives alerts for a vacant post — is *defended*: that decision belongs to the Operations lead, and the Proposer refuses to invent policy. It also refuses per-country thresholds while revising: ~100 configurable numbers with no single answer to 'why is this country cold'." |
+| Round 2, Critic | `escalate C1` | "The Critic accepts the revisions but escalates all three to named humans — Operations lead, data protection officer — because agent-made policy is not the agents' to close. Selecting C1 lights up its whole history: raised in Round 1, revised, escalated, and its row in the Ledger. With nothing Blocking left open, the Critic signals satisfaction, and the engine accepts it." |
+| Round 2 header and the chart | none: read Disagreement Score 0 ▼ 5 | "The score is computed from the Ledger — 2 per open Blocking Challenge, 1 per Minor — not self-reported. The signal only counts from Round 2 with nothing Blocking open; the engine would reject it otherwise." |
+| Decision Document tab | `D` | "Escalated Challenges become Open Questions with a suggested deciding role and the scenario that makes each matter. Key Tensions quotes the actual disagreement. The Summarizer wrote only the Summary prose; every fact and fate here comes from the Ledger, so it cannot invent or drop a decision." |
 
 If asked for a run where something goes wrong, switch to
-`20261202-215345-project-managers-should-be-able` (18 events): pause at
-`5 / 18`–`7 / 18` (three `rule_violation` cards — the Round 2 Proposer answered
-no Challenge, even after the engine's re-ask), `10 / 18` (the Round scores 5
-again, change 0 — a lost Round, flagged honestly) and `17 / 18` (it still ends
-`satisfied` in Round 4). "The engine kept the Ledger honest: nothing the
+`20261202-215345-project-managers-should-be-able`: in Round 2, point at the
+three rule-violation cards above the Proposer's turn (it answered no
+Challenge, even after the engine's re-ask) and the Round 2 header (Disagreement
+Score 5, no change: a lost Round, flagged honestly); then click `escalate C1`
+in Round 3 to follow C1 to the end, where the run still finishes `satisfied`
+in Round 4. "The engine kept the Ledger honest: nothing the
 agents described in prose but did not record reached the Decision Document."
 
 ### 2:40–3:40 — Tour of the code layers
@@ -86,7 +90,22 @@ Show [`docs/architecture.md`](architecture.md) (or the packages in
 > network. Agent behaviour lives in `prompts/*.md`, readable without the code,
 > and `docs/tuning-log.md` records what each prompt change did on real runs."
 
-### 3:40–4:10 — Cost
+### 3:40–4:00 — How do you know it works?
+
+Switch to the editor tab holding `evals/20261203-004806/report.md`:
+
+> "Prompts are measured, not eyeballed. `docs/example-requests.md` says, for
+> each of the 21 example requests, which gaps a good debate should bring out
+> and which decision it should reach. `deliberation eval` runs all 21 and a
+> separate Grader model checks each Decision Document against that list,
+> quoting its evidence. The committed baseline: 21/21 runs completed · 63/95 Hidden Ambiguities surfaced (25 partly, 7 missed) · 20/21 Target Questions reached. The Grader
+> reads only the finished document and has no say in how a debate ends."
+
+Back in tab B, press `E`: the golden run's Eval tab shows the same check for
+one run, each verdict with the passage it rests on. **Grade this run** makes
+one Grader call; a run graded before shows its kept grade.
+
+### 4:00–4:20 — Cost
 
 Open the **Tokens, latency and cost** panel in tab B (or the Run Stats at the
 bottom of the Decision Document):
@@ -94,10 +113,10 @@ bottom of the Decision Document):
 > "Every turn records its tokens, latency and cost. This run: about 53,000
 > tokens, $0.0109, 138 seconds. The three golden runs together cost $0.0541;
 > the whole nine-run tuning batch $0.1431, on DeepSeek V4.1 Flash. The default
-> profile runs on free OpenRouter models — about 50 requests a day, enough for
-> a demo. Cost is a configuration choice per role, not a code change."
+> profile runs on free OpenRouter models — about 1,000 requests a day, enough
+> for a demo and a full Eval. Cost is a configuration choice per role, not a code change."
 
-### 4:10–5:00 — Close
+### 4:20–5:00 — Close
 
 Back to tab A. If the live run finished, open it from the picker:
 
@@ -115,7 +134,8 @@ The demo degrades gracefully; only the live run needs the network and a key.
 - **No network, or no API key.** Skip 0:40–1:10 entirely. The server starts
   without a key, the launcher says live runs are off and why, and the golden
   replays are the demo — the talk track above works unchanged from tab B.
-  Start the track at the problem, go straight to the paced replay, and say:
+  Grading is off too, but the baseline report and any kept grade still show.
+  Start the track at the problem, go straight to the finished run, and say:
   "These runs are committed to the repo, so the demo works offline."
 - **The live run fails mid-demo.** It ends on an error card (`run_failed`)
   and no Decision Document is written. Say: "That is the failure path — a
@@ -157,6 +177,19 @@ decision.
 It replaces one unverifiable opinion with another, costs a call every Round,
 and takes the signal away from the Critic, which the brief says must give it.
 The alternatives and why they lost are in `DECISIONS.md` §2.
+
+**But the Eval has a Grader. Isn't that a judge?**
+No: it runs only after a Deliberation has ended, reads only the Decision
+Document, and has no say in how any debate ends. It grades against a
+yardstick written before the run (`docs/example-requests.md`), and every
+verdict quotes its evidence, so a reviewer can check the Grader instead of
+trusting it (`DECISIONS.md` §2).
+
+**How do you know the prompts work?**
+The baseline Eval: 21/21 runs completed · 63/95 Hidden Ambiguities surfaced
+(25 partly, 7 missed) · 20/21 Target Questions reached. Every verdict in the
+report quotes the passage it rests on, so any grade can be checked by reading;
+the three golden runs carry their own grades in the viewer's Eval tab.
 
 **How do you stop them agreeing politely, or arguing forever?**
 Both were real failures in tuning. The Critic must argue that a boundary
