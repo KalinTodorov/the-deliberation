@@ -468,3 +468,60 @@ summary.panel-title { cursor: pointer; margin: 0; }
   .workspace { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
   .panels { border-left: none; border-top: 2px solid var(--line); max-height: 40vh; }
 }
+
+/* Live mode: the dialog that starts a run, and the badge while it streams */
+
+.live-button { white-space: nowrap; font-weight: 600; color: var(--red); }
+.live-button.off { color: var(--muted); }
+.live-badge {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #fff;
+  background: var(--red);
+  border-radius: 999px;
+  padding: 0.1rem 0.6rem;
+  animation: pulse 1.6s ease-in-out infinite;
+}
+@keyframes pulse { 50% { opacity: 0.55; } }
+@media (prefers-reduced-motion: reduce) { .live-badge { animation: none; } }
+
+.launcher {
+  width: min(46rem, 92vw);
+  border: none;
+  border-radius: 12px;
+  padding: 1.5rem 1.75rem;
+  color: var(--ink);
+  box-shadow: 0 20px 50px rgb(15 23 42 / 0.35);
+}
+.launcher::backdrop { background: rgb(15 23 42 / 0.55); }
+.launcher h2 { margin: 0 0 0.75rem; font-size: 1.3rem; }
+.launcher form { display: grid; gap: 0.75rem; }
+.launcher p { margin: 0; }
+.notice {
+  border: 2px solid var(--amber-line);
+  background: var(--amber-tint);
+  color: #78350f;
+  border-radius: 8px;
+  padding: 0.7rem 1rem;
+}
+.live-models { font-size: 0.75rem; color: var(--muted); }
+.live-models:empty { display: none; }
+.presets { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.preset { border-radius: 999px; padding: 0.3rem 0.9rem; }
+.preset[aria-pressed="true"] { background: var(--blue-tint); border-color: var(--blue); color: var(--blue); }
+.request-label { font-weight: 600; font-size: 0.85rem; }
+#request {
+  font: inherit;
+  font-size: 0.9rem;
+  width: 100%;
+  resize: vertical;
+  border: 2px solid var(--line);
+  border-radius: 8px;
+  padding: 0.6rem 0.8rem;
+}
+#request:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
+.launch-error { margin-top: 0; }
+.launcher-buttons { display: flex; justify-content: flex-end; gap: 0.5rem; }
+.primary { background: var(--blue); border-color: var(--blue); color: #fff; font-weight: 600; }
+.primary:hover { background: #1e40af; }
+button:disabled, textarea:disabled { opacity: 0.5; cursor: not-allowed; }

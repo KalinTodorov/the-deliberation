@@ -4,7 +4,9 @@
 //   P                 auto-play on or off
 //   D                 the Decision Document tab, or back to the debate
 //   L                 show or hide the side panels
+//   N                 start a live run
 
+import { FINAL_EVENTS, followRun, getJson, setupLauncher } from "./live.js";
 import { renderDecision, renderLedger, renderStats, renderTrajectory } from "./panels.js";
 import { REASON_LABELS, renderTimeline } from "./render.js";
 import { buildPanels, buildTimeline } from "./timeline.js";
@@ -27,17 +29,14 @@ const chartNode = $("chart");
 const ledgerNode = $("ledger");
 const statsNode = $("stats");
 const statsSummary = $("stats-summary");
+const liveBadge = $("live-badge");
+const launcherDialog = $("launcher");
 
-const state = { runs: [], events: [], step: 0, timer: null };
+// `following` stops the live stream of the run being shown, if there is one.
+const state = { runs: [], events: [], step: 0, timer: null, following: null };
 
 // What the server's own stream adds to a trace that never ended.
 const INTERRUPTED = { type: "run_failed", error: "the run was interrupted before it ended" };
-
-async function getJson(url) {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`${url}: ${response.status} ${response.statusText}`);
-  return response.json();
-}
 
 function runLabel(run) {
   const request = run.request.length > 70 ? `${run.request.slice(0, 69)}…` : run.request;
@@ -66,19 +65,76 @@ async function loadRuns() {
 
 async function openRun(runId) {
   stopPlaying();
+  stopFollowing();
+  let events;
   try {
-    state.events = await getJson(`/api/runs/${encodeURIComponent(runId)}/trace`);
-    const run = state.runs.find((r) => r.id === runId);
-    if (run?.outcome === "interrupted") state.events.push(INTERRUPTED);
+    events = await getJson(`/api/runs/${encodeURIComponent(runId)}/trace`);
   } catch (error) {
     showMessage(`Could not load the run: ${error.message}`);
     return;
   }
-  picker.value = runId;
-  history.replaceState(null, "", `#${runId}`);
-  scrubber.max = Math.max(state.events.length - 1, 0);
+  const run = state.runs.find((r) => r.id === runId);
+  const ended = FINAL_EVENTS.has(events.at(-1)?.type);
+  if (!ended && run?.outcome !== "interrupted") return followLive(runId); // still running
+  if (!ended) events.push(INTERRUPTED);
+  state.events = events;
+  selectRun(runId);
   showTab("debate");
   goTo(0);
+}
+
+/** Show a run as it happens. The stream starts with every earlier event, so
+ * this also picks up a run that is already under way. */
+function followLive(runId) {
+  stopPlaying();
+  stopFollowing();
+  state.events = [];
+  selectRun(runId);
+  showTab("debate");
+  goTo(0);
+  showMessage("Starting the Deliberation…");
+  liveBadge.hidden = false;
+  const events = state.events;
+  state.following = followRun(runId, {
+    onEvent(event) {
+      // Follow new events unless the presenter has stepped back to narrate.
+      const atLatest = state.step >= state.events.length - 1;
+      state.events.push(event);
+      if (atLatest) goTo(state.events.length - 1);
+      else showProgress();
+    },
+    async onEnd() {
+      state.following = null;
+      liveBadge.hidden = true;
+      await loadRuns().catch(() => {}); // the finished run, ready to replay
+      if (state.events === events) selectRun(runId); // unless another run was opened since
+    },
+  });
+}
+
+function stopFollowing() {
+  state.following?.();
+  state.following = null;
+  liveBadge.hidden = true;
+}
+
+/** Point the picker and the URL at a run. A run too new to be listed gets an
+ * entry of its own until the list is next loaded. */
+function selectRun(runId, request) {
+  if (![...picker.options].some((option) => option.value === runId)) {
+    const group = document.createElement("optgroup");
+    group.label = "Live run";
+    group.append(new Option(request ? `${request} · Running` : runId, runId));
+    picker.prepend(group);
+  }
+  picker.value = runId;
+  history.replaceState(null, "", `#${runId}`);
+}
+
+async function startLive(runId, request) {
+  await loadRuns().catch(() => {});
+  selectRun(runId, request);
+  followLive(runId);
 }
 
 function goTo(step) {
@@ -87,9 +143,14 @@ function goTo(step) {
   const current = renderTimeline(timelineNode, buildTimeline(state.events, state.step), state.step);
   current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   renderPanels();
+  showProgress();
+  if (state.step >= last) stopPlaying();
+}
+
+function showProgress() {
+  scrubber.max = Math.max(state.events.length - 1, 0);
   scrubber.value = state.step;
   progress.textContent = state.events.length ? `${state.step + 1} / ${state.events.length}` : "0 / 0";
-  if (state.step >= last) stopPlaying();
 }
 
 function renderPanels() {
@@ -171,8 +232,15 @@ const KEYS = {
 };
 
 document.addEventListener("keydown", (event) => {
-  // Form controls keep their own keys (the picker and scrubber use arrows).
+  // Form controls keep their own keys (the picker and scrubber use arrows),
+  // and so does the live-run dialog.
   if (event.target.closest("select, input, textarea") || event.ctrlKey || event.metaKey) return;
+  if (launcherDialog.open) return;
+  if (event.key === "n" || event.key === "N") {
+    event.preventDefault();
+    launcher?.open();
+    return;
+  }
   const action = KEYS[event.key];
   if (!action || !state.events.length) return;
   event.preventDefault();
@@ -205,6 +273,15 @@ speed.addEventListener("change", () => {
     startPlaying();
   }
 });
+
+let launcher = null;
+setupLauncher({ dialog: launcherDialog, openButton: $("open-launcher"), onStarted: startLive })
+  .then((ready) => (launcher = ready))
+  .catch((error) => {
+    const button = $("open-launcher");
+    button.disabled = true;
+    button.title = `Live runs are unavailable: ${error.message}`;
+  });
 
 try {
   const runs = await loadRuns();

@@ -14,6 +14,7 @@
       <span class="visually-hidden">Run</span>
       <select id="run-picker" aria-label="Run to replay"></select>
     </label>
+    <button id="open-launcher" type="button" class="live-button" title="Start a live run (N)">● Live run</button>
     <button id="toggle-panels" type="button" aria-pressed="true" title="Show or hide the side panels (L)">Panels</button>
   </header>
 
@@ -59,6 +60,7 @@
     </div>
     <input id="scrubber" type="range" min="0" max="0" value="0" aria-label="Event">
     <span id="progress" class="progress">0 / 0</span>
+    <span id="live-badge" class="live-badge" hidden>● Live</span>
     <button id="play" type="button" class="play" aria-pressed="false" title="Auto-play (P)">▶ Play</button>
     <label class="speed">
       Speed
@@ -69,7 +71,27 @@
         <option value="4">4×</option>
       </select>
     </label>
-    <span class="keys">→ / Space / PgDn next · ← / PgUp back · Home / End · P play · D document · L panels</span>
+    <span class="keys">→ / Space / PgDn next · ← / PgUp back · Home / End · P play · D document · L panels · N live run</span>
   </footer>
+
+  <dialog id="launcher" class="launcher" aria-labelledby="launcher-title">
+    <form>
+      <h2 id="launcher-title">Start a live Deliberation</h2>
+      <p id="live-off" class="notice" hidden>
+        Live runs are off: the server has no <code>OPENROUTER_API_KEY</code>.
+        Add it to <code>.env</code> and restart <code>deliberation serve</code>.
+        Replays still work.
+      </p>
+      <p id="live-models" class="live-models"></p>
+      <div id="presets" class="presets" role="group" aria-label="Example requests"></div>
+      <label for="request" class="request-label">Feature Request</label>
+      <textarea id="request" rows="5" maxlength="4000" placeholder="Pick an example above or type a request"></textarea>
+      <p id="launch-error" class="card system failure launch-error" role="alert" hidden></p>
+      <div class="launcher-buttons">
+        <button id="cancel" type="button">Cancel</button>
+        <button id="launch" type="submit" class="primary">Start</button>
+      </div>
+    </form>
+  </dialog>
 </body>
 </html>

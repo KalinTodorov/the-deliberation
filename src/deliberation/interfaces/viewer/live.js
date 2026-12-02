@@ -1,0 +1,138 @@
+// Live mode: start a Deliberation from the browser and follow its events as
+// they arrive. The events feed the same timeline as a replay.
+
+import { el } from "./render.js";
+
+/** The events that end a run's stream. */
+export const FINAL_EVENTS = new Set(["decision_ready", "run_failed"]);
+
+/**
+ * Follow a run's server-sent event stream, calling onEvent for each event and
+ * onEnd once the run has ended. The server replays every earlier event to a
+ * new subscriber, so after the browser reconnects the events already seen are
+ * skipped. Returns a function that stops following.
+ */
+export function followRun(runId, { onEvent, onEnd }) {
+  const source = new EventSource(`/api/runs/${encodeURIComponent(runId)}/stream`);
+  let seen = 0; // events passed on so far
+  let received = 0; // events received on the current connection
+  const end = () => {
+    source.close(); // or EventSource reconnects and the run streams again
+    onEnd();
+  };
+  source.addEventListener("open", () => {
+    received = 0;
+  });
+  source.addEventListener("message", (message) => {
+    received += 1;
+    if (received <= seen) return;
+    seen += 1;
+    const event = JSON.parse(message.data);
+    onEvent(event);
+    if (FINAL_EVENTS.has(event.type)) end();
+  });
+  source.addEventListener("error", () => {
+    // EventSource retries a dropped connection by itself; CLOSED means it gave up.
+    if (source.readyState !== EventSource.CLOSED) return;
+    onEvent({ type: "run_failed", error: "lost the connection to the demo server" });
+    onEnd();
+  });
+  return () => source.close();
+}
+
+/**
+ * The "Live run" dialog: preset chips and a request box. When the server has
+ * no API key the form is disabled and says why. onStarted receives the new
+ * run's ID and its Feature Request.
+ */
+export async function setupLauncher({ dialog, openButton, onStarted }) {
+  const form = dialog.querySelector("form");
+  const request = dialog.querySelector("#request");
+  const presetsNode = dialog.querySelector("#presets");
+  const notice = dialog.querySelector("#live-off");
+  const models = dialog.querySelector("#live-models");
+  const error = dialog.querySelector("#launch-error");
+  const start = dialog.querySelector("#launch");
+
+  const showError = (text) => {
+    error.textContent = text;
+    error.hidden = !text;
+  };
+
+  dialog.querySelector("#cancel").addEventListener("click", () => dialog.close());
+  request.addEventListener("input", () => {
+    for (const chip of presetsNode.children) chip.setAttribute("aria-pressed", "false");
+  });
+
+  const [status, presets] = await Promise.all([getJson("/api/status"), getJson("/api/presets")]);
+  models.textContent = Object.entries(status.models ?? {})
+    .map(([role, model]) => `${role[0].toUpperCase()}${role.slice(1)}: ${model}`)
+    .join(" · ");
+  presetsNode.replaceChildren(
+    ...presets.map((preset) => {
+      const chip = el("button", "preset", preset.title);
+      chip.type = "button";
+      chip.setAttribute("aria-pressed", "false");
+      chip.addEventListener("click", () => {
+        request.value = preset.request;
+        for (const other of presetsNode.children) other.setAttribute("aria-pressed", "false");
+        chip.setAttribute("aria-pressed", "true");
+        start.focus();
+      });
+      return chip;
+    }),
+  );
+
+  const available = status.live_available;
+  notice.hidden = available;
+  openButton.classList.toggle("off", !available);
+  openButton.title = available ? "Start a live run (N)" : "Live runs are off: the server has no API key";
+  for (const control of form.querySelectorAll("textarea, .preset, #launch")) control.disabled = !available;
+  openButton.addEventListener("click", () => open());
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const text = request.value.trim();
+    if (!text) return showError("Type a Feature Request or pick an example.");
+    showError("");
+    start.disabled = true;
+    start.textContent = "Starting…";
+    try {
+      const response = await fetch("/api/runs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ request: text }),
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) return showError(refusal(response, body));
+      dialog.close();
+      onStarted(body.run_id, text);
+    } catch (failure) {
+      showError(`Could not reach the demo server: ${failure.message}`);
+    } finally {
+      start.disabled = false;
+      start.textContent = "Start";
+    }
+  });
+
+  function open() {
+    showError("");
+    dialog.showModal();
+    (available ? request : dialog.querySelector("#cancel")).focus();
+  }
+  return { open };
+}
+
+/** Why the server refused to start a run, in one sentence. */
+function refusal(response, body) {
+  // FastAPI sends a string for our own refusals and a list for a validation error.
+  if (typeof body.detail === "string") return body.detail;
+  if (response.status === 422) return "The Feature Request must be 1 to 4000 characters.";
+  return `The server refused the run (${response.status} ${response.statusText}).`;
+}
+
+export async function getJson(url) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`${url}: ${response.status} ${response.statusText}`);
+  return response.json();
+}

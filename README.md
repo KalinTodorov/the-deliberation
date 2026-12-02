@@ -68,6 +68,13 @@ the Ledger with a status chip on every item and Challenge, and a collapsible
 table of tokens, latency and cost per turn. The Decision Document tab renders
 the final document once the Deliberation has ended.
 
+**Live run** (or `N`) starts a new Deliberation from the browser: pick one of
+the example requests or type your own. Its events arrive in the same timeline a
+replay uses, and the view follows them while you are on the latest step; step
+back to narrate and it stays put until you press `End`. A failure ends on an
+error card, and the finished run is in the run picker at once, ready to replay.
+Without `OPENROUTER_API_KEY` the dialog says live runs are off and why.
+
 | Key | Does |
 | --- | --- |
 | `→` `Space` `PageDown` | next event |
@@ -76,6 +83,7 @@ the final document once the Deliberation has ended.
 | `P` | auto-play on or off (speed in the control bar) |
 | `D` | the Decision Document tab, or back to the debate |
 | `L` | show or hide the side panels |
+| `N` | start a live run |
 
 The viewer is plain HTML, CSS and JavaScript modules in
 `src/deliberation/interfaces/viewer/`: no build step, and nothing loaded from
