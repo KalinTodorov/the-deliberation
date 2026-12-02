@@ -32,28 +32,41 @@ export function el(tag, className, ...children) {
 }
 
 /** Replace the container's contents; return the element to keep in view:
- * the placeholder of the turn being written, or else the latest entry. */
+ * the newest entry — the writing placeholder while a live run waits, else the
+ * latest card or banner. Not the whole Round: a Round taller than the
+ * scrollport would scroll to its top and hide the newest turn. */
 export function renderTimeline(container, timeline) {
   const parts = [];
+  let latest = null;
   if (timeline.start) parts.push(startView(timeline.start));
-  for (const round of timeline.rounds) parts.push(roundView(round));
-  if (timeline.ending) parts.push(endingView(timeline.ending));
-  if (timeline.summarizing) parts.push(writingView("summarizer"));
+  for (const round of timeline.rounds) {
+    const view = roundView(round);
+    parts.push(view.section);
+    latest = view.latest ?? latest;
+  }
+  if (timeline.ending) {
+    latest = endingView(timeline.ending);
+    parts.push(latest);
+  }
+  if (timeline.summarizing) {
+    latest = writingView("summarizer");
+    parts.push(latest);
+  }
   if (timeline.decisionReady) {
-    parts.push(el("div", "card system decision-ready", el("strong", null, "Decision Document ready")));
+    latest = el("div", "card system decision-ready", el("strong", null, "Decision Document ready"));
+    parts.push(latest);
   }
   if (timeline.failure) {
-    parts.push(
-      el(
-        "div",
-        "card system failure",
-        el("div", "card-label", "Run failed"),
-        el("p", "message", timeline.failure.error),
-      ),
+    latest = el(
+      "div",
+      "card system failure",
+      el("div", "card-label", "Run failed"),
+      el("p", "message", timeline.failure.error),
     );
+    parts.push(latest);
   }
   container.replaceChildren(...parts);
-  return container.querySelector(".writing") ?? parts.at(-1) ?? null;
+  return latest ?? parts.at(-1) ?? null;
 }
 
 /** The turn a live run is waiting on: "Critic is writing...". */
@@ -81,6 +94,8 @@ function startView(start) {
   );
 }
 
+/** The Round's section and its newest entry, in display order: the Proposer's
+ * column, the Critic's, then the cards that follow the Round's score. */
 function roundView(round) {
   const header = el("h2", "round-divider", el("span", null, `Round ${round.number}`));
   const after = round.after.map((entry) => signalRejectedView(entry));
@@ -93,22 +108,28 @@ function roundView(round) {
       after.push(el("div", "card system gap", el("strong", null, "Confidence gap: "), gap));
     }
   }
+  const entries = [];
   const column = (role) =>
     el(
       "div",
       `column ${role}`,
       round[role].map((entry) => {
-        if (entry.kind === "writing") return writingView(entry.role);
-        return entry.kind === "turn" ? turnView(entry) : violationView(entry);
+        const node =
+          entry.kind === "writing"
+            ? writingView(entry.role)
+            : entry.kind === "turn"
+              ? turnView(entry)
+              : violationView(entry);
+        entries.push(node);
+        return node;
       }),
     );
-  return el(
-    "section",
-    "round",
-    header,
-    el("div", "columns", column("proposer"), column("critic")),
-    after.length ? el("div", "after", after) : null,
-  );
+  const columns = el("div", "columns", column("proposer"), column("critic"));
+  entries.push(...after);
+  return {
+    section: el("section", "round", header, columns, after.length ? el("div", "after", after) : null),
+    latest: entries.at(-1) ?? null,
+  };
 }
 
 function deltaView(delta) {
