@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Deliberation</title>
+  <link rel="stylesheet" href="./viewer.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="bar">
+    <div class="brand">The Deliberation</div>
+    <label class="picker">
+      <span class="visually-hidden">Run</span>
+      <select id="run-picker" aria-label="Run to replay"></select>
+    </label>
+  </header>
+
+  <main id="timeline" aria-live="polite">
+    <p class="empty">Loading runs…</p>
+  </main>
+
+  <footer class="bar controls">
+    <div class="buttons">
+      <button id="first" type="button" title="First event (Home)">⏮</button>
+      <button id="previous" type="button" title="Previous event (←)">◀</button>
+      <button id="next" type="button" title="Next event (→ or Space)">▶</button>
+      <button id="last" type="button" title="Last event (End)">⏭</button>
+    </div>
+    <input id="scrubber" type="range" min="0" max="0" value="0" aria-label="Event">
+    <span id="progress" class="progress">0 / 0</span>
+    <button id="play" type="button" class="play" aria-pressed="false" title="Auto-play (P)">▶ Play</button>
+    <label class="speed">
+      Speed
+      <select id="speed">
+        <option value="0.5">0.5×</option>
+        <option value="1" selected>1×</option>
+        <option value="2">2×</option>
+        <option value="4">4×</option>
+      </select>
+    </label>
+    <span class="keys">→ / Space next · ← back · Home / End · P play</span>
+  </footer>
+</body>
+</html>

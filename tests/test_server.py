@@ -2,6 +2,7 @@
 in place of OpenRouter: no API key or network is ever used."""
 
 import json
+import re
 from collections.abc import Callable
 from dataclasses import replace
 from datetime import datetime
@@ -16,7 +17,7 @@ from deliberation.application.ports import LlmClient, LlmError
 from deliberation.domain.events import DeliberationStarted, TurnCompleted
 from deliberation.infrastructure.run_folder import TRACE, TraceSink
 from deliberation.infrastructure.settings import load_settings
-from deliberation.interfaces.server import create_app
+from deliberation.interfaces.server import VIEWER_DIR, create_app
 from fakes import ScriptedLlm, run_scripted
 from scripts import CEILING_OF_3, REQUEST, SATISFIED_IN_ROUND_2
 
@@ -227,6 +228,44 @@ def test_the_same_request_started_twice_in_one_second_is_refused(runs_dir: Path)
     again = client.post("/api/runs", json={"request": REQUEST})
 
     assert again.status_code == 409
+
+
+def test_the_viewer_page_is_served_at_the_root(runs_dir: Path):
+    page = server(runs_dir, api_key=None).get("/")
+
+    assert page.status_code == 200
+    assert page.headers["content-type"].startswith("text/html")
+    assert "The Deliberation" in page.text
+
+
+def test_every_asset_the_viewer_loads_is_served_with_a_type_the_browser_accepts(runs_dir: Path):
+    client = server(runs_dir, api_key=None)
+    page = client.get("/").text
+    assets = re.findall(r'(?:src|href)="\./([^"]+)"', page)
+    # Imports between modules are relative too: follow them.
+    for asset in assets:
+        if asset.endswith(".js"):
+            source = client.get(f"/{asset}").text
+            assets += [a for a in re.findall(r'from "\./([^"]+)"', source) if a not in assets]
+
+    expected = {".js": "text/javascript", ".css": "text/css"}
+    assert {Path(a).suffix for a in assets} == set(expected)
+    for asset in assets:
+        response = client.get(f"/{asset}")
+        assert response.status_code == 200, asset
+        # Browsers refuse an ES module served as anything but JavaScript.
+        assert response.headers["content-type"].startswith(expected[Path(asset).suffix]), asset
+
+
+def test_the_viewer_loads_nothing_from_the_internet(runs_dir: Path):
+    client = server(runs_dir, api_key=None)
+    files = [p for p in VIEWER_DIR.iterdir() if p.is_file()]
+    assert {p.suffix for p in files} >= {".html", ".css", ".js"}
+
+    for file in files:
+        served = client.get(f"/{file.name}").text
+        # No absolute or protocol-relative URL: no CDN, web font or analytics.
+        assert not re.search(r"https?:|(?:src|href)=\"//|url\(\s*['\"]?//", served), file.name
 
 
 def test_a_run_whose_trace_never_ended_is_reported_interrupted(runs_dir: Path):

@@ -59,8 +59,24 @@ tool and is routed only to providers that support every parameter sent.
 uv run deliberation serve            # http://127.0.0.1:8000, takes --config and --set too
 ```
 
-A local HTTP API for the viewer. Without an API key it still starts: live runs
-are reported unavailable and replays work.
+Open http://127.0.0.1:8000 for the viewer: pick a run and step through it one
+event at a time, with the Proposer's turns in blue, the Critic's in amber,
+rule violations and rejected Satisfaction Signals inline, and a banner for the
+Termination Reason.
+
+| Key | Does |
+| --- | --- |
+| `→` `Space` `PageDown` | next event |
+| `←` `PageUp` | previous event |
+| `Home` / `End` | first / last event |
+| `P` | auto-play on or off (speed in the control bar) |
+
+The viewer is plain HTML, CSS and JavaScript modules in
+`src/deliberation/interfaces/viewer/`: no build step, and nothing loaded from
+the internet.
+
+Underneath it is a local HTTP API. Without an API key the server still starts:
+live runs are reported unavailable and replays work.
 
 | Endpoint | What it returns |
 | --- | --- |

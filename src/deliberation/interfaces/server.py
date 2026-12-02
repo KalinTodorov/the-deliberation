@@ -10,6 +10,7 @@ the scripted fake LLM and never need an API key or the network.
 
 import json
 import logging
+import mimetypes
 import threading
 from collections.abc import AsyncIterator, Callable, Iterator
 from dataclasses import asdict
@@ -19,6 +20,7 @@ from typing import Any
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import StreamingResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from deliberation.application.ports import LlmClient
@@ -41,6 +43,12 @@ from deliberation.infrastructure.settings import API_KEY_VARIABLE, Settings
 from deliberation.interfaces.composition import run_deliberation
 
 log = logging.getLogger(__name__)
+
+# The viewer: plain HTML, CSS and JavaScript modules, served as they are.
+VIEWER_DIR = Path(__file__).parent / "viewer"
+# Some Windows registries map .js to text/plain, and browsers refuse to load
+# an ES module served as anything but JavaScript.
+mimetypes.add_type("text/javascript", ".js")
 
 
 class StartRun(BaseModel):
@@ -156,6 +164,8 @@ def create_app(
             lines, media_type="text/event-stream", headers={"Cache-Control": "no-cache"}
         )
 
+    # Mounted last, so every /api route above wins over a file of the same name.
+    app.mount("/", StaticFiles(directory=VIEWER_DIR, html=True), name="viewer")
     return app
 
 

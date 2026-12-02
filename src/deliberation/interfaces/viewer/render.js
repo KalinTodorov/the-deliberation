@@ -1,0 +1,186 @@
+// Draws a timeline (see timeline.js) as DOM. Agent and model text is always
+// set as text, never as HTML, so nothing a model writes can inject markup.
+
+const ROLE_LABELS = { proposer: "Proposer", critic: "Critic" };
+
+const REASON_LABELS = {
+  satisfied: "Satisfied",
+  stalemate: "Stalemate",
+  ceiling: "Round Ceiling reached",
+};
+
+const VIOLATION_LABELS = {
+  unknown_id: "Unknown ID",
+  unanswered_challenge: "Unanswered Challenge",
+  closed_challenge: "Closed Challenge",
+  no_target: "Nothing to revise",
+  no_change: "Revision without change",
+  weak_concession: "Weak concession",
+  challenge_dropped: "Challenge dropped",
+};
+
+/** A new element with a class and children (strings become text). */
+function el(tag, className, ...children) {
+  // Children may be nested arrays (a mapped list); null and false are skipped.
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  for (const child of children.flat()) {
+    if (child === null || child === undefined || child === false) continue;
+    node.append(child instanceof Node ? child : document.createTextNode(String(child)));
+  }
+  return node;
+}
+
+/** Replace the container's contents; return the element showing `step`. */
+export function renderTimeline(container, timeline, step) {
+  const marked = [];
+  const mark = (node, index) => {
+    node.dataset.index = index;
+    if (index === step) marked.push(node);
+    return node;
+  };
+
+  const parts = [];
+  if (timeline.start) parts.push(mark(startView(timeline.start), timeline.start.index));
+  for (const round of timeline.rounds) parts.push(roundView(round, mark));
+  if (timeline.ending) parts.push(mark(endingView(timeline.ending), timeline.ending.index));
+  if (timeline.decisionReady) {
+    parts.push(
+      mark(
+        el("div", "card system decision-ready", el("strong", null, "Decision Document ready")),
+        timeline.decisionReady.index,
+      ),
+    );
+  }
+  if (timeline.failure) {
+    parts.push(
+      mark(
+        el(
+          "div",
+          "card system failure",
+          el("div", "card-label", "Run failed"),
+          el("p", "message", timeline.failure.error),
+        ),
+        timeline.failure.index,
+      ),
+    );
+  }
+  container.replaceChildren(...parts);
+  for (const node of marked) node.classList.add("current");
+  return marked[0] ?? null;
+}
+
+function startView(start) {
+  const models = Object.entries(start.models ?? {}).map(([role, model]) =>
+    el("span", "model", `${role}: ${model}`),
+  );
+  return el(
+    "section",
+    "start",
+    el("div", "eyebrow", "Feature Request"),
+    el("h1", "request", start.request),
+    el("div", "models", models, el("span", "model", `Round Ceiling: ${start.round_ceiling}`)),
+  );
+}
+
+function roundView(round, mark) {
+  const header = el("h2", "round-divider", el("span", null, `Round ${round.number}`));
+  const after = round.after.map((entry) => mark(signalRejectedView(entry), entry.index));
+  if (round.score) {
+    const score = round.score;
+    const scoreNode = mark(
+      el("span", "round-score", `Disagreement Score ${score.score}`, deltaView(score.delta)),
+      score.index,
+    );
+    header.append(scoreNode);
+    for (const gap of score.confidence_gaps) {
+      const card = el("div", "card system gap", el("strong", null, "Confidence gap: "), gap);
+      after.push(mark(card, score.index));
+    }
+  }
+  const column = (role) =>
+    el(
+      "div",
+      `column ${role}`,
+      round[role].map((entry) =>
+        mark(entry.kind === "turn" ? turnView(entry) : violationView(entry), entry.index),
+      ),
+    );
+  return el(
+    "section",
+    "round",
+    header,
+    el("div", "columns", column("proposer"), column("critic")),
+    after.length ? el("div", "after", after) : null,
+  );
+}
+
+function deltaView(delta) {
+  if (delta === null || delta === undefined) return null;
+  if (delta === 0) return el("span", "delta flat", " (no change)");
+  const direction = delta < 0 ? "down" : "up";
+  return el("span", `delta ${direction}`, ` ${delta < 0 ? "▼" : "▲"} ${Math.abs(delta)}`);
+}
+
+function turnView(turn) {
+  const fill = el("span", "confidence-fill");
+  fill.style.width = `${Math.round(turn.confidence * 100)}%`;
+  return el(
+    "article",
+    `card turn ${turn.role}`,
+    el("div", "card-label", ROLE_LABELS[turn.role]),
+    el("p", "message", turn.message),
+    turn.actions.length ? el("ul", "actions", turn.actions.map(actionView)) : null,
+    el(
+      "div",
+      "confidence",
+      el("span", "confidence-value", `Confidence ${turn.confidence.toFixed(2)}`),
+      el("span", "confidence-bar", fill),
+      el("span", "confidence-reason", turn.confidenceReason),
+    ),
+  );
+}
+
+function actionView(action) {
+  return el(
+    "li",
+    `action ${action.verb}`,
+    el("span", "verb", action.verb),
+    el("span", "ledger-id", action.id),
+    action.severity ? el("span", `severity ${action.severity}`, action.severity) : null,
+    action.target ? el("span", "target", `on ${action.target}`) : null,
+    action.text ? el("span", "action-text", action.text) : null,
+  );
+}
+
+function violationView(violation) {
+  return el(
+    "div",
+    "card system violation",
+    el(
+      "div",
+      "card-label",
+      `Rule violation · ${VIOLATION_LABELS[violation.rule] ?? violation.rule.replaceAll("_", " ")}`,
+    ),
+    el("p", "message", violation.detail),
+  );
+}
+
+function signalRejectedView(rejection) {
+  return el(
+    "div",
+    "card system rejected",
+    el("div", "card-label", "Satisfaction Signal rejected"),
+    el("ul", "reasons", rejection.reasons.map((reason) => el("li", null, reason))),
+  );
+}
+
+function endingView(ending) {
+  return el(
+    "section",
+    `banner ${ending.reason}`,
+    el("div", "eyebrow", `Ended after Round ${ending.round}`),
+    el("h2", null, REASON_LABELS[ending.reason] ?? ending.reason),
+    el("p", null, ending.explanation),
+  );
+}
