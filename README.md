@@ -37,6 +37,14 @@ holds one scripted conversation per path. The deliberation service runs end to
 end against them and the tests check the emitted events and the Decision
 Document.
 
+`tests/test_termination_paths.py` runs one script for each way a Deliberation
+can end: a signal rejected in Round 1, a signal rejected while Blocking
+Challenges are open, a valid signal, a Stalemate, the Round Ceiling, an
+invalid-output retry that recovers and one that aborts. Edge cases that would
+need awkward scripts are tested directly against the domain functions
+(`test_ledger.py`, `test_admission.py`, `test_scoring.py`,
+`test_termination_policy.py`).
+
 ## A run folder
 
 Each run gets its own folder containing:
