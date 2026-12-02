@@ -1,7 +1,8 @@
 // Live mode: start a Deliberation from the browser and follow its events as
-// they arrive. The events feed the same timeline as a replay.
+// they arrive. The events feed the same timeline as a replay. Server and
+// preset text is always set as text, never as HTML.
 
-import { el } from "./render.js";
+import { el, ROLE_LABELS } from "./render.js";
 
 /** The events that end a run's stream. */
 export const FINAL_EVENTS = new Set(["decision_ready", "run_failed"]);
@@ -16,8 +17,9 @@ export function followRun(runId, { onEvent, onEnd }) {
   const source = new EventSource(`/api/runs/${encodeURIComponent(runId)}/stream`);
   let seen = 0; // events passed on so far
   let received = 0; // events received on the current connection
-  const end = () => {
+  const end = (event) => {
     source.close(); // or EventSource reconnects and the run streams again
+    onEvent(event);
     onEnd();
   };
   source.addEventListener("open", () => {
@@ -28,14 +30,14 @@ export function followRun(runId, { onEvent, onEnd }) {
     if (received <= seen) return;
     seen += 1;
     const event = JSON.parse(message.data);
-    onEvent(event);
-    if (FINAL_EVENTS.has(event.type)) end();
+    if (FINAL_EVENTS.has(event.type)) end(event);
+    else onEvent(event);
   });
   source.addEventListener("error", () => {
-    // EventSource retries a dropped connection by itself; CLOSED means it gave up.
+    // EventSource retries a dropped connection by itself (a restarted server
+    // replays the run); CLOSED means the server refused the stream outright.
     if (source.readyState !== EventSource.CLOSED) return;
-    onEvent({ type: "run_failed", error: "lost the connection to the demo server" });
-    onEnd();
+    end({ type: "run_failed", error: "the demo server refused the run's event stream" });
   });
   return () => source.close();
 }
@@ -59,14 +61,15 @@ export async function setupLauncher({ dialog, openButton, onStarted }) {
     error.hidden = !text;
   };
 
-  dialog.querySelector("#cancel").addEventListener("click", () => dialog.close());
+  const cancel = dialog.querySelector("#cancel");
+  cancel.addEventListener("click", () => dialog.close());
   request.addEventListener("input", () => {
     for (const chip of presetsNode.children) chip.setAttribute("aria-pressed", "false");
   });
 
   const [status, presets] = await Promise.all([getJson("/api/status"), getJson("/api/presets")]);
   models.textContent = Object.entries(status.models ?? {})
-    .map(([role, model]) => `${role[0].toUpperCase()}${role.slice(1)}: ${model}`)
+    .map(([role, model]) => `${ROLE_LABELS[role] ?? role}: ${model}`)
     .join(" · ");
   presetsNode.replaceChildren(
     ...presets.map((preset) => {
@@ -118,7 +121,7 @@ export async function setupLauncher({ dialog, openButton, onStarted }) {
   function open() {
     showError("");
     dialog.showModal();
-    (available ? request : dialog.querySelector("#cancel")).focus();
+    (available ? request : cancel).focus();
   }
   return { open };
 }

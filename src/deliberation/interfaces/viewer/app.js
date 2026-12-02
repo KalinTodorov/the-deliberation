@@ -32,8 +32,10 @@ const statsSummary = $("stats-summary");
 const liveBadge = $("live-badge");
 const launcherDialog = $("launcher");
 
-// `following` stops the live stream of the run being shown, if there is one.
-const state = { runs: [], events: [], step: 0, timer: null, following: null };
+// `following` stops the live stream of the run being shown, if there is one;
+// `opened` counts the runs opened, so a slow load can tell it was overtaken.
+const state = { runs: [], events: [], step: 0, timer: null, following: null, opened: 0 };
+let launcher = null; // the live-run dialog, once the server's status is known
 
 // What the server's own stream adds to a trace that never ended.
 const INTERRUPTED = { type: "run_failed", error: "the run was interrupted before it ended" };
@@ -66,13 +68,15 @@ async function loadRuns() {
 async function openRun(runId) {
   stopPlaying();
   stopFollowing();
+  const opened = ++state.opened;
   let events;
   try {
     events = await getJson(`/api/runs/${encodeURIComponent(runId)}/trace`);
   } catch (error) {
-    showMessage(`Could not load the run: ${error.message}`);
+    if (opened === state.opened) showMessage(`Could not load the run: ${error.message}`);
     return;
   }
+  if (opened !== state.opened) return; // another run was opened meanwhile
   const run = state.runs.find((r) => r.id === runId);
   const ended = FINAL_EVENTS.has(events.at(-1)?.type);
   if (!ended && run?.outcome !== "interrupted") return followLive(runId); // still running
@@ -85,29 +89,34 @@ async function openRun(runId) {
 
 /** Show a run as it happens. The stream starts with every earlier event, so
  * this also picks up a run that is already under way. */
-function followLive(runId) {
+function followLive(runId, request) {
   stopPlaying();
   stopFollowing();
-  state.events = [];
-  selectRun(runId);
+  const opened = ++state.opened;
+  const shown = () => opened === state.opened; // not overtaken by another run
+  const events = [];
+  state.events = events;
+  selectRun(runId, request);
   showTab("debate");
   goTo(0);
   showMessage("Starting the Deliberation…");
   liveBadge.hidden = false;
-  const events = state.events;
   state.following = followRun(runId, {
     onEvent(event) {
+      if (!shown()) return;
       // Follow new events unless the presenter has stepped back to narrate.
-      const atLatest = state.step >= state.events.length - 1;
-      state.events.push(event);
-      if (atLatest) goTo(state.events.length - 1);
+      const atLatest = state.step >= events.length - 1;
+      events.push(event);
+      if (atLatest) goTo(events.length - 1);
       else showProgress();
     },
     async onEnd() {
+      if (!shown()) return;
       state.following = null;
       liveBadge.hidden = true;
       await loadRuns().catch(() => {}); // the finished run, ready to replay
-      if (state.events === events) selectRun(runId); // unless another run was opened since
+      // A run that failed before its folder was written is never listed.
+      if (shown()) selectRun(runId, request ?? events[0]?.request);
     },
   });
 }
@@ -118,13 +127,13 @@ function stopFollowing() {
   liveBadge.hidden = true;
 }
 
-/** Point the picker and the URL at a run. A run too new to be listed gets an
- * entry of its own until the list is next loaded. */
+/** Point the picker and the URL at a run. A run the list doesn't hold yet
+ * gets an entry of its own, labelled with its request, until the next load. */
 function selectRun(runId, request) {
   if (![...picker.options].some((option) => option.value === runId)) {
     const group = document.createElement("optgroup");
     group.label = "Live run";
-    group.append(new Option(request ? `${request} · Running` : runId, runId));
+    group.append(new Option(request || runId, runId));
     picker.prepend(group);
   }
   picker.value = runId;
@@ -133,8 +142,7 @@ function selectRun(runId, request) {
 
 async function startLive(runId, request) {
   await loadRuns().catch(() => {});
-  selectRun(runId, request);
-  followLive(runId);
+  followLive(runId, request);
 }
 
 function goTo(step) {
@@ -234,7 +242,7 @@ const KEYS = {
 document.addEventListener("keydown", (event) => {
   // Form controls keep their own keys (the picker and scrubber use arrows),
   // and so does the live-run dialog.
-  if (event.target.closest("select, input, textarea") || event.ctrlKey || event.metaKey) return;
+  if (event.target.closest("select, input, textarea") || event.ctrlKey || event.metaKey || event.altKey) return;
   if (launcherDialog.open) return;
   if (event.key === "n" || event.key === "N") {
     event.preventDefault();
@@ -274,13 +282,12 @@ speed.addEventListener("change", () => {
   }
 });
 
-let launcher = null;
-setupLauncher({ dialog: launcherDialog, openButton: $("open-launcher"), onStarted: startLive })
+const launcherButton = $("open-launcher");
+setupLauncher({ dialog: launcherDialog, openButton: launcherButton, onStarted: startLive })
   .then((ready) => (launcher = ready))
   .catch((error) => {
-    const button = $("open-launcher");
-    button.disabled = true;
-    button.title = `Live runs are unavailable: ${error.message}`;
+    launcherButton.disabled = true;
+    launcherButton.title = `Live runs are unavailable: ${error.message}`;
   });
 
 try {

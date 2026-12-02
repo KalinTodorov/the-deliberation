@@ -65,7 +65,7 @@ select, button {
 #run-picker { width: 100%; }
 button { cursor: pointer; min-width: 2.4rem; }
 button:hover { border-color: var(--blue); }
-button:focus-visible, select:focus-visible, input:focus-visible {
+button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible {
   outline: 3px solid #93c5fd; outline-offset: 2px;
 }
 
@@ -519,7 +519,6 @@ summary.panel-title { cursor: pointer; margin: 0; }
   border-radius: 8px;
   padding: 0.6rem 0.8rem;
 }
-#request:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
 .launch-error { margin-top: 0; }
 .launcher-buttons { display: flex; justify-content: flex-end; gap: 0.5rem; }
 .primary { background: var(--blue); border-color: var(--blue); color: #fff; font-weight: 600; }
