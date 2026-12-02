@@ -23,15 +23,15 @@ from deliberation.application.ports import (
 )
 from deliberation.domain.decision import DecisionDocument
 from deliberation.domain.evaluation import (
+    GRADER,
     Expectation,
     GradedAmbiguity,
     GraderTurn,
     RequestResult,
+    TargetQuestionVerdict,
     verdict_problem,
 )
 from deliberation.domain.events import Usage
-
-GRADER = "grader"
 
 
 @dataclass(frozen=True)
@@ -67,36 +67,41 @@ class EvalService:
 
     def _grade_one(self, expectation: Expectation, run: FinishedRun) -> RequestResult:
         document = run.document
-        result = RequestResult(
+        usages: list[Usage] = []
+        error: str | None = None
+        ambiguities: list[GradedAmbiguity] = []
+        target_verdict: TargetQuestionVerdict | None = None
+        try:
+            turn = self._ask(expectation, document, usages)
+        except GradingError as failure:
+            error = str(failure)
+        else:
+            by_number = {v.number: v for v in turn.ambiguities}
+            ambiguities = [
+                GradedAmbiguity(ambiguity=text, **by_number[n].model_dump(exclude={"number"}))
+                for n, text in enumerate(expectation.hidden_ambiguities, start=1)
+            ]
+            target_verdict = turn.target_question
+        return RequestResult(
             name=expectation.name,
             title=expectation.title,
             run_id=run.run_id,
-            status="graded",
             termination_reason=document.termination_reason,
             rounds=document.rounds,
             models=dict(run.models),
             run_stats=document.run_stats,
+            grading_usage=Usage(
+                prompt_tokens=sum(u.prompt_tokens for u in usages),
+                completion_tokens=sum(u.completion_tokens for u in usages),
+                cost=sum(u.cost for u in usages),
+                latency_ms=sum(u.latency_ms for u in usages),
+            ),
+            status="graded" if error is None else "grading_failed",
+            error=error,
+            ambiguities=ambiguities,
             target_question=expectation.target_question,
+            target_verdict=target_verdict,
         )
-        usages: list[Usage] = []
-        try:
-            turn = self._ask(expectation, document, usages)
-        except GradingError as error:
-            result.status, result.error = "grading_failed", str(error)
-        else:
-            by_number = {v.number: v for v in turn.ambiguities}
-            result.ambiguities = [
-                GradedAmbiguity(ambiguity=text, **by_number[n].model_dump(exclude={"number"}))
-                for n, text in enumerate(expectation.hidden_ambiguities, start=1)
-            ]
-            result.target_verdict = turn.target_question
-        result.grading_usage = Usage(
-            prompt_tokens=sum(u.prompt_tokens for u in usages),
-            completion_tokens=sum(u.completion_tokens for u in usages),
-            cost=sum(u.cost for u in usages),
-            latency_ms=sum(u.latency_ms for u in usages),
-        )
-        return result
 
     def _ask(
         self, expectation: Expectation, document: DecisionDocument, usages: list[Usage]

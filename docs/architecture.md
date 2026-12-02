@@ -11,8 +11,8 @@ with its modules inside.
 
 ```
  ┌─ interfaces ──────────────────────────────────────────────────────────────┐
- │  cli.py (run, serve)    server.py (HTTP API, SSE)    viewer/ (HTML, JS)   │
- │  composition.py — wires the service to its sinks; cli and server build    │
+ │  cli.py (run, serve, eval)  server.py (HTTP API, SSE)  viewer/ (HTML, JS) │
+ │  composition.py — wires the services to their sinks; cli and server build │
  │  the adapters from config and pass them in                                │
  └───────────────────────────────────┬───────────────────────────────────────┘
                                      │ builds
@@ -20,11 +20,13 @@ with its modules inside.
  │  openrouter.py ··· LlmClient       inputs.py ··· PromptRepository         │
  │  console.py, run_folder.py, live_log.py ··· EventSink                     │
  │  settings.py (YAML, .env)          markdown.py (Decision Document → .md)  │
+ │  expectations.py (docs/example-requests.md)  eval_report.py (Eval report) │
  │  errors.py (SetupError: what the engineer must fix before a run)          │
  └───────────────────────────────────┬───────────────────────────────────────┘
                                      │ implements ports
  ┌─ application ─────────────────────▼───────────────────────────────────────┐
  │  service.py   the Deliberation loop: ask, apply, score, decide            │
+ │  evaluation.py the Eval: grade finished Decision Documents                │
  │  briefings.py what each role sees in a Round                              │
  │  ports.py     LlmClient, EventSink, PromptRepository                      │
  │  config.py    models, termination and Challenge rules                     │
@@ -34,12 +36,13 @@ with its modules inside.
  │  turns.py    the role schemas       ledger.py   items, Challenges, fates  │
  │  rules.py    Challenge admission    termination.py  the three endings     │
  │  scoring.py  Disagreement Score     decision.py     Decision Document     │
- │  events.py   the event types                                              │
+ │  events.py   the event types        evaluation.py   verdicts and totals   │
  └───────────────────────────────────────────────────────────────────────────┘
 
  outside the code:  prompts/*.md (one system prompt per role)
                     config/*.yaml, config/system_context.md
                     inputs/*.md (Feature Requests)    runs/ (run folders)
+                    docs/example-requests.md (the Eval's yardstick)    evals/ (reports)
 ```
 
 ## The dependency rule
@@ -110,3 +113,5 @@ both with one timeline, so a live run and its replay show the same thing.
 | What the Decision Document contains | `domain/decision.py`, rendered by `infrastructure/markdown.py` |
 | A new model gateway | a new `LlmClient` adapter, wired in `interfaces/composition.py` |
 | A new output (a file, a webhook) | a new `EventSink`, passed to the service |
+| How the Grader judges a run | `prompts/grader.md`; its model under `grader:` in `config/engine.yaml` |
+| What a request should bring out | its section in `docs/example-requests.md` |

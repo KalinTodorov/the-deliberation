@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import get_args
 
-from deliberation.application.evaluation import GRADER
+from deliberation.domain.evaluation import GRADER
 from deliberation.domain.turns import Role
 from deliberation.infrastructure.errors import SetupError
 

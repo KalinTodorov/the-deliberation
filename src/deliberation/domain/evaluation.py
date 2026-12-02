@@ -13,6 +13,9 @@ from deliberation.domain.decision import RunStats
 from deliberation.domain.events import Usage
 from deliberation.domain.termination import TerminationReason
 
+# The Eval's role, beside the Deliberation's three (turns.Role).
+GRADER = "grader"
+
 AmbiguityVerdictKind = Literal["surfaced", "partly", "missed"]
 TargetVerdictKind = Literal["reached", "not_reached"]
 
@@ -123,17 +126,6 @@ class Headline(BaseModel):
     missed: int
     target_questions: int
     reached: int
-
-    def text(self) -> str:
-        line = (
-            f"{self.completed}/{self.runs} runs completed · "
-            f"{self.surfaced}/{self.ambiguities} Hidden Ambiguities surfaced "
-            f"({self.partly} partly, {self.missed} missed) · "
-            f"{self.reached}/{self.target_questions} Target Questions reached"
-        )
-        if self.grading_failures:
-            line += f" · {self.grading_failures} grading failed"
-        return line
 
 
 def headline(results: Sequence[RequestResult]) -> Headline:

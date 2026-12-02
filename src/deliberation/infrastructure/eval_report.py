@@ -5,7 +5,7 @@ Every line comes from the validated report; the writer adds layout only."""
 from datetime import datetime
 from pathlib import Path
 
-from deliberation.domain.evaluation import EvalReport, RequestResult
+from deliberation.domain.evaluation import EvalReport, Headline, RequestResult
 
 REPORT_JSON = "report.json"
 REPORT_MARKDOWN = "report.md"
@@ -14,6 +14,22 @@ REPORT_MARKDOWN = "report.md"
 def new_eval_folder(evals_dir: Path, now: datetime) -> Path:
     """``<evals_dir>/<date>-<time>``, e.g. ``evals/20261202-143012``."""
     return evals_dir / f"{now:%Y%m%d-%H%M%S}"
+
+
+def headline_text(headline: Headline) -> str:
+    """One line on how an Eval went, e.g. ``20/21 runs completed · 41/50
+    Hidden Ambiguities surfaced (5 partly, 4 missed) · 16/20 Target Questions
+    reached``. Grading failures are named apart, never counted as missed."""
+    h = headline
+    line = (
+        f"{h.completed}/{h.runs} runs completed · "
+        f"{h.surfaced}/{h.ambiguities} Hidden Ambiguities surfaced "
+        f"({h.partly} partly, {h.missed} missed) · "
+        f"{h.reached}/{h.target_questions} Target Questions reached"
+    )
+    if h.grading_failures:
+        line += f" · {h.grading_failures} grading failed"
+    return line
 
 
 def _cell(text: str) -> str:
@@ -67,7 +83,7 @@ def render_report_markdown(report: EvalReport) -> str:
     lines = [
         "# Eval report",
         "",
-        f"**{report.headline.text()}**",
+        f"**{headline_text(report.headline)}**",
         "",
         f"- Created: {report.created}",
         f"- Grader: {report.grader_model}",

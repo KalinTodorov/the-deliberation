@@ -25,7 +25,6 @@ class EngineConfig:
         default_factory=lambda: RoleConfig("anthropic/claude-haiku-5.5", 0.0)
     )
     # Grades finished Decision Documents in an Eval; no part in the debate.
-    # A different model family from both configured model sets by default.
     grader: RoleConfig = field(
         default_factory=lambda: RoleConfig("anthropic/claude-haiku-5.5", 0.0)
     )

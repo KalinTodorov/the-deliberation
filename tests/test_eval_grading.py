@@ -11,6 +11,7 @@ from deliberation.application.evaluation import EvalService, FinishedRun
 from deliberation.application.ports import LlmError
 from deliberation.domain.evaluation import Expectation, headline
 from deliberation.domain.events import Usage
+from deliberation.infrastructure.eval_report import headline_text
 from deliberation.infrastructure.markdown import render_decision_markdown
 from fakes import ScriptedLlm, StaticPrompts, run_scripted
 from scripts import REQUEST, SATISFIED_IN_ROUND_2
@@ -68,7 +69,7 @@ def test_a_run_that_surfaced_everything_and_reached_its_question(run: FinishedRu
     assert [a.ambiguity for a in result.ambiguities] == EXPECTATION.hidden_ambiguities
     assert [a.evidence for a in result.ambiguities] == ["quote 1", "quote 2", "quote 3"]
     assert result.target_verdict is not None and result.target_verdict.verdict == "reached"
-    assert headline([result]).text() == (
+    assert headline_text(headline([result])) == (
         "1/1 runs completed · 3/3 Hidden Ambiguities surfaced (0 partly, 0 missed) · "
         "1/1 Target Questions reached"
     )
@@ -102,7 +103,7 @@ def test_a_mix_of_verdicts_and_the_totals_that_follow(run: FinishedRun):
     totals = headline([mixed, full])
     assert (totals.surfaced, totals.partly, totals.missed, totals.ambiguities) == (3, 2, 1, 6)
     assert (totals.reached, totals.target_questions) == (1, 2)
-    assert totals.text() == (
+    assert headline_text(totals) == (
         "2/2 runs completed · 3/6 Hidden Ambiguities surfaced (2 partly, 1 missed) · "
         "1/2 Target Questions reached"
     )
@@ -129,7 +130,7 @@ def test_an_answer_invalid_twice_is_a_grading_failure_never_missed(run: Finished
     assert len(llm.calls) == 2
     totals = headline([result, mixed])
     assert (totals.ambiguities, totals.missed, totals.target_questions) == (3, 2, 1)
-    assert totals.text().endswith("· 1 grading failed")
+    assert headline_text(totals).endswith("· 1 grading failed")
     assert totals.completed == 2
 
 

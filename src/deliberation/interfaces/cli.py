@@ -24,6 +24,7 @@ from deliberation.application.evaluation import FinishedRun
 from deliberation.application.service import DeliberationError
 from deliberation.domain.evaluation import Expectation, find_expectation
 from deliberation.infrastructure.errors import SetupError
+from deliberation.infrastructure.eval_report import headline_text
 from deliberation.infrastructure.expectations import load_expectations
 from deliberation.infrastructure.inputs import (
     FilePromptRepository,
@@ -195,7 +196,7 @@ def _eval(args: argparse.Namespace) -> int:
     for result in report.results:
         outcome = result.error if result.status != "graded" else "graded"
         print(f"{result.name} ({result.run_id}): {outcome}")
-    print(f"\n{report.headline.text()}\nReport: {folder}")
+    print(f"\n{headline_text(report.headline)}\nReport: {folder}")
     return 0
 
 
