@@ -5,7 +5,8 @@ A two-agent system that turns a vague **Feature Request** into a structured
 between a **Proposer** and a **Critic**, communicating through a shared
 **Ledger** of identified items.
 
-See [`docs/SPEC.md`](docs/SPEC.md) for the full specification,
+Built against [`docs/task.txt`](docs/task.txt) — the original assessment brief,
+kept verbatim. See [`docs/SPEC.md`](docs/SPEC.md) for the full specification,
 [`GLOSSARY.md`](GLOSSARY.md) for the vocabulary and [`docs/adr/`](docs/adr) for
 the architectural decisions.
 
@@ -40,8 +41,26 @@ uv run deliberation run --request-file inputs/goes-cold.md --round-ceiling 4 \
   --set critic.model=openai/gpt-4.1 --set critic.temperature=0.3
 ```
 
+`config/engine.yaml` runs on free OpenRouter models (about 50 requests a day,
+enough for a few runs). `config/engine.strong.yaml` is the paid profile used to
+tune the prompts: a Claude Sonnet Proposer against a GPT Critic, so the debate
+is not one model agreeing with itself:
+
+```bash
+uv run deliberation run --config config/engine.strong.yaml --request-file inputs/goes-cold.md
+```
+
 All model calls go through OpenRouter (ADR 0003). Each call forces the role's
 tool and is routed only to providers that support every parameter sent.
+
+## The agent prompts
+
+Each role's behaviour lives in its own document in `prompts/`, readable without
+the code: `proposer.md`, `critic.md` and `summarizer.md` state the role's
+incentives, its quality bar and good and bad examples of a turn. The briefing
+each call receives carries only that Round's facts (the Ledger, the open
+Challenges, the other agent's latest turn); `tests/test_prompts.py` holds that
+line.
 
 ## Quality gates
 

@@ -7,9 +7,11 @@
 
 **Blocked by:** 04
 
-**Status:** ready-for-agent
+**Status:** done (the defended-position check moved to 10)
 
-- [ ] Each prompt states the role's incentives, its quality bar, and good/bad examples of a turn
-- [ ] The Critic's prompt lists the CRM risks to probe: confidentiality, cross-team visibility, contact lifecycle, variation across about 100 countries and relationships dormant by design, thresholds and false positives
-- [ ] Only per-Round facts go into the briefings; all behavioural guidance lives in the prompts
+- [x] Each prompt states the role's incentives, its quality bar, and good/bad examples of a turn
+- [x] The Critic's prompt lists the CRM risks to probe: confidentiality, cross-team visibility, contact lifecycle, variation across about 100 countries and relationships dormant by design, thresholds and false positives
+- [x] Only per-Round facts go into the briefings; all behavioural guidance lives in the prompts
 - [ ] One real run shows clearly different behaviour: at least one defended position and scenario-based Challenges
+
+**Notes:** Scenario-based Challenges are there: in the run of 2026-12-02 16:17 on the free Nemotron models, each Challenge targeted an item (A1, A2, A5, SC3) with a CRM scenario (dormant countries, off-CRM engagement, gaming the false-positive metric), and the Critic held the signal in Round 1. That run stopped in Round 3 on the free tier's daily limit. A defended position is not there yet: across six free-model runs the Proposer only revised or conceded, never defended. Behaviour tuning is deliberately deferred to ticket 10 on strong models (`config/engine.strong.yaml`); this ticket delivers the prompts, the facts-only briefings and the infrastructure to run either profile.

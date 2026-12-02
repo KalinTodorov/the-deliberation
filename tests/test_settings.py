@@ -1,0 +1,27 @@
+"""The shipped configuration files: each loads, validates and points at real
+files, so switching profile with --config is all a run needs."""
+
+from pathlib import Path
+
+import pytest
+
+from deliberation.infrastructure.inputs import FilePromptRepository
+from deliberation.infrastructure.settings import load_settings
+
+CONFIG = Path(__file__).resolve().parent.parent / "config"
+
+
+@pytest.mark.parametrize("name", ["engine.yaml", "engine.strong.yaml"])
+def test_a_shipped_configuration_loads_and_points_at_real_files(name: str):
+    settings = load_settings(CONFIG / name)
+    assert settings.system_context.is_file()
+    FilePromptRepository(settings.prompts)  # fails if any role's prompt is missing
+
+
+def test_the_strong_profile_puts_the_critic_on_another_model_family():
+    engine = load_settings(CONFIG / "engine.strong.yaml").engine
+    family = lambda model: model.split("/")[0]  # noqa: E731
+    assert family(engine.critic.model) != family(engine.proposer.model)
+    assert not any(
+        role.model.endswith(":free") for role in (engine.proposer, engine.critic, engine.summarizer)
+    )

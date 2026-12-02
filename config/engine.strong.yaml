@@ -1,0 +1,30 @@
+# Strong-model profile, for tuning the conversation (ticket 10) and for golden
+# runs. Paid: a Deliberation is 2 calls per Round plus 1. Run it with
+#   uv run deliberation run --config config/engine.strong.yaml --request-file inputs/goes-cold.md
+# Everything else matches engine.yaml; --set still overrides any value.
+
+system_context: system_context.md
+prompts: ../prompts
+
+# The Critic comes from a different model family than the Proposer, so the
+# debate is not one model agreeing with itself (SPEC story 31, ADR 0003). The
+# Summarizer only reports, so a small model at 0 is enough. All three support
+# forced tool calls in the OpenRouter catalogue (checked 2026-12-02).
+proposer:
+  model: anthropic/claude-sonnet-5.5
+  temperature: 0.7
+critic:
+  model: openai/gpt-5.6-terra
+  temperature: 0.7
+summarizer:
+  model: anthropic/claude-haiku-5.5
+  temperature: 0.0
+
+termination:
+  min_round: 2
+  quiet_rounds: 2
+  round_ceiling: 6
+
+challenge_rules:
+  per_round_limit: 3
+  late_round: 3

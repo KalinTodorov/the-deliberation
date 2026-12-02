@@ -75,9 +75,7 @@ def proposer_briefing(
         render_ledger(ledger),
     ]
     open_ids = [c.id for c in ledger.open_challenges()]
-    parts.append(
-        "Open Challenges to answer (defend / revise / concede): " + (", ".join(open_ids) or "none")
-    )
+    parts.append("Open Challenges: " + (", ".join(open_ids) or "none"))
     if last_critic_turn:
         parts.append(f"Critic's latest turn:\n{last_critic_turn}")
     return "\n\n".join(parts)
@@ -97,7 +95,7 @@ def critic_briefing(
     rules = (
         f"Round {ledger.round} rules: at most {per_round_limit} new Challenges; "
         f"Satisfaction Signal {signal}; "
-        f"give a verdict on each open Challenge: {open_ids}."
+        f"Open Challenges needing verdicts: {open_ids}."
     )
     return "\n\n".join(
         [

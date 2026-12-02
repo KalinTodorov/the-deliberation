@@ -11,3 +11,5 @@
 - [ ] Runs usually end in 2–4 Rounds through `satisfied`, or through a justified `stalemate`
 - [ ] At least one Open Question is escalated to a named deciding role
 - [ ] A tuning log records each change: what was observed, what changed, and the effect
+
+**Notes:** Tune on strong models: `uv run deliberation run --config config/engine.strong.yaml --request-file inputs/goes-cold.md` (Sonnet 5.5 Proposer, GPT-5.6 Terra Critic, Haiku 5.5 Summarizer; paid, so the OpenRouter account needs credits). Baseline from ticket 05 on the free Nemotron models: Challenges were scenario-based and targeted, but in six runs the Proposer never defended, only revised or conceded, and it opened at 0.85 Confidence against two Blocking Challenges. The first thing to check is whether strong models defend under the current prompts before changing any wording.
