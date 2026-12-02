@@ -62,9 +62,13 @@ class StaticPrompts:
 
 
 def run_scripted(
-    script: list[dict[str, Any]], *sinks: EventSink, usage: Usage | None = None
+    script: list[dict[str, Any]],
+    *sinks: EventSink,
+    usage: Usage | None = None,
+    config: EngineConfig | None = None,
 ) -> tuple[DecisionDocument, ScriptedLlm]:
-    """Run a whole Deliberation of the scripts' request through the LLM port."""
+    """Run a whole Deliberation of the scripts' request through the LLM port.
+    Raises DeliberationError if the run aborts; the sinks still saw every event."""
     llm = ScriptedLlm(script, usage)
-    service = DeliberationService(llm, StaticPrompts(), list(sinks), EngineConfig())
+    service = DeliberationService(llm, StaticPrompts(), list(sinks), config or EngineConfig())
     return service.run(REQUEST, SYSTEM_CONTEXT), llm

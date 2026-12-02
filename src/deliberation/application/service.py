@@ -32,7 +32,7 @@ from deliberation.domain.events import (
     Usage,
 )
 from deliberation.domain.ledger import Ledger, RuleViolation
-from deliberation.domain.scoring import RoundScore, confidence_gaps, disagreement_score
+from deliberation.domain.scoring import RoundScore, score_round
 from deliberation.domain.termination import Termination, decide_termination, validate_signal
 from deliberation.domain.turns import Confidence, CriticTurn, ProposerTurn, SummarizerOutput
 
@@ -220,30 +220,23 @@ class DeliberationService:
                         signal_valid = True
 
                 blocking = len(ledger.open_blocking())
-                minor = len(ledger.open_challenges()) - blocking
-                score = disagreement_score(blocking, minor)
-                delta = None if not scores else score - scores[-1].score
-                gaps = confidence_gaps(
-                    proposer_turn.confidence.score, critic_turn.confidence.score, blocking
+                scored = score_round(
+                    round_number,
+                    open_blocking=blocking,
+                    open_minor=len(ledger.open_challenges()) - blocking,
+                    proposer=proposer_turn.confidence.score,
+                    critic=critic_turn.confidence.score,
+                    previous=scores[-1] if scores else None,
                 )
-                scores.append(
-                    RoundScore(
-                        round_number,
-                        score,
-                        delta,
-                        proposer_turn.confidence.score,
-                        critic_turn.confidence.score,
-                        gaps,
-                    )
-                )
+                scores.append(scored)
                 self._emit(
                     RoundScored(
                         round=round_number,
-                        score=score,
-                        delta=delta,
-                        proposer_confidence=proposer_turn.confidence.score,
-                        critic_confidence=critic_turn.confidence.score,
-                        confidence_gaps=list(gaps),
+                        score=scored.score,
+                        delta=scored.delta,
+                        proposer_confidence=scored.proposer_confidence,
+                        critic_confidence=scored.critic_confidence,
+                        confidence_gaps=list(scored.confidence_gaps),
                     )
                 )
 

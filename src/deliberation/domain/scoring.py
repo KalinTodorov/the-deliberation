@@ -36,3 +36,25 @@ def confidence_gaps(
             "Blocking Challenges."
         )
     return tuple(gaps)
+
+
+def score_round(
+    round_number: int,
+    *,
+    open_blocking: int,
+    open_minor: int,
+    proposer: float,
+    critic: float,
+    previous: RoundScore | None,
+) -> RoundScore:
+    """Score a Round from the Ledger's open Challenges and both Confidences;
+    the change is measured from the previous Round (none in Round 1)."""
+    score = disagreement_score(open_blocking, open_minor)
+    return RoundScore(
+        round=round_number,
+        score=score,
+        delta=None if previous is None else score - previous.score,
+        proposer_confidence=proposer,
+        critic_confidence=critic,
+        confidence_gaps=confidence_gaps(proposer, critic, open_blocking),
+    )

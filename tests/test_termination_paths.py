@@ -1,0 +1,151 @@
+"""Every way a Deliberation can end, each through its own scripted conversation
+over the LLM port (ticket 03, SPEC Testing Decisions)."""
+
+from dataclasses import replace
+
+import pytest
+
+from deliberation.application.config import EngineConfig
+from deliberation.application.service import DeliberationError
+from deliberation.domain.decision import DecisionDocument
+from deliberation.domain.events import SignalRejected
+from fakes import RecordingSink, ScriptedLlm, run_scripted
+from scripts import (
+    CEILING_OF_3,
+    INVALID_ONCE_THEN_RECOVERS,
+    INVALID_TWICE,
+    SATISFIED_IN_ROUND_2,
+    SIGNAL_REJECTED_IN_ROUND_1,
+    SIGNAL_REJECTED_WHILE_BLOCKING_OPEN,
+    STALEMATE,
+)
+
+ROUND = ["turn_completed", "turn_completed", "round_scored"]
+ENDING = ["terminated", "decision_ready"]
+
+
+def run(
+    script, config: EngineConfig | None = None
+) -> tuple[DecisionDocument, RecordingSink, ScriptedLlm]:
+    sink = RecordingSink()
+    document, llm = run_scripted(script, sink, config=config)
+    return document, sink, llm
+
+
+def rejections(sink: RecordingSink) -> list[SignalRejected]:
+    return [e for e in sink.events if isinstance(e, SignalRejected)]
+
+
+def open_questions(document: DecisionDocument) -> list[tuple[str, str, bool]]:
+    return [(q.challenge_id, q.severity, q.contested) for q in document.open_questions]
+
+
+# -- Satisfaction Signal --------------------------------------------------------
+
+
+def test_a_signal_in_round_1_is_rejected_and_the_deliberation_continues():
+    document, sink, _ = run(SIGNAL_REJECTED_IN_ROUND_1)
+
+    assert sink.types == [
+        "deliberation_started",
+        "turn_completed",
+        "turn_completed",
+        "signal_rejected",
+        "round_scored",
+        *ROUND,
+        *ENDING,
+    ]
+    [rejection] = rejections(sink)
+    assert rejection.round == 1
+    assert rejection.reasons == ["Round 1 is before the minimum Round 2"]
+    assert (document.termination_reason, document.rounds) == ("satisfied", 2)
+
+
+def test_a_signal_with_blocking_challenges_open_is_rejected_naming_them():
+    document, sink, _ = run(SIGNAL_REJECTED_WHILE_BLOCKING_OPEN)
+
+    [rejection] = rejections(sink)
+    assert rejection.round == 2
+    assert rejection.reasons == ["Blocking Challenges still open: C1, C2"]
+    # The Deliberation went on, and the signal in Round 3 was valid.
+    assert (document.termination_reason, document.rounds) == ("satisfied", 3)
+    assert document.open_questions == []
+
+
+def test_a_valid_signal_escalates_the_minor_challenges_still_open():
+    document, sink, _ = run(SATISFIED_IN_ROUND_2)
+
+    assert rejections(sink) == []
+    assert document.termination_reason == "satisfied"
+    assert "Minor Challenges were escalated" in document.termination_explanation
+    # C2 was minor and maintained: escalated to humans, not contested.
+    assert open_questions(document) == [("C2", "minor", False)]
+
+
+# -- Stalemate and the Round Ceiling --------------------------------------------
+
+
+def test_two_quiet_rounds_end_in_a_stalemate_with_contested_open_questions():
+    document, sink, _ = run(STALEMATE)
+
+    assert sink.types == ["deliberation_started", *ROUND, *ROUND, *ROUND, *ENDING]
+    assert (document.termination_reason, document.rounds) == ("stalemate", 3)
+    assert "2 consecutive Rounds" in document.termination_explanation
+    # Every open Challenge is Contested, blocking first.
+    assert open_questions(document) == [("C1", "blocking", True), ("C2", "minor", True)]
+    c1 = document.open_questions[0]
+    assert c1.proposer_position == "HR tells us within a week of any departure."
+    assert c1.critic_position == "What happens when the contact leaves?"
+    assert {a.id: a.fate for a in document.assumptions} == {"A1": "contested"}
+    assert [(p.score, p.delta) for p in document.trajectory] == [(3, None), (3, 0), (3, 0)]
+
+
+def test_the_round_ceiling_ends_the_deliberation_with_open_challenges_contested():
+    config = EngineConfig(termination=replace(EngineConfig().termination, round_ceiling=3))
+    document, sink, llm = run(CEILING_OF_3, config)
+
+    assert sink.types == ["deliberation_started", *ROUND, *ROUND, *ROUND, *ENDING]
+    started = sink.events[0]
+    assert started.type == "deliberation_started"
+    assert started.round_ceiling == 3
+    assert (document.termination_reason, document.rounds) == ("ceiling", 3)
+    assert "Round Ceiling of 3" in document.termination_explanation
+    assert open_questions(document) == [("C1", "blocking", True)]
+    assert len(llm.calls) == 7  # three Rounds and the Summarizer, nothing more
+
+
+# -- Invalid agent output -------------------------------------------------------
+
+
+def test_invalid_output_is_retried_once_with_the_validation_error_and_recovers():
+    document, sink, llm = run(INVALID_ONCE_THEN_RECOVERS)
+
+    assert "run_failed" not in sink.types
+    assert document.termination_reason == "satisfied"
+    first_try, retry = llm.calls[1], llm.calls[2]
+    assert "invalid" not in first_try.briefing
+    assert retry.briefing.startswith(first_try.briefing)
+    assert "Your previous output was invalid." in retry.briefing
+    assert "I forgot my Confidence." in retry.briefing  # the invalid arguments
+    assert "confidence" in retry.briefing.split("Errors:")[1]  # the validation error
+
+
+def test_invalid_output_twice_emits_run_failed_and_aborts_cleanly():
+    sink = RecordingSink()
+    with pytest.raises(DeliberationError, match="critic produced invalid output twice"):
+        run_scripted(INVALID_TWICE, sink)
+
+    assert sink.types == ["deliberation_started", "turn_completed", "run_failed"]
+    failed = sink.events[-1]
+    assert failed.type == "run_failed"
+    assert "critic" in failed.error
+
+
+def test_summarizer_invalid_twice_emits_run_failed_and_writes_no_decision():
+    script = [*SIGNAL_REJECTED_IN_ROUND_1[:-1], {}, {}]
+    sink = RecordingSink()
+    with pytest.raises(DeliberationError, match="summarizer"):
+        run_scripted(script, sink)
+
+    assert sink.types[-2:] == ["terminated", "run_failed"]
+    assert "decision_ready" not in sink.types

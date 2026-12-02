@@ -1,0 +1,92 @@
+"""The termination policy at the domain seam: Satisfaction Signal validation
+and the order of the three endings (SPEC, Round and termination)."""
+
+from deliberation.domain.termination import (
+    TerminationConfig,
+    decide_termination,
+    validate_signal,
+)
+
+DEFAULTS = TerminationConfig()  # minimum Round 2, two quiet Rounds, ceiling 6
+
+
+def test_signal_from_the_minimum_round_with_no_blocking_open_is_valid():
+    assert validate_signal(2, [], DEFAULTS) is None
+
+
+def test_signal_before_the_minimum_round_is_rejected_with_the_reason():
+    rejection = validate_signal(1, [], DEFAULTS)
+    assert rejection is not None
+    assert rejection.reasons == ("Round 1 is before the minimum Round 2",)
+
+
+def test_signal_with_blocking_open_is_rejected_naming_every_open_blocking_challenge():
+    rejection = validate_signal(4, ["C1", "C4"], DEFAULTS)
+    assert rejection is not None
+    assert rejection.reasons == ("Blocking Challenges still open: C1, C4",)
+
+
+def test_a_signal_can_be_rejected_for_both_reasons_at_once():
+    rejection = validate_signal(1, ["C2"], DEFAULTS)
+    assert rejection is not None
+    assert len(rejection.reasons) == 2
+
+
+def test_minimum_round_is_configurable():
+    assert validate_signal(2, [], TerminationConfig(min_round=3)) is not None
+    assert validate_signal(3, [], TerminationConfig(min_round=3)) is None
+
+
+def decide(round_number: int, *, signal_valid: bool = False, quiet_streak: int = 0):
+    return decide_termination(
+        round_number=round_number,
+        signal_valid=signal_valid,
+        quiet_streak=quiet_streak,
+        config=DEFAULTS,
+    )
+
+
+def test_the_deliberation_continues_when_no_ending_applies():
+    assert decide(3, quiet_streak=1) is None
+
+
+def test_a_valid_signal_ends_the_deliberation_as_satisfied():
+    ending = decide(2, signal_valid=True)
+    assert ending is not None
+    assert ending.reason == "satisfied"
+    assert "Round 2" in ending.explanation
+
+
+def test_two_quiet_rounds_end_the_deliberation_as_a_stalemate():
+    ending = decide(3, quiet_streak=2)
+    assert ending is not None
+    assert ending.reason == "stalemate"
+
+
+def test_the_round_ceiling_ends_the_deliberation():
+    ending = decide(6)
+    assert ending is not None
+    assert ending.reason == "ceiling"
+    assert "6" in ending.explanation
+
+
+def test_satisfied_wins_over_stalemate_and_ceiling():
+    ending = decide(6, signal_valid=True, quiet_streak=2)
+    assert ending is not None
+    assert ending.reason == "satisfied"
+
+
+def test_stalemate_wins_over_the_ceiling():
+    ending = decide(6, quiet_streak=2)
+    assert ending is not None
+    assert ending.reason == "stalemate"
+
+
+def test_stalemate_sensitivity_is_configurable():
+    ending = decide_termination(
+        round_number=4,
+        signal_valid=False,
+        quiet_streak=2,
+        config=TerminationConfig(quiet_rounds=3),
+    )
+    assert ending is None

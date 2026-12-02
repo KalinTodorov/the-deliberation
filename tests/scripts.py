@@ -115,3 +115,202 @@ SATISFIED_IN_ROUND_2: list[dict[str, Any]] = [
         ],
     },
 ]
+
+
+# -- builders for the shorter path scripts ------------------------------------
+
+
+def proposer(
+    *responses: dict[str, Any], new_items: list[dict[str, Any]] | None = None, message: str
+) -> dict[str, Any]:
+    return {
+        "responses": list(responses),
+        "new_items": new_items or [],
+        "message": message,
+        "confidence": confidence(),
+    }
+
+
+def critic(
+    *verdicts: dict[str, Any],
+    new_challenges: list[dict[str, Any]] | None = None,
+    message: str,
+    satisfied: bool = False,
+) -> dict[str, Any]:
+    return {
+        "verdicts": list(verdicts),
+        "new_challenges": new_challenges or [],
+        "message": message,
+        "satisfied": satisfied,
+        "confidence": confidence(),
+    }
+
+
+def item(kind: str, text: str) -> dict[str, Any]:
+    return {"kind": kind, "text": text}
+
+
+def respond(
+    challenge_id: str, action: str, argument: str, replacement: str | None = None
+) -> dict[str, Any]:
+    response = {"challenge_id": challenge_id, "action": action, "argument": argument}
+    if replacement is not None:
+        response["replacement"] = replacement
+    return response
+
+
+def verdict(challenge_id: str, action: str, note: str = "Noted.") -> dict[str, Any]:
+    return {"challenge_id": challenge_id, "action": action, "note": note}
+
+
+def raise_challenge(target: str, severity: str, challenge: str) -> dict[str, Any]:
+    return {
+        "target": target,
+        "severity": severity,
+        "challenge": challenge,
+        "scenario": f"Scenario for: {challenge}",
+        "resolution_hint": f"Resolve: {challenge}",
+    }
+
+
+OPENING = proposer(
+    new_items=[
+        item("scope_in", "Record one primary contact per country and ministry"),
+        item("assumption", "Regional coordinators maintain the records"),
+    ],
+    message="Opening proposal.",
+)
+SUMMARY: dict[str, Any] = {"summary": "A summary.", "key_tensions": [], "open_questions": []}
+
+
+# A Satisfaction Signal in Round 1 is rejected and the Deliberation continues;
+# the signal is valid in Round 2.
+SIGNAL_REJECTED_IN_ROUND_1: list[dict[str, Any]] = [
+    OPENING,
+    critic(
+        new_challenges=[raise_challenge("A1", "minor", "Coordinators lack time.")],
+        message="Looks fine already.",
+        satisfied=True,
+    ),
+    proposer(respond("C1", "defend", "Coordinators own relationships."), message="Defended A1."),
+    critic(verdict("C1", "resolve"), message="Satisfied.", satisfied=True),
+    SUMMARY,
+]
+
+# A Satisfaction Signal in Round 2 is rejected because C1 and C2 are still
+# open and blocking; both are resolved in Round 3 and the signal is valid.
+SIGNAL_REJECTED_WHILE_BLOCKING_OPEN: list[dict[str, Any]] = [
+    OPENING,
+    critic(
+        new_challenges=[
+            raise_challenge("S1", "blocking", "What happens when the contact leaves?"),
+            raise_challenge("A1", "blocking", "Coordinators lack time."),
+        ],
+        message="Two blocking challenges.",
+    ),
+    proposer(
+        respond("C1", "defend", "The record is reviewed every quarter."),
+        respond(
+            "C2",
+            "revise",
+            "A deputy shares the load.",
+            replacement="Regional coordinators and their deputies maintain the records",
+        ),
+        message="Defended S1, revised A1.",
+    ),
+    critic(
+        verdict("C1", "maintain", "Quarterly is too slow."),
+        verdict("C2", "maintain", "Deputies are not funded."),
+        message="Satisfied, I think.",
+        satisfied=True,
+    ),
+    proposer(
+        respond(
+            "C1",
+            "revise",
+            "A change trigger keeps the record current.",
+            replacement="Record one primary contact per country and ministry, "
+            "reassigned within 5 days of a role change",
+        ),
+        respond("C2", "defend", "Deputies already exist in every region."),
+        message="Revised S1, defended A1.",
+    ),
+    critic(
+        verdict("C1", "resolve"),
+        verdict("C2", "resolve"),
+        message="Satisfied.",
+        satisfied=True,
+    ),
+    SUMMARY,
+]
+
+# Round 1 raises C1 (blocking, S1) and C2 (minor, A1). Rounds 2 and 3 only
+# defend and maintain, so two quiet Rounds end it as a Stalemate in Round 3.
+STALEMATE: list[dict[str, Any]] = [
+    OPENING,
+    critic(
+        new_challenges=[
+            raise_challenge("S1", "blocking", "What happens when the contact leaves?"),
+            raise_challenge("A1", "minor", "Coordinators lack time."),
+        ],
+        message="Two challenges.",
+    ),
+    proposer(
+        respond("C1", "defend", "Departures are rare."),
+        respond("C2", "defend", "Coordinators own relationships."),
+        message="Defending both.",
+    ),
+    critic(
+        verdict("C1", "maintain", "Departures follow every election."),
+        verdict("C2", "maintain", "Twelve countries each."),
+        message="Maintained.",
+    ),
+    proposer(
+        respond("C1", "defend", "HR tells us within a week of any departure."),
+        respond("C2", "defend", "Workload is already budgeted."),
+        message="Still defending both.",
+    ),
+    critic(
+        verdict("C1", "maintain", "HR does not cover ministries."),
+        verdict("C2", "maintain", "The budget assumes six countries."),
+        message="Still maintained.",
+    ),
+    SUMMARY,
+]
+
+# With a Round Ceiling of 3, every Round changes the Ledger (a new item), so
+# neither a signal nor a Stalemate ends it: the ceiling does, with C1 open.
+CEILING_OF_3: list[dict[str, Any]] = [
+    OPENING,
+    critic(
+        new_challenges=[raise_challenge("A1", "blocking", "Coordinators lack time.")],
+        message="One blocking challenge.",
+    ),
+    proposer(
+        respond("C1", "defend", "Coordinators own relationships."),
+        new_items=[item("scope_out", "Automatic discovery of contacts from email")],
+        message="Defended A1, added X1.",
+    ),
+    critic(verdict("C1", "maintain", "Twelve countries each."), message="Maintained."),
+    proposer(
+        respond("C1", "defend", "Workload is already budgeted."),
+        new_items=[item("success_criterion", "A coordinator finds the contact in 10 seconds")],
+        message="Defended A1, added SC1.",
+    ),
+    critic(verdict("C1", "maintain", "The budget assumes six countries."), message="Maintained."),
+    SUMMARY,
+]
+
+# Output that fails the Critic's schema: no Confidence.
+INVALID_CRITIC_TURN: dict[str, Any] = {"verdicts": [], "message": "I forgot my Confidence."}
+
+# The Round 1 Critic turn is invalid once, then the retry recovers and the
+# Deliberation goes on to the valid signal in Round 2.
+INVALID_ONCE_THEN_RECOVERS: list[dict[str, Any]] = [
+    SATISFIED_IN_ROUND_2[0],
+    INVALID_CRITIC_TURN,
+    *SATISFIED_IN_ROUND_2[1:],
+]
+
+# The Round 1 Critic turn is invalid twice: the run aborts.
+INVALID_TWICE: list[dict[str, Any]] = [OPENING, INVALID_CRITIC_TURN, INVALID_CRITIC_TURN]
