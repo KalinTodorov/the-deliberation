@@ -1,0 +1,25 @@
+[importlinter]
+root_package = deliberation
+include_external_packages = True
+
+[importlinter:contract:layer-order]
+name = Layer order: dependencies point inward only
+type = layers
+layers =
+    deliberation.interfaces
+    deliberation.infrastructure
+    deliberation.application
+    deliberation.domain
+
+[importlinter:contract:no-io-in-core]
+name = No I/O frameworks in the domain or application layers
+type = forbidden
+source_modules =
+    deliberation.domain
+    deliberation.application
+forbidden_modules =
+    httpx
+    requests
+    fastapi
+    uvicorn
+    yaml
