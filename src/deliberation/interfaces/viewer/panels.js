@@ -3,7 +3,7 @@
 // always set as text, never as HTML.
 
 import { renderChart } from "./chart.js";
-import { el, ROLE_LABELS, REASON_LABELS, selectable } from "./render.js";
+import { el, ROLE_LABELS, REASON_LABELS, selectableRow } from "./render.js";
 
 const GROUPS = [
   ["scope_in", "In scope"],
@@ -54,18 +54,16 @@ function challengeRow(challenge, changed) {
 /** One Ledger entry on one line: its ID, status chip, any tags, and its text
  * cut short until the row is selected (see app.js). */
 function ledgerRow(entry, text, changed, ...tags) {
-  const line = el(
-    "button",
-    "select-line",
+  const row = selectableRow(
+    `ledger-row status-${entry.status}`,
+    entry.id,
+    `ledger-${entry.id}`,
     el("span", "ledger-id", entry.id),
     el("span", `chip ${entry.status}`, entry.status),
     tags,
     el("span", "line-text ledger-text", text),
   );
-  line.type = "button";
-  line.title = text;
-  line.dataset.focus = `ledger-${entry.id}`;
-  const row = selectable(el("li", `ledger-row status-${entry.status}`, line), entry.id, line);
+  row.title = text;
   if (changed.has(entry.id)) row.classList.add("changed");
   return row;
 }

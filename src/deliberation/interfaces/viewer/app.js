@@ -182,11 +182,12 @@ function render() {
   return latest;
 }
 
-/** Keep the newest turn in view, unless an ID is selected: the presenter is
- * following one item, and the view must not jump away from it. */
+/** Keep the newest turn in view, unless the presenter is reading: an ID is
+ * selected or a turn is expanded, and the view must not jump away from it. */
 function showLatest() {
   const latest = render();
-  if (state.selected === null) latest?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  const reading = state.selected !== null || state.expanded.size > 0;
+  if (!reading) latest?.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 
 function resetView() {
@@ -213,9 +214,15 @@ function applyView() {
 function select(id) {
   state.selected = state.selected === id ? null : id;
   applyView();
+  scrollToSelectedRow();
+}
+
+/** Bring the selected ID's Ledger row into view, if the panels are shown. */
+function scrollToSelectedRow() {
   if (state.selected === null || panelsNode.hidden) return;
-  const row = [...ledgerNode.querySelectorAll("[data-ledger-id]")].find((r) => r.dataset.ledgerId === id);
-  row?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  ledgerNode
+    .querySelector(`[data-ledger-id="${CSS.escape(state.selected)}"]`)
+    ?.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 
 function toggleTurn(key) {
@@ -255,6 +262,7 @@ const toggleTab = () => showTab(decisionNode.hidden ? "decision" : "debate");
 function togglePanels() {
   panelsNode.hidden = !panelsNode.hidden;
   panelsButton.setAttribute("aria-pressed", String(!panelsNode.hidden));
+  scrollToSelectedRow();
 }
 
 function showMessage(text) {

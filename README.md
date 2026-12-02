@@ -113,9 +113,9 @@ free or the paid models (DeepSeek V4.1 Flash 1017 for every role; the sets are
 `model_sets` in `config/engine.yaml`), then pick one of the example requests or
 type your own. Its events arrive in the same timeline a replay uses: the view
 fills in as they arrive and keeps the newest turn in view, with a ● Live badge
-in the header while the run streams. While an ID is selected, new events keep
-the selection and the view stays where it is; clear the selection to follow
-the newest turn again. While an agent works, a placeholder card
+in the header while the run streams. While an ID is selected or a turn is
+expanded, new events keep them and the view stays where it is; clear the
+selection and collapse the turns to follow the newest turn again. While an agent works, a placeholder card
 says who is writing. A failure ends on an
 error card, and the finished run is in the run picker at once, ready to replay.
 Without `OPENROUTER_API_KEY` the dialog says live runs are off and why.

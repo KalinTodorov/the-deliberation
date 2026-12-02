@@ -170,26 +170,29 @@ function turnView(turn) {
 }
 
 function actionView(action, key) {
-  const line = el(
-    "button",
-    "select-line",
+  return selectableRow(
+    `action ${action.verb}`,
+    action.id,
+    key,
     el("span", "verb", action.verb),
     el("span", "ledger-id", action.id),
     action.severity ? el("span", `severity ${action.severity}`, action.severity) : null,
     action.target ? el("span", "target", `on ${action.target}`) : null,
     action.text ? el("span", "line-text", action.text) : null,
   );
-  line.type = "button";
-  line.dataset.focus = key;
-  return selectable(el("li", `action ${action.verb}`, line), action.id, line);
 }
 
-/** Mark `node` as carrying a Ledger ID that `button` selects (see app.js). */
-export function selectable(node, id, button) {
-  node.dataset.ledgerId = id;
-  button.dataset.select = id;
-  button.setAttribute("aria-pressed", "false");
-  return node;
+/** A list row carrying a Ledger ID: one line, a button that selects the ID
+ * (see app.js). `focus` names the button, so a redraw can keep its focus. */
+export function selectableRow(className, id, focus, ...children) {
+  const line = el("button", "select-line", children);
+  line.type = "button";
+  line.dataset.focus = focus;
+  line.dataset.select = id;
+  line.setAttribute("aria-pressed", "false");
+  const row = el("li", className, line);
+  row.dataset.ledgerId = id;
+  return row;
 }
 
 function violationView(violation) {
