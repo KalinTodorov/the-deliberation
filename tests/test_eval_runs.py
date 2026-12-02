@@ -102,7 +102,7 @@ def test_a_completed_run_is_deliberated_then_graded():
 SECOND = RIGHT_CONTACT.model_copy(update={"name": "second", "title": "Second request"})
 
 
-def test_an_aborted_run_is_reported_failed_and_left_out_of_the_totals():
+def test_an_aborted_deliberation_is_reported_failed_and_left_out_of_the_totals():
     refused = LlmError("OpenRouter refused the call: 402 Insufficient credits")
     llm = ScriptedLlm([refused, *SATISFIED_IN_ROUND_2, graded("missed", "surfaced")], USAGE)
 
@@ -164,3 +164,16 @@ def test_up_to_jobs_runs_happen_at_once_and_results_keep_the_requests_order():
     assert [r.name for r in results] == ["right-contact", "second", "third"]
     assert [r.status for r in results] == ["graded"] * 3
     assert sorted(progress) == ["right-contact", "second", "third"]
+
+
+def test_an_unexpected_error_in_one_deliberation_fails_that_request_only():
+    llm = ScriptedLlm(
+        [RuntimeError("socket closed"), *SATISFIED_IN_ROUND_2, graded("surfaced", "surfaced")],
+        USAGE,
+    )
+
+    (failed, done), _, _ = evaluate(llm, RIGHT_CONTACT, SECOND)
+
+    assert failed.status == "run_failed"
+    assert failed.error == "unexpected RuntimeError: socket closed"
+    assert done.status == "graded"

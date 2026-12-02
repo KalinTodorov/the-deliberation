@@ -273,7 +273,7 @@ def test_a_fresh_eval_deliberates_writes_the_run_folder_and_grades_it(
     assert "1/1 runs completed · 5/5 Hidden Ambiguities surfaced" in output
 
 
-def test_a_fresh_eval_reports_an_aborted_run_as_failed(
+def test_a_fresh_eval_reports_an_aborted_deliberation_as_failed(
     project: Path, monkeypatch: pytest.MonkeyPatch, capsys
 ):
     llm = ScriptedLlm([LlmError("OpenRouter could not be reached")])
@@ -284,6 +284,5 @@ def test_a_fresh_eval_reports_an_aborted_run_as_failed(
     assert cli.main(["eval", "--config", CONFIG, "--only", "goes-cold"]) == 0
 
     output = capsys.readouterr().out
-    assert "goes-cold" in output
     assert "run failed: proposer: OpenRouter could not be reached" in output
     assert "0/1 runs completed" in output

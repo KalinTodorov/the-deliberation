@@ -105,17 +105,26 @@ class EvalService:
     def _run_and_grade_one(
         self, expectation: Expectation, system_context: str, record: RecordRun
     ) -> RequestResult:
-        run_id, sinks = record(expectation)
-        service = DeliberationService(self._llm, self._prompts, sinks, self._config)
+        """One request, deliberated then graded. Whatever stops its
+        Deliberation, even an unexpected error, fails this request only: the
+        others still run, and the Eval still writes its report."""
+        run_id = ""
         try:
+            run_id, sinks = record(expectation)
+            service = DeliberationService(self._llm, self._prompts, sinks, self._config)
             document = service.run(expectation.request, system_context)
-        except DeliberationError as error:
+        except Exception as error:
+            message = (
+                str(error)
+                if isinstance(error, DeliberationError)
+                else f"unexpected {type(error).__name__}: {error}"
+            )
             return RequestResult(
                 name=expectation.name,
                 title=expectation.title,
                 run_id=run_id,
                 status="run_failed",
-                error=str(error),
+                error=message,
                 models=self._config.models(),
                 target_question=expectation.target_question,
             )

@@ -9,6 +9,8 @@ from deliberation.domain.evaluation import EvalReport, Headline, RequestResult
 
 REPORT_JSON = "report.json"
 REPORT_MARKDOWN = "report.md"
+# How a request that was not graded is named, in the terminal and the report.
+FAILED = {"run_failed": "Run failed", "grading_failed": "Grading failed"}
 
 
 def new_eval_folder(evals_dir: Path, now: datetime) -> Path:
@@ -36,10 +38,8 @@ def result_line(result: RequestResult) -> str:
     """One line on how one request went, as the terminal shows it, e.g.
     ``goes-cold (<run ID>): 4/5 surfaced (1 partly, 0 missed) · Target
     Question reached``."""
-    if result.status == "run_failed":
-        outcome = f"run failed: {result.error}"
-    elif result.status == "grading_failed":
-        outcome = f"grading failed: {result.error}"
+    if result.status in FAILED:
+        outcome = f"{FAILED[result.status].lower()}: {result.error}"
     else:
         kinds = [a.verdict for a in result.ambiguities]
         target = result.target_verdict
@@ -74,7 +74,7 @@ def _request(result: RequestResult) -> list[str]:
         "",
     ]
     if result.status != "graded":
-        label = "Run failed" if result.status == "run_failed" else "Grading failed"
+        label = FAILED[result.status]
         return [*lines, f"**{label}:** {result.error or 'no error recorded'}", ""]
     lines += [
         "| # | Hidden Ambiguity | Verdict | Evidence | Reason |",

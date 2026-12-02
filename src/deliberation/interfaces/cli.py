@@ -12,9 +12,9 @@ and grades each against its Hidden Ambiguities and Target Question, or with
     uv run deliberation eval --grade 20261202-215334-the-crm-should-alert-us
 
 Setup problems (no API key, no request, a bad setting, an unknown run,
-request name or model set) are
-reported before any model is called, with exit code 2. A Deliberation that
-aborts exits with 1.
+request name or model set) are reported before any model is called, with
+exit code 2. A Deliberation that aborts exits with 1 from ``run``; in an Eval
+it is reported as failed and the others go on.
 """
 
 import argparse
@@ -91,7 +91,7 @@ def _parser() -> argparse.ArgumentParser:
         "--model-set", help="debate on this configured model set instead of the configured models"
     )
     evaluate.add_argument(
-        "--jobs", type=int, default=4, help="Deliberations run at once (default 4)"
+        "--jobs", type=int, default=4, help="how many Deliberations at once (default 4)"
     )
     evaluate.add_argument(
         "--grade",
