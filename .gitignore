@@ -7,7 +7,8 @@ __pycache__/
 .import_linter_cache/
 .env
 .qwen/
-
+.docs/
+.scratch/
 # Live runs are local; curated golden runs live in runs/samples/ and are committed.
 runs/*
 !runs/samples/
