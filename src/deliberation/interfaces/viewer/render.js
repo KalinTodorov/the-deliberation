@@ -185,7 +185,7 @@ function actionView(action, key) {
 /** A list row carrying a Ledger ID: one line, a button that selects the ID
  * (see app.js). `focus` names the button, so a redraw can keep its focus. */
 export function selectableRow(className, id, focus, ...children) {
-  const line = el("button", "select-line", children);
+  const line = el("button", "select-line", ...children);
   line.type = "button";
   line.dataset.focus = focus;
   line.dataset.select = id;
