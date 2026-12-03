@@ -48,7 +48,7 @@ from deliberation.interfaces.composition import grade_runs, run_and_grade, run_d
 RUNS_DIR = Path("runs")
 PRESETS_DIR = Path("inputs")
 EVALS_DIR = Path("evals")
-EXAMPLE_REQUESTS = Path("docs/example-requests.md")
+EXAMPLE_REQUESTS = Path("config/example-requests.md")
 
 
 def _add_settings_arguments(parser: argparse.ArgumentParser) -> None:

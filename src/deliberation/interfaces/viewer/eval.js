@@ -89,7 +89,7 @@ function gradeView(graded, actions) {
       "p",
       "prose",
       "The Grader reads the Decision Document, not the debate, and checks it against the ",
-      "Hidden Ambiguities and the Target Question that docs/example-requests.md sets for ",
+      "Hidden Ambiguities and the Target Question that config/example-requests.md sets for ",
       "this Feature Request. It takes no part in the Deliberation.",
     ),
     actions,

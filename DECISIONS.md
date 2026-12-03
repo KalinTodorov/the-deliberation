@@ -1,7 +1,7 @@
 # Decisions
 
-Terms follow [`GLOSSARY.md`](GLOSSARY.md). Run IDs refer to
-[`docs/tuning-log.md`](docs/tuning-log.md), which holds the evidence.
+Terms follow [`GLOSSARY.md`](GLOSSARY.md). Run IDs refer to the local tuning
+log, which holds the evidence.
 
 ## 1. Prompt design
 
@@ -78,7 +78,7 @@ show that path; validation guarantees a valid ending rather than hoping for one.
 ended, reads only the finished Decision Document, and has no say in how any
 debate ends; the Critic still gives the signal and the engine still checks it.
 What it judges is fixed before the run: the Hidden Ambiguities and Target
-Question that `docs/example-requests.md` sets for each example request. Every
+Question that `config/example-requests.md` sets for each example request. Every
 verdict quotes its evidence from the document, so a reviewer can check the
 Grader rather than trust it, and a failed grading is reported apart, never as
 "missed". The Grader is DeepSeek V4.1 Flash at temperature 0, another family

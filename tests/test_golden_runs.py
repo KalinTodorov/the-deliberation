@@ -1,6 +1,6 @@
 """The committed golden runs (ticket 11): real runs of the three example
 requests, kept exactly as the engine wrote them. Their quality is judged in
-docs/tuning-log.md; this proves they are complete, unedited and replayable."""
+the local tuning log; this proves they are complete, unedited and replayable."""
 
 from pathlib import Path
 

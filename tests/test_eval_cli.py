@@ -30,7 +30,7 @@ def project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.delenv(API_KEY_VARIABLE, raising=False)
     monkeypatch.setattr(cli, "RUNS_DIR", ROOT / "runs")
     monkeypatch.setattr(cli, "PRESETS_DIR", ROOT / "inputs")
-    monkeypatch.setattr(cli, "EXAMPLE_REQUESTS", ROOT / "docs" / "example-requests.md")
+    monkeypatch.setattr(cli, "EXAMPLE_REQUESTS", ROOT / "config" / "example-requests.md")
     monkeypatch.setattr(cli, "EVALS_DIR", tmp_path / "evals")
     monkeypatch.setattr(cli, "OpenRouterClient", no_model_calls)
     return tmp_path

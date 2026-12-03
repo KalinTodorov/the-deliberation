@@ -1,5 +1,5 @@
 """The expectations of the 21 example Feature Requests, read straight from
-docs/example-requests.md (SPEC user story 11): the real file is the test data."""
+config/example-requests.md (SPEC user story 11): the real file is the test data."""
 
 from pathlib import Path
 
@@ -10,7 +10,7 @@ from deliberation.infrastructure.expectations import load_expectations
 from deliberation.infrastructure.inputs import read_request_file
 
 ROOT = Path(__file__).resolve().parent.parent
-EXAMPLES = ROOT / "docs" / "example-requests.md"
+EXAMPLES = ROOT / "config" / "example-requests.md"
 INPUTS = ROOT / "inputs"
 
 

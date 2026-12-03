@@ -5,12 +5,9 @@ A two-agent system that turns a vague **Feature Request** into a structured
 between a **Proposer** and a **Critic**, communicating through a shared
 **Ledger** of identified items.
 
-Built against [`docs/task.txt`](docs/task.txt) — the original assessment brief,
-kept verbatim. See [`docs/SPEC.md`](docs/SPEC.md) for the full specification,
-[`GLOSSARY.md`](GLOSSARY.md) for the vocabulary, [`docs/adr/`](docs/adr) for
-the architectural decisions, [`DECISIONS.md`](DECISIONS.md) for why the system is
-built this way, and [`docs/architecture.md`](docs/architecture.md) for its
-components, event flow and dependency rule.
+Built against the client's original assessment brief, kept verbatim with the
+project. See [`GLOSSARY.md`](GLOSSARY.md) for the vocabulary and
+[`DECISIONS.md`](DECISIONS.md) for why the system is built this way.
 
 ## Quickstart
 
@@ -37,10 +34,6 @@ cp .env.example .env    # Windows: copy .env.example .env — then set OPENROUTE
 uv run deliberation run --request-file inputs/goes-cold.md
 ```
 
-Rehearsing the five-minute demo? [`docs/demo-script.md`](docs/demo-script.md)
-is the talk track, with the exact moments to pause on, a fallback plan and
-likely interviewer questions.
-
 ## Running a Deliberation
 
 Copy `.env.example` to `.env` and set `OPENROUTER_API_KEY` (or export it), then:
@@ -53,7 +46,8 @@ uv run deliberation run "The CRM should alert us when our relationship with a co
 The Feature Request is taken from the argument, then `--request-file` (a
 leading Markdown heading is ignored), then the `DELIBERATION_REQUEST`
 environment variable. `inputs/` holds 21 example requests: the three from
-the brief and 18 more against the same System Context (`docs/example-requests.md`
+the brief and 18 more against the same System Context
+([`config/example-requests.md`](config/example-requests.md)
 lists each with the ambiguity it hides and the question it should raise).
 
 Everything else comes from `config/engine.yaml`: the System Context document,
@@ -113,7 +107,7 @@ Ledger rows are buttons, so `Tab` and `Enter` or `Space` work too.
 ![The viewer showing the "goes cold" golden run's current state: the finished
 debate with the Proposer's card in blue and the Critic's in amber, the full
 5 → 0 Disagreement Score chart, and the final Ledger with S1 marked
-revised](docs/images/viewer-golden-run.png)
+revised](assets/viewer-golden-run.png)
 
 **Live run** (or `N`) starts a new Deliberation from the browser: choose the
 free or the paid models (DeepSeek V4.1 Flash 1017 for every role; the sets are
@@ -163,8 +157,8 @@ data. Run IDs must match the folder-name pattern, so they can't reach outside
 `deliberation eval` measures the prompts instead of reading runs by eye. It
 deliberates the 21 example requests anew, each into its normal run folder,
 then the Grader grades each Decision Document against what
-`docs/example-requests.md` says a good Deliberation of that request should
-bring out:
+[`config/example-requests.md`](config/example-requests.md) says a good
+Deliberation of that request should bring out:
 
 ```bash
 uv run deliberation eval                                  # all 21, 4 at a time
@@ -214,8 +208,7 @@ the code: `proposer.md`, `critic.md` and `summarizer.md` state the role's
 incentives, its quality bar and good and bad examples of a turn. The briefing
 each call receives carries only that Round's facts (the Ledger, the open
 Challenges, the other agent's latest turn); `tests/test_prompts.py` holds that
-line. `docs/tuning-log.md` records how the prompts were tuned on real runs:
-what each run showed, what changed and why, and the effect.
+line.
 
 ## Quality gates
 
@@ -281,7 +274,7 @@ sections:
 
 ![The Decision Document tab at the end of the "goes cold" golden run: the
 Termination Reason banner, the Summary, and the score chart showing the full
-5 → 0 trajectory](docs/images/decision-document.png)
+5 → 0 trajectory](assets/decision-document.png)
 
 - **Header** — the Feature Request, the Termination Reason with its
   explanation, and the number of Rounds.

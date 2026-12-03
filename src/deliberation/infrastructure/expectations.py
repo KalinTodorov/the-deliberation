@@ -1,4 +1,4 @@
-"""Reads the Eval's expectations from ``docs/example-requests.md``, the one
+"""Reads the Eval's expectations from ``config/example-requests.md``, the one
 source of truth (SPEC user story 11). Each section looks like::
 
     ## 3. Relationship health — `goes-cold.md`
