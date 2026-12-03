@@ -9,6 +9,7 @@ __pycache__/
 .qwen/
 .docs/
 .scratch/
+docs/
 # Live runs are local; curated golden runs live in runs/samples/ and are committed.
 runs/*
 !runs/samples/
