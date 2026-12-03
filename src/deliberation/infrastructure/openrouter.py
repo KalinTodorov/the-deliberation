@@ -3,6 +3,10 @@
 Every call forces the role's tool, and routes only to providers that support
 every parameter sent, so a provider that would ignore the tool or the
 temperature is never picked.
+
+Transient failures (a dropped connection, a rate limit, an overloaded server)
+are retried with exponential backoff; permanent refusals fail at once. Schema
+violations are never retried here — the service re-asks those with feedback.
 """
 
 import json
@@ -16,6 +20,8 @@ from deliberation.application.ports import InvalidOutputError, LlmError, LlmResp
 from deliberation.domain.events import Usage
 
 API_URL = "https://openrouter.ai/api/v1/chat/completions"
+BACKOFF_SECONDS = (1.0, 2.0, 4.0)
+MAX_ATTEMPTS = len(BACKOFF_SECONDS) + 1
 
 
 def inline_refs(schema: dict[str, Any]) -> dict[str, Any]:
@@ -48,10 +54,12 @@ class OpenRouterClient:
         api_key: str,
         http: httpx.Client | None = None,
         clock: Callable[[], float] = time.monotonic,
+        sleep: Callable[[float], None] = time.sleep,
     ) -> None:
         self._api_key = api_key
         self._http = http or httpx.Client(timeout=120.0)
         self._clock = clock
+        self._sleep = sleep
 
     def complete(
         self,
@@ -80,18 +88,26 @@ class OpenRouterClient:
             "provider": {"require_parameters": True},
         }
         started = self._clock()
-        try:
-            response = self._http.post(
-                API_URL, json=payload, headers={"Authorization": f"Bearer {self._api_key}"}
-            )
-        except httpx.HTTPError as error:
-            raise LlmError(f"OpenRouter could not be reached: {error}") from error
+        for attempt in range(MAX_ATTEMPTS):
+            try:
+                response = self._http.post(
+                    API_URL, json=payload, headers={"Authorization": f"Bearer {self._api_key}"}
+                )
+            except httpx.HTTPError as error:
+                if attempt == MAX_ATTEMPTS - 1:
+                    raise LlmError(f"OpenRouter could not be reached: {error}") from error
+                self._sleep(BACKOFF_SECONDS[attempt])
+                continue
+            body = _json_body(response)
+            if response.is_error or "error" in body:
+                if not _retryable(response, body) or attempt == MAX_ATTEMPTS - 1:
+                    raise LlmError(
+                        f"OpenRouter refused the call to {model}: {_error_message(response, body)}"
+                    )
+                self._sleep(BACKOFF_SECONDS[attempt])
+                continue
+            break
         latency_ms = round((self._clock() - started) * 1000)
-        body = _json_body(response)
-        if response.is_error or "error" in body:
-            raise LlmError(
-                f"OpenRouter refused the call to {model}: {_error_message(response, body)}"
-            )
         usage = _usage(body, latency_ms)
         try:
             call = body["choices"][0]["message"]["tool_calls"][0]["function"]
@@ -128,6 +144,16 @@ def _json_body(response: httpx.Response) -> dict[str, Any]:
     except ValueError:
         return {}
     return body if isinstance(body, dict) else {}
+
+
+def _retryable(response: httpx.Response, body: dict[str, Any]) -> bool:
+    """Rate limits and server overloads may succeed on the next attempt; a bad
+    key or empty credits never will. A provider can fail mid-call with status
+    200 and an error body, so the body's code decides there."""
+    code: Any = response.status_code
+    if code == 200 and isinstance(body.get("error"), dict):
+        code = body["error"].get("code", code)
+    return code == 429 or (isinstance(code, int) and code >= 500)
 
 
 def _error_message(response: httpx.Response, body: dict[str, Any]) -> str:

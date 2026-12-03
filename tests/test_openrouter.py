@@ -129,6 +129,102 @@ def test_usage_a_provider_leaves_empty_counts_as_zero():
     assert complete(client).usage == Usage(prompt_tokens=50, latency_ms=1250)
 
 
+class Flaky:
+    """A transport playing a script of outcomes: an Exception is raised,
+    an httpx.Response is returned."""
+
+    def __init__(self, *outcomes: httpx.Response | Exception) -> None:
+        self.outcomes = list(outcomes)
+        self.requests: list[httpx.Request] = []
+
+    def __call__(self, request: httpx.Request) -> httpx.Response:
+        self.requests.append(request)
+        outcome = self.outcomes.pop(0)
+        if isinstance(outcome, Exception):
+            raise outcome
+        return outcome
+
+
+def retry_client(
+    *outcomes: httpx.Response | Exception,
+) -> tuple[OpenRouterClient, Flaky, list[float]]:
+    flaky = Flaky(*outcomes)
+    http = httpx.Client(transport=httpx.MockTransport(flaky))
+    ticks = iter([10.0, 11.25])
+    sleeps: list[float] = []
+    client = OpenRouterClient(
+        api_key="sk-test", http=http, clock=lambda: next(ticks), sleep=sleeps.append
+    )
+    return client, flaky, sleeps
+
+
+def test_a_dropped_connection_is_retried_with_backoff():
+    client, flaky, sleeps = retry_client(
+        httpx.ConnectError("connection reset"), httpx.Response(200, json=completion())
+    )
+    assert complete(client).arguments == TOOL_ARGUMENTS
+    assert len(flaky.requests) == 2
+    assert sleeps == [1.0]
+
+
+def test_rate_limits_and_server_errors_are_retried():
+    client, flaky, sleeps = retry_client(
+        httpx.Response(429, json={"error": {"code": 429, "message": "Slow down"}}),
+        httpx.Response(503, json={"error": {"code": 503, "message": "Overloaded"}}),
+        httpx.Response(200, json=completion()),
+    )
+    assert complete(client).arguments == TOOL_ARGUMENTS
+    assert len(flaky.requests) == 3
+    assert sleeps == [1.0, 2.0]
+
+
+def test_a_provider_failure_mid_call_with_a_server_code_is_retried():
+    client, flaky, sleeps = retry_client(
+        httpx.Response(200, json={"error": {"code": 502, "message": "Provider failed"}}),
+        httpx.Response(200, json=completion()),
+    )
+    assert complete(client).arguments == TOOL_ARGUMENTS
+    assert len(flaky.requests) == 2
+    assert sleeps == [1.0]
+
+
+def test_retries_give_up_after_the_last_attempt():
+    outcomes = [httpx.Response(503, text="Overloaded") for _ in range(4)]
+    client, flaky, sleeps = retry_client(*outcomes)
+    with pytest.raises(LlmError, match="503"):
+        complete(client)
+    assert len(flaky.requests) == 4
+    assert sleeps == [1.0, 2.0, 4.0]
+
+
+def test_a_connection_that_never_recovers_is_reported_after_the_last_attempt():
+    outcomes = [httpx.ConnectError("connection reset") for _ in range(4)]
+    client, flaky, sleeps = retry_client(*outcomes)
+    with pytest.raises(LlmError, match="could not be reached"):
+        complete(client)
+    assert len(flaky.requests) == 4
+    assert sleeps == [1.0, 2.0, 4.0]
+
+
+def test_a_permanent_refusal_is_not_retried():
+    client, flaky, sleeps = retry_client(
+        httpx.Response(402, json={"error": {"code": 402, "message": "Insufficient credits"}})
+    )
+    with pytest.raises(LlmError, match="Insufficient credits"):
+        complete(client)
+    assert len(flaky.requests) == 1
+    assert sleeps == []
+
+
+def test_invalid_output_is_not_retried_but_left_to_the_services_re_ask():
+    reply = {"choices": [{"message": {"role": "assistant", "content": "Sure!"}}]}
+    client, flaky, sleeps = retry_client(httpx.Response(200, json=reply))
+    with pytest.raises(InvalidOutputError, match="did not call the tool"):
+        complete(client)
+    assert len(flaky.requests) == 1
+    assert sleeps == []
+
+
 def test_sends_the_tool_schema_with_its_references_inlined():
     client, recorder = client_for(httpx.Response(200, json=completion()))
     complete(client)
