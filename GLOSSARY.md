@@ -110,3 +110,21 @@ _Avoid_: Report, summary, spec
 **Open Question**:
 A matter the **Deliberation** could not settle and that requires human input. It is **Contested** when it comes from a **Challenge** still open at a **Stalemate** or the **Round Ceiling**, as opposed to one deliberately **Escalated**.
 _Avoid_: TODO, unresolved issue
+
+## Evaluation
+
+**Eval**:
+The grading of a set of **Deliberations** against the **Hidden Ambiguities** and **Target Questions** of their **Feature Requests**.
+_Avoid_: Benchmark, test run
+
+**Hidden Ambiguity**:
+A gap in a **Feature Request** that a good **Deliberation** should bring out, whether it ends settled in the **Decision Document** or left as an **Open Question**.
+_Avoid_: Gap, issue, expectation
+
+**Target Question**:
+The one decision a good **Deliberation** of a given **Feature Request** should reach. Not an **Open Question**: it is the yardstick, set before the run.
+_Avoid_: Key question, expected question
+
+**Grader**:
+The role that grades a finished **Deliberation** in an **Eval**; it takes no part in the debate and has no say in how it ends.
+_Avoid_: Judge, evaluator
