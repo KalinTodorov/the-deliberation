@@ -30,15 +30,24 @@ Then open http://127.0.0.1:8000 and pick a run. The nine sample runs in
 `runs/samples/` are real, unedited debates, one for each example request,
 each with its grade.
 
-**Run a live Deliberation:**
+**Run a live Deliberation (needs an OpenRouter API key):**
+
+A live debate calls real models, so it needs an
+[OpenRouter API key](https://openrouter.ai/keys); a free account is enough for
+the default free models. Grading a run and the Eval need the key too. Without
+it, only the sample runs can be replayed.
+
+For live debates, copy `.env.example` to `.env` and set `OPENROUTER_API_KEY`
+(or export it), then:
 
 ```bash
-cp .env.example .env    # Windows: copy .env.example .env, then set OPENROUTER_API_KEY
 uv run deliberation run --request-file inputs/goes-cold.md
 uv run deliberation run "The CRM should alert us when our relationship with a country goes cold."
 ```
 
-Or press **Live run** (`N`) in the viewer. `inputs/` holds 9 example requests
+Or start `uv run deliberation serve` and press **Live run** (`N`) in the
+viewer. The key is read when the server starts, so restart it after setting
+the key. `inputs/` holds 9 example requests
 against a government CRM; [`config/example-requests.md`](config/example-requests.md)
 lists the ambiguity each one hides.
 

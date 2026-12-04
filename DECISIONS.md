@@ -104,4 +104,12 @@ uv sync --all-extras
 uv run deliberation serve
 ```
 
-Then open http://127.0.0.1:8000.
+Then open http://127.0.0.1:8000. The sample runs replay without an API key.
+
+For live debates, copy `.env.example` to `.env` and set `OPENROUTER_API_KEY` (or export it), then:
+
+```
+uv run deliberation run --request-file inputs/goes-cold.md
+```
+
+A live debate calls real models, so it needs an [OpenRouter API key](https://openrouter.ai/keys). Grading a run and the Eval need it too.
