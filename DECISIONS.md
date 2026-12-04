@@ -35,7 +35,7 @@ A Challenge is either:
 
 Each one is either open (nobody has dealt with it yet) or closed (resolved, withdrawn, etc.). The Critic can raise at most 5 Challenges per round.
 
-A debate runs for a minimum of 2–3 rounds.
+A debate runs for a minimum of 3 rounds.
 
 The system context for the agents is a government CRM.
 
