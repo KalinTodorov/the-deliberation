@@ -1,16 +1,19 @@
 """The Decision Document, assembled deterministically from the Ledger and
-scores. The Summarizer contributes only prose (summary, key tensions, draft
-Open Questions); every fact and fate comes from the Ledger, so nothing can be
-invented or dropped (SPEC, ticket 02).
+scores. The Summarizer contributes only prose (title, summary, key decisions,
+quoted tensions, delivery notes, draft Open Questions); every fact, fate and
+outcome comes from the Ledger, so nothing can be invented or dropped (SPEC,
+ticket 02).
 """
 
-from pydantic import BaseModel, Field
+from typing import Any
+
+from pydantic import BaseModel, Field, field_validator
 
 from deliberation.domain.events import Usage
 from deliberation.domain.ledger import Challenge, Fate, Ledger, ProposalItem
 from deliberation.domain.scoring import RoundScore
 from deliberation.domain.termination import Termination, TerminationReason
-from deliberation.domain.turns import Severity, SummarizerOutput
+from deliberation.domain.turns import DraftTension, Severity, SummarizerOutput
 
 
 class RevisionEntry(BaseModel):
@@ -64,10 +67,23 @@ class OpenQuestion(BaseModel):
     critic_position: str | None = None
 
 
+class TensionEntry(BaseModel):
+    """A disagreement quoted by the Summarizer; its target and outcome come
+    from the Ledger, so the reader sees how it actually ended."""
+
+    challenge_id: str
+    target: str | None
+    critic: str
+    proposer: str
+    outcome: str
+
+
 class TrajectoryPoint(BaseModel):
     round: int
     score: int
     delta: int | None
+    proposer_confidence: float | None = None
+    critic_confidence: float | None = None
 
 
 class RunStats(BaseModel):
@@ -79,20 +95,38 @@ class RunStats(BaseModel):
 
 class DecisionDocument(BaseModel):
     request: str
+    title: str = ""
     termination_reason: TerminationReason
     termination_explanation: str
     rounds: int
     summary: str
+    key_decisions: list[str] = Field(default_factory=list)
     scope_in: list[ScopeEntry]
     scope_out: list[ScopeEntry]
     assumptions: list[AssumptionEntry]
     success_criteria: list[SuccessCriterionEntry]
     rejected: list[RejectedEntry]
     open_questions: list[OpenQuestion]
-    key_tensions: list[str]
+    key_tensions: list[TensionEntry]
+    delivery_notes: list[str] = Field(default_factory=list)
     trajectory: list[TrajectoryPoint]
     confidence_gaps: list[str]
+    models: dict[str, str] = Field(default_factory=dict)
     run_stats: RunStats
+
+    @field_validator("key_tensions", mode="before")
+    @classmethod
+    def _legacy_tensions(cls, value: Any) -> Any:
+        """Documents written before tensions were structured hold each one as a
+        single quoted line; keep them readable rather than unloadable."""
+        if not isinstance(value, list):
+            return value
+        return [
+            {"challenge_id": "", "target": None, "critic": t, "proposer": "", "outcome": ""}
+            if isinstance(t, str)
+            else t
+            for t in value
+        ]
 
 
 def _provenance(item: ProposalItem, ledger: Ledger) -> Provenance:
@@ -129,6 +163,40 @@ def _open_question(challenge: Challenge, drafts: dict[str, str]) -> OpenQuestion
     )
 
 
+def _outcome(challenge: Challenge, ledger: Ledger) -> str:
+    """How a Challenge ended, in words, from the Ledger alone."""
+    if challenge.status == "escalated":
+        return f"Escalated: {challenge.deciding_role or 'the product owner'} decides"
+    if challenge.status == "contested":
+        return "Contested: unresolved, both positions go to the decision owner"
+    if challenge.status == "open":
+        return "Open"
+    added = [i.id for i in ledger.items.values() if i.answers_challenge == challenge.id]
+    with_added = f", adding {', '.join(added)}" if added else ""
+    if challenge.proposer_action == "revise" and challenge.target:
+        return f"Resolved: the Proposer revised {challenge.target}{with_added}"
+    if challenge.proposer_action == "concede":
+        withdrawn = f"; {challenge.target} withdrawn" if challenge.target else ""
+        return f"Resolved: the Proposer conceded{withdrawn}{with_added}"
+    if challenge.proposer_action == "defend":
+        held = challenge.target or "its position"
+        return f"Resolved: the Proposer's defence of {held} was accepted{with_added}"
+    return f"Resolved{with_added}"
+
+
+def _tension(draft: DraftTension, ledger: Ledger) -> TensionEntry | None:
+    challenge = ledger.challenges.get(draft.challenge_id)
+    if challenge is None:  # a Challenge the Summarizer invented
+        return None
+    return TensionEntry(
+        challenge_id=challenge.id,
+        target=challenge.target,
+        critic=draft.critic,
+        proposer=draft.proposer,
+        outcome=_outcome(challenge, ledger),
+    )
+
+
 def assemble(
     *,
     request: str,
@@ -138,6 +206,7 @@ def assemble(
     termination: Termination,
     usages: list[Usage],
     duration_ms: int,
+    models: dict[str, str] | None = None,
 ) -> DecisionDocument:
     items = list(ledger.items.values())
     scope_in = [
@@ -172,6 +241,7 @@ def assemble(
         if c.status in ("escalated", "contested")
     ]
     questions.sort(key=lambda q: (q.severity != "blocking", q.challenge_id))
+    tensions = [t for d in summarizer.key_tensions if (t := _tension(d, ledger)) is not None]
     gaps = [g for s in scores for g in s.confidence_gaps]
     stats = RunStats(
         prompt_tokens=sum(u.prompt_tokens for u in usages),
@@ -181,18 +251,31 @@ def assemble(
     )
     return DecisionDocument(
         request=request,
+        title=summarizer.title,
         termination_reason=termination.reason,
         termination_explanation=termination.explanation,
         rounds=ledger.round,
         summary=summarizer.summary,
+        key_decisions=summarizer.key_decisions,
         scope_in=scope_in,
         scope_out=scope_out,
         assumptions=assumptions,
         success_criteria=criteria,
         rejected=rejected,
         open_questions=questions,
-        key_tensions=summarizer.key_tensions,
-        trajectory=[TrajectoryPoint(round=s.round, score=s.score, delta=s.delta) for s in scores],
+        key_tensions=tensions,
+        delivery_notes=summarizer.delivery_notes,
+        trajectory=[
+            TrajectoryPoint(
+                round=s.round,
+                score=s.score,
+                delta=s.delta,
+                proposer_confidence=s.proposer_confidence,
+                critic_confidence=s.critic_confidence,
+            )
+            for s in scores
+        ],
         confidence_gaps=gaps,
+        models=models or {},
         run_stats=stats,
     )

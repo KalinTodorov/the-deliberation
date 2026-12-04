@@ -480,7 +480,22 @@ summary.panel-title { cursor: pointer; margin: 0; }
 .question dt { font-weight: 700; color: var(--muted); }
 .question dd { margin: 0; }
 
-.trajectory { font-size: 0.85rem; max-width: 26rem; }
+.trajectory { font-size: 0.85rem; max-width: 38rem; margin-top: 0.6rem; }
+.doc-facts {
+  display: grid; grid-template-columns: auto 1fr; gap: 0.3rem 1rem; margin: 0;
+  padding: 0.6rem 0.8rem; border-left: 4px solid var(--muted); font-size: 0.85rem;
+}
+.doc-facts.satisfied { border-color: var(--green); }
+.doc-facts.stalemate { border-color: var(--violet); }
+.doc-facts.ceiling { border-color: #9a3412; }
+.doc-facts dt { font-weight: 700; color: var(--muted); }
+.doc-facts dd { margin: 0; }
+.decisions { list-style: decimal; }
+.tensions { display: grid; gap: 0.75rem; }
+.tension blockquote { margin: 0.4rem 0; padding-left: 0.8rem; border-left: 3px solid var(--muted); font-size: 0.9rem; }
+.tension blockquote p { margin: 0.25rem 0; }
+.tension .muted { color: var(--muted); font-size: 0.8rem; }
+.tension-outcome { margin: 0; font-size: 0.85rem; font-weight: 600; }
 .trajectory th, .trajectory td, .trajectory .number { text-align: center; }
 
 /* The Eval tab: a run's grade against its Hidden Ambiguities and Target Question */
@@ -586,6 +601,24 @@ summary.panel-title { cursor: pointer; margin: 0; }
 .model-set-name { font-weight: 600; }
 .model-set-models { grid-column: 2; font-size: 0.7rem; color: var(--muted); }
 .model-sets:disabled .model-set { opacity: 0.5; cursor: not-allowed; }
+.model-picks { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.5rem; }
+.model-picks label {
+  flex: 1 1 14rem;
+  display: grid;
+  gap: 0.2rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.model-picks select {
+  font: inherit;
+  font-weight: normal;
+  border: 2px solid var(--line);
+  border-radius: 8px;
+  padding: 0.35rem 0.5rem;
+  background: var(--card);
+  color: inherit;
+}
+.model-picks select:disabled { opacity: 0.7; }
 .live-models { font-size: 0.75rem; color: var(--muted); }
 .live-models:empty { display: none; }
 .presets { display: flex; flex-wrap: wrap; gap: 0.5rem; }
@@ -606,3 +639,8 @@ summary.panel-title { cursor: pointer; margin: 0; }
 .primary { background: var(--blue); border-color: var(--blue); color: #fff; font-weight: 600; }
 .primary:hover { background: #1e40af; }
 button:disabled, textarea:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* The Eval tab's debate counts: term and value side by side. */
+.debate-stats { display: grid; grid-template-columns: max-content 1fr; gap: 0.3rem 1rem; margin: 0; }
+.debate-stats dt { font-weight: 600; color: var(--muted); }
+.debate-stats dd { margin: 0; }

@@ -1,0 +1,197 @@
+{
+  "request": "Project managers should be able to see the full history of engagement with a country before starting a new mission.",
+  "title": "Country engagement timeline before a new mission",
+  "termination_reason": "satisfied",
+  "termination_explanation": "The Critic signalled satisfaction in Round 3 with no Blocking Challenge open; there was no Challenge left open.",
+  "rounds": 3,
+  "summary": "Project managers get a read-only country engagement timeline — missions, meetings, project affiliations and counterpart changes, newest first, each labelled with the name and role held at the time — one click from the new-mission screen. Access rules are untouched (X2): the view shows only the engagement the user may open, labels that coverage (S4), and says 'no engagement visible to you' (S3). All four Challenges closed satisfied in Round 3. Country-wide read goes to the access-rights owner and the coverage label's confidentiality to the data protection officer.",
+  "key_decisions": [
+    "Project managers keep their current read rights: the timeline lists only records they may already open, and any country-wide read stays with the access-rights owner (X2, A3, SC2).",
+    "The view labels its own coverage — it states that it shows the engagement the requesting user may open and never presents itself as the country's complete history (S4, C1).",
+    "The empty state describes visibility, not existence: 'no engagement visible to you', never a claim that no engagement exists (S3, C2).",
+    "Each event renders under the counterpart name and role recorded at the event date, so mid-mission role changes are not rewritten (S1, C4).",
+    "The timeline sits in the mission creation flow as a one-click 'Country history' view, rendering in under 3 seconds for a country with 200 records (S2, SC1)."
+  ],
+  "scope_in": [
+    {
+      "id": "S1",
+      "text": "Provide a country engagement timeline for project managers covering the years held in the CRM — past missions, meetings, project affiliations and counterpart changes for one country, newest first, each event labelled with the counterpart name and role at the time.",
+      "provenance": {
+        "proposed_round": 1,
+        "answers_challenge": null,
+        "challenged_by": [
+          {
+            "id": "C4",
+            "round": 1
+          }
+        ],
+        "revisions": [
+          {
+            "round": 3,
+            "text": "Provide a country engagement timeline for project managers covering the years held in the CRM — past missions, meetings, project affiliations and counterpart changes for one country, newest first, each event labelled with the counterpart name and role at the time."
+          }
+        ]
+      }
+    },
+    {
+      "id": "S2",
+      "text": "Surface that timeline in the mission creation flow: a 'Country history' view reachable in one click from the new-mission screen, before the mission is saved.",
+      "provenance": {
+        "proposed_round": 1,
+        "answers_challenge": null,
+        "challenged_by": [],
+        "revisions": []
+      }
+    },
+    {
+      "id": "S3",
+      "text": "Show an explicit state when a country has no engagement the requesting user may open, worded as 'no engagement visible to you' and never as a claim that no engagement exists.",
+      "provenance": {
+        "proposed_round": 1,
+        "answers_challenge": null,
+        "challenged_by": [
+          {
+            "id": "C2",
+            "round": 1
+          }
+        ],
+        "revisions": [
+          {
+            "round": 3,
+            "text": "Show an explicit state when a country has no engagement the requesting user may open, worded as 'no engagement visible to you' and never as a claim that no engagement exists."
+          }
+        ]
+      }
+    },
+    {
+      "id": "S4",
+      "text": "Label the timeline with its coverage: it shows the engagement the requesting user may open, and says so, rather than presenting itself as the country's complete history.",
+      "provenance": {
+        "proposed_round": 3,
+        "answers_challenge": "C1",
+        "challenged_by": [],
+        "revisions": []
+      }
+    }
+  ],
+  "scope_out": [
+    {
+      "id": "X1",
+      "text": "No capture, editing or backfilling of engagement records: the feature reads what the CRM already holds and adds no new engagement types or historical imports.",
+      "provenance": {
+        "proposed_round": 1,
+        "answers_challenge": null,
+        "challenged_by": [],
+        "revisions": []
+      }
+    },
+    {
+      "id": "X2",
+      "text": "No new access rights or permission model: the feature neither widens project managers to country-wide visibility nor overrides existing restrictions; the access-rights owner decides any such change.",
+      "provenance": {
+        "proposed_round": 1,
+        "answers_challenge": null,
+        "challenged_by": [
+          {
+            "id": "C1",
+            "round": 1
+          }
+        ],
+        "revisions": []
+      }
+    }
+  ],
+  "assumptions": [
+    {
+      "id": "A1",
+      "text": "Engagement history already exists as structured records in the CRM; no unstructured narrative archive has to be assembled for the timeline to be useful.",
+      "fate": "upheld"
+    },
+    {
+      "id": "A2",
+      "text": "'Before starting a new mission' is the CRM's mission creation flow, so the history attaches there rather than in offline briefing packs or email threads.",
+      "fate": "accepted"
+    },
+    {
+      "id": "A3",
+      "text": "Project managers' current read rights may be project-scoped rather than country-scoped, so some will see a partial timeline; whether that changes is for the access-rights owner, not this feature.",
+      "fate": "accepted"
+    }
+  ],
+  "success_criteria": [
+    {
+      "id": "SC1",
+      "text": "A project manager reaches a country's engagement timeline in one click from the new-mission screen, and it renders in under 3 seconds for a country with 200 engagement records."
+    },
+    {
+      "id": "SC2",
+      "text": "For 20 sampled countries, the timeline lists every engagement record the requesting user is entitled to open and no record they are not, checked against the access-rights audit."
+    }
+  ],
+  "rejected": [],
+  "open_questions": [],
+  "key_tensions": [
+    {
+      "challenge_id": "C1",
+      "target": "X2",
+      "critic": "X2 excludes any change to project managers' read scope … If project managers stay project-scoped (A3), the feature delivers a subset of one country's history presented as that country's history — the exclusion defeats the stated purpose rather than protecting it.",
+      "proposer": "On C1 I hold X2: access policy is not a feature decision … I take the Critic's second option instead — a new Scope Item makes partiality explicit and unmissable, with its own Success Criterion. … The scenario's harm — a subset presented as the country's history — is answered by the new coverage item, which makes the timeline state what it shows.",
+      "outcome": "Resolved: the Proposer's defence of X2 was accepted, adding S4"
+    },
+    {
+      "challenge_id": "C2",
+      "target": "S3",
+      "critic": "S3 claims the empty state lets a project manager 'tell an empty history from a history they cannot see', but SC2 restricts the timeline to records the user is entitled to open. The system therefore cannot distinguish 'no engagement' from 'no visible engagement' without either lying … or disclosing that restricted engagement exists.",
+      "proposer": "The scenario is right that S3 as written forces a choice between lying and disclosing restricted engagement. S3 is rewritten to describe visibility, not existence.",
+      "outcome": "Resolved: the Proposer revised S3"
+    },
+    {
+      "challenge_id": "C3",
+      "target": "A1",
+      "critic": "Across ~100 countries, older relationships are often recorded only in mission reports, briefing packs and email, so the timeline will be near-empty for exactly the long-standing relationships a new mission most needs to understand.",
+      "proposer": "A1 and X1 claim structured records as the source, not exhaustive coverage across 100 countries. The timeline is accurate about what the CRM holds, and X1 already excludes backfilling paper-era relationships as a separate decision.",
+      "outcome": "Resolved: the Proposer's defence of A1 was accepted"
+    }
+  ],
+  "delivery_notes": [
+    "The build must decide whether the coverage label also renders when the empty state shows; the Critic recorded S3 and S4 as complementary, not duplicates (S3, S4).",
+    "Whether acknowledging in the UI that further engagement may exist is itself acceptable is a confidentiality judgement for the data protection officer (S4).",
+    "SC1's 200-record benchmark should be checked against the oldest countries whose history spans many years (SC1).",
+    "The Critic flagged S2's placement of the view only inside the mission-creation flow as a point for the delivery team (S2)."
+  ],
+  "trajectory": [
+    {
+      "round": 1,
+      "score": 6,
+      "delta": null,
+      "proposer_confidence": 0.72,
+      "critic_confidence": 0.45
+    },
+    {
+      "round": 2,
+      "score": 6,
+      "delta": 0,
+      "proposer_confidence": 0.6,
+      "critic_confidence": 0.4
+    },
+    {
+      "round": 3,
+      "score": 0,
+      "delta": -6,
+      "proposer_confidence": 0.6,
+      "critic_confidence": 0.78
+    }
+  ],
+  "confidence_gaps": [],
+  "models": {
+    "proposer": "deepseek/deepseek-v4.1-flash-1017",
+    "critic": "deepseek/deepseek-v4.1-flash-1017",
+    "summarizer": "deepseek/deepseek-v4.1-flash-1017"
+  },
+  "run_stats": {
+    "prompt_tokens": 49771,
+    "completion_tokens": 34000,
+    "cost": 0.0170665752,
+    "duration_ms": 193437
+  }
+}

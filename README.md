@@ -13,18 +13,18 @@ project. See [`GLOSSARY.md`](GLOSSARY.md) for the vocabulary and
 
 Requires [uv](https://docs.astral.sh/uv/) and Python 3.12.
 
-**Replay a golden run — no API key, no network needed:**
+**Replay a sample run — no API key, no network needed:**
 
 ```bash
 uv sync --all-extras
 uv run deliberation serve
 ```
 
-Then open http://127.0.0.1:8000 in your browser. Pick a golden run from the
+Then open http://127.0.0.1:8000 in your browser. Pick a sample run from the
 picker: the finished debate, the full Disagreement Score chart and the final
 Ledger appear at once. `D` shows its Decision Document.
-The three golden runs are real, unedited runs of the brief's example requests,
-committed in `runs/samples/`.
+The nine sample runs are real, unedited runs, one for each example request,
+committed in `runs/samples/` with their grades.
 
 **Run a live Deliberation:**
 
@@ -45,8 +45,8 @@ uv run deliberation run "The CRM should alert us when our relationship with a co
 
 The Feature Request is taken from the argument, then `--request-file` (a
 leading Markdown heading is ignored), then the `DELIBERATION_REQUEST`
-environment variable. `inputs/` holds 21 example requests: the three from
-the brief and 18 more against the same System Context
+environment variable. `inputs/` holds 9 example requests: the three from
+the brief and 6 more against the same System Context
 ([`config/example-requests.md`](config/example-requests.md)
 lists each with the ambiguity it hides and the question it should raise).
 
@@ -85,13 +85,14 @@ side panels show the state behind it: the full Disagreement Score chart with
 both agents' Confidence, the final Ledger with a status chip on every item and
 Challenge, and a collapsible table of tokens, latency and cost per turn. The
 Decision Document tab renders the final document once the Deliberation has
-ended. The Eval tab grades a finished run of one of the 21 example requests
-against its Hidden Ambiguities and Target Question, as `deliberation eval`
+ended. The Eval tab grades a finished run of one of the 9 example requests
+against its Hidden Ambiguities, Target Question, Expected Owner and
+Pitfalls, and shows its Debate Quality, as `deliberation eval`
 does (see [The Eval](#the-eval)): **Grade this run** makes one Grader call,
 and the grade, every verdict with the evidence it quotes, is kept in the run
 folder as `grade.json` and shown again next time. A run of any other request,
 or one with no Decision Document, cannot be graded and the tab says why. The
-golden runs carry committed grades, which the viewer shows but never replaces;
+sample runs carry committed grades, which the viewer shows but never replaces;
 without an API key the button is off and says so.
 
 Turn cards are compact, so a whole debate fits in a screen or two. Each card
@@ -104,14 +105,15 @@ highlighted, and the Ledger panel scrolls to the row. Only one ID is selected
 at a time, and clicking it again clears the selection. Messages, actions and
 Ledger rows are buttons, so `Tab` and `Enter` or `Space` work too.
 
-![The viewer showing the "goes cold" golden run's current state: the finished
+![The viewer showing the "goes cold" sample run's current state: the finished
 debate with the Proposer's card in blue and the Critic's in amber, the full
 5 → 0 Disagreement Score chart, and the final Ledger with S1 marked
-revised](assets/viewer-golden-run.png)
+revised](assets/viewer-sample-run.png)
 
 **Live run** (or `N`) starts a new Deliberation from the browser: choose the
-free or the paid models (DeepSeek V4.1 Flash 1017 for every role; the sets are
-`model_sets` in `config/engine.yaml`), then pick one of the example requests or
+free or the paid models, and the Proposer and Critic from that set's lists
+(the sets are `model_sets` in `config/engine.yaml`; each list's first model is
+the default), then pick one of the example requests or
 type your own. Its events arrive in the same timeline a replay uses: the view
 fills in as they arrive and keeps the newest turn in view, with a ● Live badge
 in the header while the run streams. While an ID is selected or a turn is
@@ -140,9 +142,9 @@ work.
 | --- | --- |
 | `GET /api/status` | whether live runs are available, the configured models, and the model sets a live run may choose |
 | `GET /api/presets` | the example requests in `inputs/` |
-| `GET /api/runs` | golden runs (`runs/samples/`) then local runs, with Termination Reason, Rounds and outcome |
+| `GET /api/runs` | sample runs (`runs/samples/`) then local runs, with Termination Reason, Rounds and outcome |
 | `GET /api/runs/{id}/trace` | a run's full event list |
-| `POST /api/runs` `{"request": "...", "model_set": "paid"}` | starts a run in the background (`model_set` is optional; without it, the configured models); `202` with its `run_id` |
+| `POST /api/runs` `{"request": "...", "model_set": "paid", "models": {"critic": "..."}}` | starts a run in the background (`model_set` is optional; without it, the configured models; `models` picks a Proposer or Critic from the set's lists, `422` for one not listed); `202` with its `run_id` |
 | `GET /api/runs/{id}/grade` | whether the run can be graded (and why not), whether grading is available, the Grader model, and its kept grade if any |
 | `POST /api/runs/{id}/grade` | grades the run with the Grader, keeps the grade in its run folder and returns it; `422` if it cannot be graded, `503` without an API key |
 | `GET /api/runs/{id}/stream` | server-sent events: every earlier event, then the live ones; closes after `decision_ready` or `run_failed` |
@@ -155,17 +157,17 @@ data. Run IDs must match the folder-name pattern, so they can't reach outside
 ## The Eval
 
 `deliberation eval` measures the prompts instead of reading runs by eye. It
-deliberates the 21 example requests anew, each into its normal run folder,
+deliberates the 9 example requests anew, each into its normal run folder,
 then the Grader grades each Decision Document against what
 [`config/example-requests.md`](config/example-requests.md) says a good
 Deliberation of that request should bring out:
 
 ```bash
-uv run deliberation eval                                  # all 21, 4 at a time
+uv run deliberation eval                                  # all 9, 4 at a time
 uv run deliberation eval --only goes-cold right-contact   # some, by input file name
 uv run deliberation eval --model-set paid --jobs 2        # a configured model set
 uv run deliberation eval --set grader.temperature=0.2     # the usual overrides
-uv run deliberation eval --grade 20261202-215334-the-crm-should-alert-us  # re-grade runs, no new debate
+uv run deliberation eval --grade 20261203-201141-the-crm-should-alert-us  # re-grade runs, no new debate
 ```
 
 With no model set named, an Eval debates on the configured models, like
@@ -176,15 +178,19 @@ it with exit code 2 before any model is called.
 The Grader is a fourth role in `config/engine.yaml` (`grader:`, DeepSeek V4.1
 Flash at temperature 0) with its own prompt, `prompts/grader.md`. It sees the
 Feature Request, the rendered Decision Document, the numbered Hidden
-Ambiguities and the Target Question, never the transcript, and answers with a
-forced tool call that is re-asked once if invalid. It takes no part in the
+Ambiguities, the Target Question, its Expected Owner and the numbered
+Pitfalls, never the transcript, and answers with a forced tool call that is
+re-asked once if invalid. Debate Quality is not graded by a model: it is
+counted from the run's events. It takes no part in the
 debate (`DECISIONS.md` §2).
 
 The report goes to its own folder, `evals/<date>-<time>/`, as `report.md` and
 `report.json`. Read it from the top:
 
-- **The headline**, e.g. `20/21 runs completed · 41/50 Hidden Ambiguities
-  surfaced (5 partly, 4 missed) · 16/20 Target Questions reached`. A Hidden
+- **The headline**, e.g. `9/9 runs completed · 40/43 Hidden Ambiguities
+  surfaced (3 partly, 0 missed) · 9/9 Target Questions reached · 0/18
+  Pitfalls fallen into · 8/9 decisions owned`, then the Debate Quality of all
+  runs together. A Hidden
   Ambiguity counts as surfaced wherever the document deals with it (scope,
   Assumptions, Success Criteria, rejected items or Open Questions); `partly`
   is a Hidden Ambiguity half raised. The Target Question is graded apart, reached or not.
@@ -192,12 +198,21 @@ The report goes to its own folder, `evals/<date>-<time>/`, as `report.md` and
   as missed.
 - **A section per request**: its run ID (for an Eval run on this machine,
   open it in the viewer to see why it scored as it did), Termination Reason, Rounds, models, debate and grading
-  cost, then a table of each Hidden Ambiguity with its verdict, the evidence
-  quoted from the document and a one-line reason.
+  cost and Debate Quality (how its Challenges ended, how the agents answered
+  them, the rules they broke), then a table of each Hidden Ambiguity with its
+  verdict, the evidence quoted from the document and a one-line reason, the
+  Target Question, the owner verdict, and a table of each Pitfall: avoided, or
+  fell in with the text that commits it.
+
+Each request in `config/example-requests.md` sets these under its heading: the
+Hidden Ambiguities as bullets, `**Question:**`, `**Owner:**`, then
+`**Pitfalls:**` and their bullets. Owner and Pitfalls are optional; a request
+without them is graded on coverage alone.
 
 Local Eval reports are git-ignored. The one committed report is the baseline,
 `evals/20261203-004806/`, run on the configured default models: **21/21 runs completed · 63/95 Hidden Ambiguities surfaced (25 partly, 7 missed) · 20/21 Target Questions reached**.
-It cost $0.0218, all of it grading (the debates ran on free models). Its 21 run
+It cost $0.0218, all of it grading (the debates ran on free models). It
+predates the Round 3 floor and the trim to 9 example requests. Its 21 run
 folders were local runs and are not committed; the report, with every verdict
 and its evidence, is the record.
 
@@ -256,7 +271,7 @@ A trace is the Deliberation as a fixed sequence of events:
 | `deliberation_started` | the Feature Request, each role's model, the Round Ceiling |
 | `turn_completed` | one agent turn: its message, Confidence and the reason for it, the actions it took, the **full Ledger after the turn**, and its tokens, cost and latency |
 | `rule_violation` | an action the engine dropped or flagged — an unanswered Challenge, an illegal response, a revision that changes nothing, a Challenge not admitted — with a detail and the item's ID |
-| `signal_rejected` | a Satisfaction Signal that did not count (given before Round 2, or with a Blocking Challenge open), with the reasons |
+| `signal_rejected` | a Satisfaction Signal that did not count (given before Round 3, with a Blocking Challenge open, or alongside a new Challenge), with the reasons |
 | `round_scored` | the Disagreement Score, its change from the previous Round, both Confidences and any Confidence gaps |
 | `terminated` | the Termination Reason — `satisfied`, `stalemate` or `ceiling` — and an explanation of why it applies |
 | `decision_ready` | the assembled Decision Document |
@@ -272,28 +287,35 @@ finished run, a live run fills in as events arrive, and both show the same data.
 `decision.md` (or the viewer's Decision Document tab) always has the same
 sections:
 
-![The Decision Document tab at the end of the "goes cold" golden run: the
+![The Decision Document tab at the end of the "goes cold" sample run: the
 Termination Reason banner, the Summary, and the score chart showing the full
 5 → 0 trajectory](assets/decision-document.png)
 
-- **Header** — the Feature Request, the Termination Reason with its
-  explanation, and the number of Rounds.
-- **Summary** — the only model-written prose in the document (the
-  Summarizer's). Every fact in it comes from the Ledger; the Summarizer cannot
-  invent or drop a decision.
-- **Scope** — what is in and out, each item with its provenance: the Round it
-  was proposed, challenged and revised.
-- **Assumptions** — each with its fate: `accepted`, `revised`, `upheld`,
-  `escalated` (a human must decide), `contested` (still open at a Stalemate or
-  the Round Ceiling) or `withdrawn`.
-- **Success Criteria** — the testable conditions the Proposal commits to.
-- **Rejected** — items withdrawn during the Deliberation.
-- **Open Questions** — the Challenges that go to humans rather than being
-  closed: `escalated` ones name a suggested deciding role, `contested` ones
-  carry both agents' positions. Each keeps the scenario that makes it matter.
-- **Key Tensions** — verbatim quotes of the moments the agents disagreed and
-  what each side argued.
-- **Trajectory** — the Disagreement Score per Round, with its change.
-- **Confidence Gaps** — where an agent's self-reported Confidence contradicted
-  the Blocking Challenges still open.
-- **Run Stats** — tokens, cost and duration.
+It reads as a Decision Record: what was decided first, the engine's own
+record last. Only the title, summary, key decisions, quoted tensions,
+delivery notes and question wording are the Summarizer's; every scope item,
+fate, owner and outcome is assembled from the Ledger, so the Summarizer cannot
+invent or drop a decision.
+
+- **Header** — the agreed feature's title, the Feature Request, the outcome
+  (agreed, or not and why, with the number of decisions left to a person),
+  the number of Rounds and the size of the scope.
+- **1. Executive summary** — at most 90 words, then three to five key
+  decisions, each citing the Ledger IDs it rests on.
+- **2. Decisions required** — the escalated and contested Challenges, each
+  as the decision its owner must make, with the owner, the scenario that makes
+  it matter and, when contested, both agents' positions.
+- **3. Agreed scope** — in and out, each item with its history: the Round it
+  was proposed, the Challenges against it and its revisions.
+- **4. Assumptions** — each with its fate: accepted, revised or upheld after
+  challenge, escalated, contested or withdrawn.
+- **5. Success criteria** and **6. Rejected** items, with the Challenge that
+  removed each.
+- **7. Key tensions and how they ended** — the Critic's and the Proposer's own
+  words, and the outcome from the Ledger (revised, defence accepted, conceded,
+  escalated to its owner).
+- **8. Notes for the delivery team** — residuals the Critic named without
+  raising them as Challenges.
+- **Appendix A** — how the Deliberation ended, the Disagreement Score and both
+  Confidences per Round, and any Confidence gaps. **Appendix B** — models,
+  tokens, cost and duration.

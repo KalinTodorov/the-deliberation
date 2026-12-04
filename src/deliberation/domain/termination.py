@@ -33,14 +33,27 @@ class SignalRejection:
 
 
 def validate_signal(
-    round_number: int, open_blocking_ids: Sequence[str], config: TerminationConfig
+    round_number: int,
+    open_blocking_ids: Sequence[str],
+    config: TerminationConfig,
+    raised_ids: Sequence[str] = (),
 ) -> SignalRejection | None:
-    """Return the reasons a Satisfaction Signal is invalid, or None if valid."""
+    """Return the reasons a Satisfaction Signal is invalid, or None if valid.
+
+    `raised_ids` are the Challenges admitted in the signalling turn. A Critic
+    that is still asking is not satisfied: every Challenge gets at least one
+    Proposer answer before the Deliberation can end on a signal, so how long a
+    debate runs follows how many fronts the request opens, not the floor."""
     reasons: list[str] = []
     if round_number < config.min_round:
         reasons.append(f"Round {round_number} is before the minimum Round {config.min_round}")
     if open_blocking_ids:
         reasons.append("Blocking Challenges still open: " + ", ".join(open_blocking_ids))
+    if raised_ids:
+        reasons.append(
+            "New Challenges raised in the same turn still need the Proposer's answer: "
+            + ", ".join(raised_ids)
+        )
     return SignalRejection(tuple(reasons)) if reasons else None
 
 

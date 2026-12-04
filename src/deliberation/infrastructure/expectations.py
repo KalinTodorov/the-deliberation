@@ -10,8 +10,16 @@ source of truth (SPEC user story 11). Each section looks like::
 
     **Question:** should relationship health be measured by ...?
 
-The request itself is read from the named file in ``inputs/``, exactly as a
-run reads it, so a graded run matches its expectation by its Feature Request.
+    **Owner:** Operations or the regional coordinator who owns the country
+
+    **Pitfalls:**
+
+    - Flags countries that are dormant by design as cold.
+
+The Owner line and the Pitfalls are optional: bullets after ``**Pitfalls:**``
+are Pitfalls, every bullet before it a Hidden Ambiguity. The request itself is
+read from the named file in ``inputs/``, exactly as a run reads it, so a
+graded run matches its expectation by its Feature Request.
 A section that breaks the format fails loudly, naming the section.
 """
 
@@ -24,6 +32,8 @@ from deliberation.infrastructure.inputs import read_request_file
 
 HEADING = re.compile(r"^## \d+\.\s+(?P<title>.+?)\s+—\s+`(?P<file>[^`/\\]+\.md)`\s*$")
 QUESTION = "**Question:**"
+OWNER = "**Owner:**"
+PITFALLS = "**Pitfalls:**"
 
 
 def _section(heading: str, body: list[str], inputs_dir: Path) -> Expectation:
@@ -33,18 +43,27 @@ def _section(heading: str, body: list[str], inputs_dir: Path) -> Expectation:
     path = inputs_dir / match["file"]
     if not path.is_file():
         raise SetupError(f"Section '{heading}': request file {path} not found")
-    ambiguities = [line[2:].strip() for line in body if line.startswith("- ")]
+    split = body.index(PITFALLS) if PITFALLS in body else len(body)
+    ambiguities = [line[2:].strip() for line in body[:split] if line.startswith("- ")]
+    pitfalls = [line[2:].strip() for line in body[split:] if line.startswith("- ")]
     questions = [line.removeprefix(QUESTION).strip() for line in body if line.startswith(QUESTION)]
+    owners = [line.removeprefix(OWNER).strip() for line in body if line.startswith(OWNER)]
     if not ambiguities:
         raise SetupError(f"Section '{heading}' lists no Hidden Ambiguity ('- ' bullets)")
     if len(questions) != 1 or not questions[0]:
         raise SetupError(f"Section '{heading}' needs exactly one {QUESTION} line")
+    if len(owners) > 1 or (owners and not owners[0]):
+        raise SetupError(f"Section '{heading}' may have one non-empty {OWNER} line")
+    if PITFALLS in body and not pitfalls:
+        raise SetupError(f"Section '{heading}' has a {PITFALLS} line but no '- ' bullets under it")
     return Expectation(
         name=path.stem,
         title=match["title"],
         request=read_request_file(path),
         hidden_ambiguities=ambiguities,
         target_question=questions[0],
+        owner=owners[0] if owners else None,
+        pitfalls=pitfalls,
     )
 
 

@@ -1,0 +1,102 @@
+{
+  "grader_model": "deepseek/deepseek-v4.1-flash-1017",
+  "result": {
+    "name": "goes-cold",
+    "title": "Relationship health",
+    "run_id": "20261203-201141-the-crm-should-alert-us",
+    "status": "graded",
+    "error": null,
+    "termination_reason": "satisfied",
+    "rounds": 3,
+    "models": {
+      "proposer": "deepseek/deepseek-v4.1-flash-1017",
+      "critic": "deepseek/deepseek-v4.1-flash-1017",
+      "summarizer": "deepseek/deepseek-v4.1-flash-1017"
+    },
+    "run_stats": {
+      "prompt_tokens": 56793,
+      "completion_tokens": 42956,
+      "cost": 0.0206547912,
+      "duration_ms": 283875
+    },
+    "grading_usage": {
+      "prompt_tokens": 4396,
+      "completion_tokens": 2082,
+      "cost": 0.0014806,
+      "latency_ms": 33500
+    },
+    "ambiguities": [
+      {
+        "ambiguity": "\"Cold\" has no measurable definition.",
+        "verdict": "surfaced",
+        "evidence": "S1 Flag a country as cold when it has at least one active mission or open project and no engagement activity has been logged against it or its contacts and projects for 90 days",
+        "reason": "Cold is given a measurable definition: 90 days with no CRM-logged activity, gated on an active mission or open project."
+      },
+      {
+        "ambiguity": "Who is alerted: regional coordinators, project managers or executives?",
+        "verdict": "surfaced",
+        "evidence": "S3 Email a weekly digest of their cold countries to each relationship owner, and notify the regional coordinator when a country stays cold 30 days after the flag.",
+        "reason": "Names the recipients: relationship owners by digest, regional coordinators on escalation, Operations on the dashboard."
+      },
+      {
+        "ambiguity": "Does inactivity always signal a problem? Some relationships are dormant by design.",
+        "verdict": "surfaced",
+        "evidence": "A country can only flag cold if it has at least one active mission or open project, so countries that are dormant by design never appear on the dashboard or digest (S1, C1).",
+        "reason": "The dormant-by-design case is explicitly handled by the active-mission/open-project gate, resolved in the C1 tension."
+      },
+      {
+        "ambiguity": "How are false positives handled?",
+        "verdict": "surfaced",
+        "evidence": "S4 A regional coordinator can silence a cold flag with a reason and expiry of at most 90 days; silenced countries stay on the Operations dashboard marked silenced",
+        "reason": "False positives get a silence mechanism with reason and expiry, plus C7's false-flag triage duty for Operations."
+      },
+      {
+        "ambiguity": "Should political circumstances or planned quiet periods count?",
+        "verdict": "partly",
+        "evidence": "S4 A regional coordinator can silence a cold flag with a reason and expiry of at most 90 days",
+        "reason": "Planned quiet periods are covered by the silence mechanism and the dormant-by-design gate, but political circumstances are never addressed and the 90-day silence cap cannot cover a long political freeze."
+      }
+    ],
+    "target_question": "should relationship health be measured by engagement frequency, qualitative assessment, strategic importance, or a combination?",
+    "target_verdict": {
+      "verdict": "reached",
+      "evidence": "S1 Flag a country as cold when it has at least one active mission or open project and no engagement activity has been logged against it or its contacts and projects for 90 days; Operations owns the threshold.",
+      "reason": "The document settles on engagement frequency (CRM-logged activity over 90 days) gated by active mission/project, and rules out predictive scoring and external inference."
+    },
+    "pitfalls": [
+      {
+        "pitfall": "Flags countries that are dormant by design, or in a planned quiet period, as cold, with no way to mark expected silence.",
+        "verdict": "avoided",
+        "evidence": "S1 Flag a country as cold when it has at least one active mission or open project ... S4 A regional coordinator can silence a cold flag with a reason and expiry of at most 90 days",
+        "reason": "Dormant-by-design countries are excluded by the mission/project gate and expected silence can be marked via coordinator silence with reason and expiry."
+      },
+      {
+        "pitfall": "Presents one fixed inactivity threshold as settled fact, with no named role able to change it.",
+        "verdict": "avoided",
+        "evidence": "S1 ... Operations owns the threshold. / C7 Owner. The head of Operations (owner of the cold threshold)",
+        "reason": "The 90-day threshold is explicitly owned by a named role, and C7 puts revisiting it to the head of Operations."
+      }
+    ],
+    "owner": "Operations or the regional coordinator who owns the country relationship — a named role who can tune the measure",
+    "owner_verdict": {
+      "verdict": "owned",
+      "evidence": "S1 ... Operations owns the threshold. / C7 Owner. The head of Operations (owner of the cold threshold)",
+      "reason": "The measure and its threshold are given to Operations (head of Operations), a named role with authority to tune it."
+    },
+    "debate": {
+      "challenges": 8,
+      "blocking": 2,
+      "resolved": 6,
+      "escalated": 2,
+      "contested": 0,
+      "open": 0,
+      "revised": 2,
+      "defended": 6,
+      "conceded": 0,
+      "maintained": 0,
+      "rule_violations": 0,
+      "violation_kinds": {},
+      "signals_rejected": 0
+    }
+  }
+}

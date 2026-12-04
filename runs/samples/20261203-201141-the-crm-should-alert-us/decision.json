@@ -1,0 +1,233 @@
+{
+  "request": "The CRM should alert us when our relationship with a country goes cold.",
+  "title": "Cold country flags, owner digests and coordinator silence",
+  "termination_reason": "satisfied",
+  "termination_explanation": "The Critic signalled satisfaction in Round 3 with no Blocking Challenge open; there was no Challenge left open.",
+  "rounds": 3,
+  "summary": "A country with an active mission or open project and no CRM-logged engagement for 90 days is flagged cold, shown on one Operations dashboard, mailed weekly to its owner, and escalated to the regional coordinator after 30 days; coordinators can silence a flag with a reason and expiry of up to 90 days. Only CRM-logged activity counts; predictive scoring and external inference are excluded. It ended satisfied in Round 3 with no blocking Challenge open. Waiting on humans: the access-rights owner's ruling on derived figures, and Operations' false-flag tolerance.",
+  "key_decisions": [
+    "A country can only flag cold if it has at least one active mission or open project, so countries that are dormant by design never appear on the dashboard or digest (S1, C1).",
+    "Cold is computed from all CRM-logged activity rather than only what the recipient can open, and the resulting question of whether a flag or a flag clearing reveals restricted activity goes to the CRM access-rights owner for both the dashboard and the digest (S3, SC2, C2).",
+    "Silence suppresses the digest and the 30-day escalation only: silenced countries stay on the Operations dashboard marked silenced with reason and expiry, capped at 90 days, and return to cold at expiry (S4, C5).",
+    "Engagement is attributed by the country recorded on the activity at log time, so a contact who moves country leaves their history with the old country and adds nothing to the new one (A2, C8).",
+    "Predictive risk scoring and inference from outside the CRM are excluded, and the flag is labelled 'no logged engagement in N days' so it never asserts the relationship itself is cold (X1, X2, C3)."
+  ],
+  "scope_in": [
+    {
+      "id": "S1",
+      "text": "Flag a country as cold when it has at least one active mission or open project and no engagement activity has been logged against it or its contacts and projects for 90 days; Operations owns the threshold.",
+      "provenance": {
+        "proposed_round": 1,
+        "answers_challenge": null,
+        "challenged_by": [
+          {
+            "id": "C1",
+            "round": 1
+          },
+          {
+            "id": "C6",
+            "round": 2
+          }
+        ],
+        "revisions": [
+          {
+            "round": 2,
+            "text": "Flag a country as cold when it has at least one active mission or open project and no engagement activity has been logged against it or its contacts and projects for 90 days; Operations owns the threshold."
+          }
+        ]
+      }
+    },
+    {
+      "id": "S2",
+      "text": "Show every cold country on one Operations dashboard with days since last engagement and its relationship owner, refreshed daily.",
+      "provenance": {
+        "proposed_round": 1,
+        "answers_challenge": null,
+        "challenged_by": [],
+        "revisions": []
+      }
+    },
+    {
+      "id": "S3",
+      "text": "Email a weekly digest of their cold countries to each relationship owner, and notify the regional coordinator when a country stays cold 30 days after the flag.",
+      "provenance": {
+        "proposed_round": 1,
+        "answers_challenge": null,
+        "challenged_by": [
+          {
+            "id": "C2",
+            "round": 1
+          }
+        ],
+        "revisions": []
+      }
+    },
+    {
+      "id": "S4",
+      "text": "A regional coordinator can silence a cold flag with a reason and expiry of at most 90 days; silenced countries stay on the Operations dashboard marked silenced, are dropped from digests and escalation, and return to cold at expiry.",
+      "provenance": {
+        "proposed_round": 1,
+        "answers_challenge": null,
+        "challenged_by": [
+          {
+            "id": "C5",
+            "round": 1
+          }
+        ],
+        "revisions": [
+          {
+            "round": 2,
+            "text": "A regional coordinator can silence a cold flag with a reason and expiry of at most 90 days; silenced countries stay on the Operations dashboard marked silenced, are dropped from digests and escalation, and return to cold at expiry."
+          }
+        ]
+      }
+    }
+  ],
+  "scope_out": [
+    {
+      "id": "X1",
+      "text": "Predictive risk scoring — ranking countries by likelihood of going cold, or forecasting future disengagement — is not built.",
+      "provenance": {
+        "proposed_round": 1,
+        "answers_challenge": null,
+        "challenged_by": [],
+        "revisions": []
+      }
+    },
+    {
+      "id": "X2",
+      "text": "Inferring engagement from outside the CRM (email traffic, calendars, news, social) is not built; only activity already logged in the CRM counts.",
+      "provenance": {
+        "proposed_round": 1,
+        "answers_challenge": null,
+        "challenged_by": [
+          {
+            "id": "C3",
+            "round": 1
+          }
+        ],
+        "revisions": []
+      }
+    },
+    {
+      "id": "X3",
+      "text": "A periodic false-flag audit and threshold-tuning workflow — scheduled accuracy reviews, automatic re-baselining of the 90-day threshold, or flag-quality reporting — is not built; Operations, as owner of the threshold, reviews silence reasons on the dashboard.",
+      "provenance": {
+        "proposed_round": 3,
+        "answers_challenge": "C7",
+        "challenged_by": [],
+        "revisions": []
+      }
+    }
+  ],
+  "assumptions": [
+    {
+      "id": "A1",
+      "text": "Every country has a named relationship owner in the CRM; where none is set, the regional coordinator is treated as the owner.",
+      "fate": "upheld"
+    },
+    {
+      "id": "A2",
+      "text": "Engagement means activity records already logged in the CRM against a country or its contacts and projects; the feature adds no new data entry.",
+      "fate": "upheld"
+    }
+  ],
+  "success_criteria": [
+    {
+      "id": "SC1",
+      "text": "An Operations analyst lists every cold country and its owner from one dashboard in under 30 seconds, and the list is no more than 24 hours old."
+    },
+    {
+      "id": "SC2",
+      "text": "An access test with a restricted project shows no digest recipient receives a country or engagement record they could not already open in the CRM."
+    }
+  ],
+  "rejected": [],
+  "open_questions": [
+    {
+      "challenge_id": "C2",
+      "severity": "blocking",
+      "question": "May a country-level cold flag, and a flag clearing, be derived from engagement records a recipient cannot open — and if so, under what visibility rule? The ruling must cover the S2 dashboard as well as the S3 digest, and the options are to compute from all logged activity with the derived state visible to all recipients, or to compute only from activity the recipient can open. Until the CRM access-rights owner (with the data protection officer) decides, SC2's record-level test does not cover the derived figures.",
+      "why_it_matters": "A country's only activity last quarter is a restricted executive-level record. The project manager who owns the relationship cannot open that record, but her weekly digest says the country was engaged four days ago — she now knows a restricted channel is active, and the following weeks' digests tell her when it goes quiet.",
+      "deciding_role": "the CRM access-rights owner (with the data protection officer)",
+      "contested": false,
+      "proposer_position": null,
+      "critic_position": null
+    },
+    {
+      "challenge_id": "C7",
+      "severity": "minor",
+      "question": "Does the head of Operations, as owner of the cold threshold, accept the duty of triaging false flags from the silence reasons on the dashboard, and what false-flag rate will Operations live with before the 90-day threshold is revisited? The options are to accept the duty with no measured accuracy target, or to name a review cadence and tolerance now; flag-quality reporting is recorded as out of scope (X3).",
+      "why_it_matters": "A coordinator silences flags for three countries every quarter for the same reason — work reported through ministry channels rather than the CRM. Nothing in the feature surfaces that pattern, so the threshold is never revisited and the digest keeps mailing the same wrong lines.",
+      "deciding_role": "the head of Operations (owner of the cold threshold)",
+      "contested": false,
+      "proposer_position": null,
+      "critic_position": null
+    }
+  ],
+  "key_tensions": [
+    {
+      "challenge_id": "C2",
+      "target": "S3",
+      "critic": "The digest will be computed from all logged activity, including records the recipient cannot open, so 'days since last engagement' broadcasts the existence and timing of restricted project or executive engagement to a relationship owner with no access to it. SC2 tests records, not derived figures.",
+      "proposer": "S3's digest lists only countries already flagged cold, and cold requires no logged activity of any kind for 90 days — so every 'days since last engagement' line reads 90 or more and says nothing about which channel was recently active. … whether a recipient may infer restricted activity from a flag clearing is a visibility decision for the CRM access-rights owner, not this feature.",
+      "outcome": "Escalated: the CRM access-rights owner (with the data protection officer) decides"
+    },
+    {
+      "challenge_id": "C1",
+      "target": "S1",
+      "critic": "A single flat 90-day threshold applied to all ~100 countries cannot tell a relationship going cold from one that is dormant by design: a country with no active mission has nothing to log, so it is permanently cold by construction.",
+      "proposer": "The scenario is right: a country with nothing to log is cold by construction, and five false entries bury the real one. Excluding countries with no active mission and no open project removes exactly those five; the post-reshuffle country still has a mission, so it still flags.",
+      "outcome": "Resolved: the Proposer revised S1"
+    },
+    {
+      "challenge_id": "C7",
+      "target": null,
+      "critic": "No Success Criterion or Scope Item measures whether the cold flags are right, or names who triages them when they are wrong — the feature ships with no feedback loop on its own accuracy.",
+      "proposer": "The pattern is already visible: S4 requires a reason and expiry on every silence, and silenced countries stay on the Operations dashboard, so three quarterly silences for the same reason sit in front of the threshold owner. A standing audit-and-retune workflow is a new capability, so I record it out of scope with Operations named as its owner rather than build it here.",
+      "outcome": "Escalated: the head of Operations (owner of the cold threshold) decides"
+    }
+  ],
+  "delivery_notes": [
+    "A vacant regional coordinator post leaves unowned countries with no digest recipient and no one to silence them (A1, S3).",
+    "Renewals of silence are uncapped and rely on Operations noticing them on the dashboard (S4).",
+    "The later-of rule for the 90-day window — counting from the later of the mission or project start date and the last logged activity — exists only in the delivery reading, not in S1's wording, so it must be written into the acceptance criteria (S1).",
+    "The country must be stored on the activity record at log time rather than derived live from the contact's current country, or historical activity re-attributes on a move and the attribution reading fails silently (A2).",
+    "A new project opening on a long-cold country resets that country's clock (S1)."
+  ],
+  "trajectory": [
+    {
+      "round": 1,
+      "score": 7,
+      "delta": null,
+      "proposer_confidence": 0.7,
+      "critic_confidence": 0.5
+    },
+    {
+      "round": 2,
+      "score": 3,
+      "delta": -4,
+      "proposer_confidence": 0.6,
+      "critic_confidence": 0.62
+    },
+    {
+      "round": 3,
+      "score": 0,
+      "delta": -3,
+      "proposer_confidence": 0.7,
+      "critic_confidence": 0.78
+    }
+  ],
+  "confidence_gaps": [],
+  "models": {
+    "proposer": "deepseek/deepseek-v4.1-flash-1017",
+    "critic": "deepseek/deepseek-v4.1-flash-1017",
+    "summarizer": "deepseek/deepseek-v4.1-flash-1017"
+  },
+  "run_stats": {
+    "prompt_tokens": 56793,
+    "completion_tokens": 42956,
+    "cost": 0.0206547912,
+    "duration_ms": 283875
+  }
+}

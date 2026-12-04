@@ -104,10 +104,18 @@ SATISFIED_IN_ROUND_2: list[dict[str, Any]] = [
         "confidence": confidence(0.7, "only a minor point left"),
     },
     {  # Summarizer
+        "title": "Primary contact per country and ministry",
         "summary": "Agreed a primary-contact scope with a reassignment rule.",
+        "key_decisions": ["One primary contact per country and ministry (S1)."],
         "key_tensions": [
-            "Critic: 'Ministries often have several equally important contacts.'",
+            {
+                "challenge_id": "C3",
+                "critic": "Ministries often have several equally important contacts.",
+                "proposer": "Separate loan and grant leads show one contact cannot hold.",
+            },
+            {"challenge_id": "C99", "critic": "Invented.", "proposer": "Must not appear."},
         ],
+        "delivery_notes": ["S1 does not say which date counts as last confirmed."],
         "open_questions": [
             {"challenge_id": "C2", "question": "Who backs up a coordinator on leave?"},
             {"challenge_id": "C1", "question": "Resolved, must not appear."},
@@ -180,7 +188,12 @@ OPENING = proposer(
     ],
     message="Opening proposal.",
 )
-SUMMARY: dict[str, Any] = {"summary": "A summary.", "key_tensions": [], "open_questions": []}
+SUMMARY: dict[str, Any] = {
+    "title": "A title",
+    "summary": "A summary.",
+    "key_tensions": [],
+    "open_questions": [],
+}
 
 
 # A Satisfaction Signal in Round 1 is rejected and the Deliberation continues;
@@ -194,6 +207,26 @@ SIGNAL_REJECTED_IN_ROUND_1: list[dict[str, Any]] = [
     ),
     proposer(respond("C1", "defend", "Coordinators own relationships."), message="Defended A1."),
     critic(verdict("C1", "resolve"), message="Satisfied.", satisfied=True),
+    SUMMARY,
+]
+
+# The Critic signals in Round 2 while raising a new minor Challenge, C2: the
+# signal is rejected so the Proposer can answer C2, and Round 3 ends satisfied.
+SIGNAL_REJECTED_WHILE_ASKING: list[dict[str, Any]] = [
+    OPENING,
+    critic(
+        new_challenges=[raise_challenge("S1", "minor", "What happens when the contact leaves?")],
+        message="One gap.",
+    ),
+    proposer(respond("C1", "defend", "The record is reviewed every quarter."), message="Defended."),
+    critic(
+        verdict("C1", "resolve"),
+        new_challenges=[raise_challenge("A1", "minor", "Coordinators lack time.")],
+        message="Satisfied, with one more question.",
+        satisfied=True,
+    ),
+    proposer(respond("C2", "defend", "Coordinators own relationships."), message="Defended A1."),
+    critic(verdict("C2", "resolve"), message="Satisfied.", satisfied=True),
     SUMMARY,
 ]
 

@@ -9,7 +9,7 @@ and grades each against its Hidden Ambiguities and Target Question, or with
     uv run deliberation run --set critic.model=openai/gpt-4.1 --set critic.temperature=0.3
     uv run deliberation serve --port 8000
     uv run deliberation eval --only goes-cold right-contact --model-set paid --jobs 2
-    uv run deliberation eval --grade 20261202-215334-the-crm-should-alert-us
+    uv run deliberation eval --grade 20261203-201141-the-crm-should-alert-us
 
 Setup problems (no API key, no request, a bad setting, an unknown run,
 request name or model set) are reported before any model is called, with
@@ -97,7 +97,7 @@ def _parser() -> argparse.ArgumentParser:
         "--grade",
         nargs="+",
         metavar="RUN_ID",
-        help="re-grade these existing runs (golden or local) instead; no new debate",
+        help="re-grade these existing runs (sample or local) instead; no new debate",
     )
     _add_settings_arguments(evaluate)
     return parser

@@ -114,7 +114,7 @@ _Avoid_: TODO, unresolved issue
 ## Evaluation
 
 **Eval**:
-The grading of a set of **Deliberations** against the **Hidden Ambiguities** and **Target Questions** of their **Feature Requests**.
+The grading of a set of **Deliberations** against the **Hidden Ambiguities**, **Target Questions**, **Expected Owners** and **Pitfalls** of their **Feature Requests**, beside **Debate Quality** counted from their events.
 _Avoid_: Benchmark, test run
 
 **Hidden Ambiguity**:
@@ -124,6 +124,18 @@ _Avoid_: Gap, issue, expectation
 **Target Question**:
 The one decision a good **Deliberation** of a given **Feature Request** should reach. Not an **Open Question**: it is the yardstick, set before the run.
 _Avoid_: Key question, expected question
+
+**Expected Owner**:
+The kind of role that should own a **Target Question**'s decision, set before the run. The **Grader** judges whether the **Decision Document** gives the decision to such a role (owned), to one that does not fit (wrong owner), or to nobody (unowned).
+_Avoid_: Decider, approver
+
+**Pitfall**:
+An outcome a **Decision Document** of a given **Feature Request** must not commit, because it would harm its reader: for example merging records with no person confirming. Raising it as a risk or an **Open Question** avoids it.
+_Avoid_: Anti-pattern, trap, failure mode
+
+**Debate Quality**:
+How a **Deliberation** went, counted from its events with no model call: its **Challenges** by severity and how they ended, the Proposer's revisions, defences and concessions, the Critic's maintained **Challenges**, rule violations and rejected **Satisfaction Signals**.
+_Avoid_: Debate score, process metrics
 
 **Grader**:
 The role that grades a finished **Deliberation** in an **Eval**; it takes no part in the debate and has no say in how it ends.

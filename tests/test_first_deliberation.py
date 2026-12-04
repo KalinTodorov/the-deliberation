@@ -129,9 +129,10 @@ def test_open_questions_come_from_the_ledger_not_the_summarizer():
     assert question.why_it_matters == "One coordinator covers twelve countries."
     assert question.deciding_role == "the product owner"
     assert not question.contested
-    assert document.key_tensions == [
-        "Critic: 'Ministries often have several equally important contacts.'"
-    ]
+    [tension] = document.key_tensions  # the tension keyed to the invented C99 is dropped
+    assert tension.challenge_id == "C3"
+    assert tension.target == "A1"
+    assert tension.outcome == "Resolved: the Proposer conceded; A1 withdrawn"
 
 
 def test_rejected_items_say_which_challenge_removed_them_and_why():

@@ -15,10 +15,10 @@ from fakes import ScriptedLlm
 from scripts import SATISFIED_IN_ROUND_2
 
 ROOT = Path(__file__).resolve().parent.parent
-# The committed golden runs, by request file.
-RIGHT_CONTACT = "20261202-215330-we-need-a-better-way"
-GOES_COLD = "20261202-215334-the-crm-should-alert-us"
-ENGAGEMENT_HISTORY = "20261202-215345-project-managers-should-be-able"
+# The committed sample runs, by request file.
+RIGHT_CONTACT = "20261203-201141-we-need-a-better-way"
+GOES_COLD = "20261203-201141-the-crm-should-alert-us"
+ENGAGEMENT_HISTORY = "20261203-200144-project-managers-should-be-able"
 CONFIG = str(ROOT / "config" / "engine.yaml")
 
 
@@ -47,6 +47,12 @@ def surfaced_everything(ambiguities: int) -> dict[str, Any]:
             for n in range(1, ambiguities + 1)
         ],
         "target_question": {"verdict": "reached", "evidence": "a quote", "reason": "decided"},
+        # Every example request lists two Pitfalls and an Expected Owner.
+        "pitfalls": [
+            {"number": n, "verdict": "avoided", "evidence": "", "reason": "not committed"}
+            for n in (1, 2)
+        ],
+        "owner": {"verdict": "owned", "evidence": "a quote", "reason": "named"},
     }
 
 
@@ -119,7 +125,7 @@ def test_a_run_whose_request_is_not_an_example_exits_2(
     assert "not one of the example Feature Requests" in capsys.readouterr().err
 
 
-def test_grading_a_golden_run_writes_the_report(
+def test_grading_a_sample_run_writes_the_report(
     project: Path, monkeypatch: pytest.MonkeyPatch, capsys
 ):
     llm = ScriptedLlm([surfaced_everything(5)])
@@ -146,16 +152,16 @@ def test_grading_a_golden_run_writes_the_report(
         GOES_COLD,
         "graded",
     )
-    assert (result["termination_reason"], result["rounds"]) == ("satisfied", 2)
+    assert (result["termination_reason"], result["rounds"]) == ("satisfied", 3)
     assert result["models"]["critic"] == "deepseek/deepseek-v4.1-flash-1017"
-    assert result["run_stats"]["prompt_tokens"] == 31981
+    assert result["run_stats"]["prompt_tokens"] == 56793
     assert (folder / "report.md").read_text(encoding="utf-8").startswith("# Eval report")
     output = capsys.readouterr().out
     assert "5/5 Hidden Ambiguities surfaced" in output
     assert str(folder) in output
 
 
-def test_several_golden_runs_are_each_graded_against_their_own_request(
+def test_several_sample_runs_are_each_graded_against_their_own_request(
     project: Path, monkeypatch: pytest.MonkeyPatch
 ):
     # The example requests list 6 Hidden Ambiguities for engagement-history and
@@ -175,7 +181,7 @@ def test_several_golden_runs_are_each_graded_against_their_own_request(
         ("engagement-history", ENGAGEMENT_HISTORY, "graded"),
         ("right-contact", RIGHT_CONTACT, "graded"),
     ]
-    assert [r["rounds"] for r in report["results"]] == [4, 2]
+    assert [r["rounds"] for r in report["results"]] == [3, 3]
     assert report["headline"]["surfaced"] == 11
 
 
@@ -190,7 +196,7 @@ def test_a_grading_failure_is_reported_not_counted_as_missed(
 
     output = capsys.readouterr().out
     assert (
-        "goes-cold (20261202-215334-the-crm-should-alert-us): grading failed: grader produced"
+        "goes-cold (20261203-201141-the-crm-should-alert-us): grading failed: grader produced"
         in output
     )
     assert "0/0 Hidden Ambiguities surfaced (0 partly, 0 missed)" in output
@@ -247,6 +253,8 @@ def test_a_fresh_eval_deliberates_writes_the_run_folder_and_grades_it(
             "critic.model=x/critic",
             "--set",
             "grader.model=x/grader",
+            "--set",
+            "termination.min_round=2",  # the script signals in Round 2
         ]
     )
 

@@ -45,21 +45,47 @@ grader:
 # DeepSeek V4.1 Flash 1017 is the paid set: cheap, and it supports forced
 # tool calls (OpenRouter catalogue, checked 2026-12-02). It puts the Proposer
 # and Critic on one model, so it trades story 31's separation for cost.
+#
+# The Proposer and the Critic may list several models: the first is the set's
+# model (and the one an Eval uses), and the viewer's live-run dialog offers the
+# rest. The server accepts no model that is not listed here. Every listed model
+# must support forced tool calls; all of these do (OpenRouter catalogue,
+# checked 2026-12-04). Families: free has Nvidia, Google, Baidu and Particle;
+# paid has DeepSeek and Mistral, the cheapest, so the Critic
+# can come from another family than the Proposer (ADR 0003).
 model_sets:
   free:
-    proposer: nvidia/nemotron-3-ultra-550b-a55b:free
-    critic: nvidia/nemotron-3.5-super-vl:free
+    proposer:
+      - nvidia/nemotron-3-ultra-550b-a55b:free
+      - nvidia/nemotron-3.5-super-vl:free
+      - google/gemma-4-31b-it:free
+      - baidu/ernie-5.5-flash-preview:free
+      - particle-ai/particle-1:free
+    critic:
+      - nvidia/nemotron-3.5-super-vl:free
+      - nvidia/nemotron-3-ultra-550b-a55b:free
+      - google/gemma-4-31b-it:free
+      - baidu/ernie-5.5-flash-preview:free
+      - particle-ai/particle-1:free
     summarizer: nvidia/nemotron-3-ultra-550b-a55b:free
   paid:
-    proposer: deepseek/deepseek-v4.1-flash-1017
-    critic: deepseek/deepseek-v4.1-flash-1017
+    proposer:
+      - deepseek/deepseek-v4.1-flash-1017
+      - mistralai/mistral-small-2603
+    critic:
+      - deepseek/deepseek-v4.1-flash-1017
+      - mistralai/mistral-small-2603
     summarizer: deepseek/deepseek-v4.1-flash-1017
 
 termination:
-  min_round: 2       # no Satisfaction Signal is valid before this Round
+  min_round: 3       # no Satisfaction Signal is valid before this Round
   quiet_rounds: 2    # consecutive Rounds without a Ledger change make a Stalemate
-  round_ceiling: 6   # the backstop
+  round_ceiling: 10 # the backstop
 
 challenge_rules:
-  per_round_limit: 3 # new Challenges admitted per Round
-  late_round: 3      # from this Round on, new Challenges must be blocking and target a changed item
+  per_round_limit: 5 # new Challenges admitted per Round
+  late_round: 4      # from this Round on, new Challenges must be blocking and target a changed item
+
+proposal_rules:
+  opening_item_limit: 10 # items the opening Proposal may hold; over it, the turn is asked again
+  item_word_limit: 60    # words in one item or revision; the prompt asks for under 40

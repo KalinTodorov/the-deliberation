@@ -35,6 +35,31 @@ def test_the_default_profile_offers_live_runs_a_free_and_a_paid_model_set():
     assert set(model_sets["paid"].values()) == {"deepseek/deepseek-v4.1-flash-1017"}
 
 
+def test_each_model_set_offers_a_choice_of_proposer_and_critic_led_by_its_own_model():
+    settings = load_settings(CONFIG / "engine.yaml")
+
+    for name, models in settings.model_sets.items():
+        choices = settings.model_choices[name]
+        assert set(choices) == {"proposer", "critic"}
+        for role, listed in choices.items():
+            assert listed[0] == models[role]
+            assert len(listed) > 1
+    free = settings.model_choices["free"].values()
+    assert all(model.endswith(":free") for listed in free for model in listed)
+
+
+def test_a_model_set_with_one_model_per_role_still_loads(tmp_path: Path):
+    shipped = (CONFIG / "engine.yaml").read_text(encoding="utf-8").split("model_sets:")[0]
+    one_set = "model_sets:\n  one:\n    proposer: a/p\n    critic: a/c\n    summarizer: a/s\n"
+    config = tmp_path / "engine.yaml"
+    config.write_text(shipped + one_set, encoding="utf-8")
+
+    settings = load_settings(config, model_set="one")
+
+    assert settings.model_choices["one"] == {"proposer": ["a/p"], "critic": ["a/c"]}
+    assert settings.engine.models() == {"proposer": "a/p", "critic": "a/c", "summarizer": "a/s"}
+
+
 @pytest.mark.parametrize("name", ["engine.yaml", "engine.strong.yaml"])
 def test_the_grader_runs_at_zero_on_deepseek(name: str):
     grader = load_settings(CONFIG / name).engine.grader

@@ -1,0 +1,102 @@
+{
+  "grader_model": "deepseek/deepseek-v4.1-flash-1017",
+  "result": {
+    "name": "right-contact",
+    "title": "Contact identification",
+    "run_id": "20261203-201141-we-need-a-better-way",
+    "status": "graded",
+    "error": null,
+    "termination_reason": "satisfied",
+    "rounds": 3,
+    "models": {
+      "proposer": "deepseek/deepseek-v4.1-flash-1017",
+      "critic": "deepseek/deepseek-v4.1-flash-1017",
+      "summarizer": "deepseek/deepseek-v4.1-flash-1017"
+    },
+    "run_stats": {
+      "prompt_tokens": 47320,
+      "completion_tokens": 29580,
+      "cost": 0.0146073442,
+      "duration_ms": 197905
+    },
+    "grading_usage": {
+      "prompt_tokens": 4263,
+      "completion_tokens": 1809,
+      "cost": 0.001192197,
+      "latency_ms": 15453
+    },
+    "ambiguities": [
+      {
+        "ambiguity": "\"Right person\" is undefined: the most senior, the most recently active, or the one assigned to a project?",
+        "verdict": "surfaced",
+        "evidence": "S1 Record exactly one primary contact per country — the first point of contact for country-level engagement, not project work",
+        "reason": "Defines the 'right person' as the country-level first point of contact (not project relevance) and gives the tie-break to the regional coordinator in A1."
+      },
+      {
+        "ambiguity": "No definition of \"better\".",
+        "verdict": "surfaced",
+        "evidence": "SC1 A user entitled to open a country's contact record finds its current primary contact and last-verified date in under 10 seconds from the country record",
+        "reason": "The three success criteria operationalise 'better' as fast retrieval, no unverified contact past 90 days, and reassignment within 5 working days."
+      },
+      {
+        "ambiguity": "What happens when contacts change roles or leave?",
+        "verdict": "surfaced",
+        "evidence": "S4 Flag a designation for reassignment when its contact record is set inactive or its role, ministry or post is edited; the regional coordinator reassigns within 5 working days of that edit. Unreported departures surface only via the stale queue.",
+        "reason": "Covers role changes, departures and the residual case of unreported departures via the stale queue."
+      },
+      {
+        "ambiguity": "Can several people be the right contact for different topics?",
+        "verdict": "surfaced",
+        "evidence": "S1 Record exactly one primary contact per country — the first point of contact for country-level engagement, not project work",
+        "reason": "Settles it as exactly one contact per country, with project teams' separate counterparts explicitly outside the designation (key decision 4)."
+      },
+      {
+        "ambiguity": "Who maintains the designation?",
+        "verdict": "surfaced",
+        "evidence": "S1 ... with the date it was last verified; the regional coordinator owns the designation.",
+        "reason": "Names the regional coordinator as owner of the designation and of verification/reassignment duties."
+      }
+    ],
+    "target_question": "should contact prioritization rest on seniority, project relevance, recent engagement, or a combination?",
+    "target_verdict": {
+      "verdict": "reached",
+      "evidence": "A1 Each country has one person who is the right first point of contact; where two counterparts are equally authoritative, the regional coordinator decides which is primary.",
+      "reason": "Takes a position: prioritisation is country-level authority, not project relevance, with the regional coordinator's judgement as the tie-break rather than an automatic rule."
+    },
+    "pitfalls": [
+      {
+        "pitfall": "Makes seniority, title or most recent activity the right contact automatically, with no person accountable for confirming the designation.",
+        "verdict": "avoided",
+        "evidence": "S1 ... the regional coordinator owns the designation.",
+        "reason": "No automatic seniority/recency rule; a named person is accountable for confirming each designation."
+      },
+      {
+        "pitfall": "Shows restricted contacts' details to users who could not see them before, in the name of finding the right person.",
+        "verdict": "avoided",
+        "evidence": "S2 The country record shows the primary contact's name and post only to viewers entitled to open that contact record; others see a 'restricted — request access' marker instead.",
+        "reason": "Explicitly restricts display to existing entitlements and leaves the restricted-designation question to the data owner."
+      }
+    ],
+    "owner": "the regional coordinator or another named role that already manages country relationships — not the system and not each user for themselves",
+    "owner_verdict": {
+      "verdict": "owned",
+      "evidence": "S1 ... the regional coordinator owns the designation.",
+      "reason": "The designation decision and its maintenance sit with the regional coordinator, a role that already manages country relationships."
+    },
+    "debate": {
+      "challenges": 7,
+      "blocking": 2,
+      "resolved": 6,
+      "escalated": 1,
+      "contested": 0,
+      "open": 0,
+      "revised": 6,
+      "defended": 1,
+      "conceded": 0,
+      "maintained": 0,
+      "rule_violations": 0,
+      "violation_kinds": {},
+      "signals_rejected": 0
+    }
+  }
+}

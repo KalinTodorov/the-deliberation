@@ -10,7 +10,7 @@ __pycache__/
 .docs/
 .scratch/
 docs/
-# Live runs are local; curated golden runs live in runs/samples/ and are committed.
+# Live runs are local; sample runs live in runs/samples/ and are committed.
 runs/*
 !runs/samples/
 

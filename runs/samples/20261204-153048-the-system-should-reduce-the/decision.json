@@ -1,0 +1,282 @@
+{
+  "request": "The system should reduce the amount of manual data entry.",
+  "title": "Automated contact ingestion from official government sources",
+  "termination_reason": "satisfied",
+  "termination_explanation": "The Critic signalled satisfaction in Round 5 with no Blocking Challenge open; there was no Challenge left open.",
+  "rounds": 5,
+  "summary": "Automated ingestion now writes draft contact updates from official government sources — including structured notifications from named official mailboxes — for regional coordinators to review and publish, with records restricted to a project, team or executive level excluded from both the draft and the conflict-flag path. Departure and transfer retire the record, end mission affiliation and reassign ownership, with the host government HR feed authoritative over home ministry feeds. The Deliberation ended satisfied in Round 5 with no Blocking Challenge open. Operations must still decide who owns the 7-day suppression and 30-day archive windows (C7).",
+  "key_decisions": [
+    "Records restricted to a specific project, team or executive level are excluded from automated ingestion and from conflict flagging, and are updated manually, so neither a draft nor a flag exposes them to the country coordinator (S1, S2, C1, C6).",
+    "On departure or transfer the record is always retired, mission affiliation ended and relationship ownership reassigned to the regional coordinator; only the manual confirmation step is conditional on the absence of an HR feed, and the host government HR feed is authoritative for posting changes with home ministry feeds advisory (S3, A3, C3, C10).",
+    "Structured notifications from named official government mailboxes or formats are in scope for ingestion, while unstructured mining of staff mailboxes and unofficial channels stays out (X1, C2).",
+    "A source raising more than 5 unresolved flags in a week is demoted to an Operations-owned watchlist, a coordinator's resolution suppresses conflicts for the resolved record and field for 7 days, and conflicts unresolved after 30 days are archived and surfaced in weekly reports (S2, C4, C7).",
+    "Success is measured as reduced total contact effort (typing plus review minutes) against an Operations-owned pre-deployment baseline, paired with a >90% drafts-published-without-correction target, and review is capped at 20 drafts per coordinator per day (SC1, A1, C5, C9)."
+  ],
+  "scope_in": [
+    {
+      "id": "S1",
+      "text": "Ingest contact updates from authoritative government sources and write them to the CRM as draft updates for regional coordinators to review and publish, **except for records restricted to a specific project, team, or executive level, which must be updated manually**.",
+      "provenance": {
+        "proposed_round": 1,
+        "answers_challenge": null,
+        "challenged_by": [
+          {
+            "id": "C1",
+            "round": 1
+          }
+        ],
+        "revisions": [
+          {
+            "round": 2,
+            "text": "Ingest contact updates from authoritative government sources and write them to the CRM as draft updates for regional coordinators to review and publish, **except for records restricted to a specific project, team, or executive level, which must be updated manually**."
+          }
+        ]
+      }
+    },
+    {
+      "id": "S2",
+      "text": "Demote sources raising >5 unresolved flags in a week to a watchlist owned by Operations for manual review; suppress conflicts for the specific record and field resolved for 7 days, and archive conflicts unresolved after 30 days for surfacing in weekly reports.",
+      "provenance": {
+        "proposed_round": 1,
+        "answers_challenge": null,
+        "challenged_by": [
+          {
+            "id": "C4",
+            "round": 1
+          },
+          {
+            "id": "C6",
+            "round": 2
+          },
+          {
+            "id": "C7",
+            "round": 2
+          }
+        ],
+        "revisions": [
+          {
+            "round": 2,
+            "text": "Flag records with conflicts between automated updates and existing CRM data, requiring manual resolution by the regional coordinator before publishing. **A coordinator's resolution suppresses subsequent conflicts from the same source for 7 days. Sources raising >5 unresolved flags in a week are demoted to a watchlist for manual review. Unresolved flags older than 30 days are archived**."
+          },
+          {
+            "round": 3,
+            "text": "Flag records with conflicts between automated updates and existing CRM data, requiring manual resolution by the regional coordinator before publishing, **except for records restricted to a specific project, team, or executive level, which must be updated manually**."
+          },
+          {
+            "round": 3,
+            "text": "A coordinator's resolution suppresses subsequent conflicts for the resolved record and field for 7 days. Sources raising >5 unresolved flags in a week are demoted to a watchlist for manual review. Unresolved flags older than 30 days are archived and surfaced to the regional coordinator for final review."
+          },
+          {
+            "round": 4,
+            "text": "Flag a conflict when an automated update would overwrite an existing non-restricted record; suppressed for restricted records. A coordinator's resolution suppresses subsequent conflicts for the resolved record and field for 7 days. Sources raising >5 unresolved flags in a week are demoted to a watchlist for manual review owned by Operations, which re-promotes sources when the burst subsides. Unresolved flags older than 30 days are archived and surfaced to the regional coordinator for final review."
+          },
+          {
+            "round": 4,
+            "text": "Sources raising >5 unresolved flags in a week are demoted to a watchlist for manual review owned by Operations, which re-promotes sources when the burst subsides (same-week suppression of the flag volume)."
+          },
+          {
+            "round": 5,
+            "text": "Flag any conflict between an automated update and existing CRM data for coordinator resolution, except for records restricted to a specific project, team, or executive level; suppress these conflicts and do not flag them."
+          },
+          {
+            "round": 5,
+            "text": "Demote sources raising >5 unresolved flags in a week to a watchlist owned by Operations for manual review; suppress conflicts for the specific record and field resolved for 7 days, and archive conflicts unresolved after 30 days for surfacing in weekly reports."
+          }
+        ]
+      }
+    },
+    {
+      "id": "S3",
+      "text": "On departure or transfer, retire the record, end mission affiliation, and reassign relationship ownership to the regional coordinator. If no HR feed is available, the coordinator confirms the reassignment manually.",
+      "provenance": {
+        "proposed_round": 1,
+        "answers_challenge": null,
+        "challenged_by": [
+          {
+            "id": "C3",
+            "round": 1
+          },
+          {
+            "id": "C8",
+            "round": 2
+          },
+          {
+            "id": "C10",
+            "round": 3
+          }
+        ],
+        "revisions": [
+          {
+            "round": 2,
+            "text": "Automatically update mission affiliation and role changes for delegates when sourced from HR systems, **subject to regional coordinator review. On departure or transfer, retire the record, end mission affiliation, and reassign relationship ownership to the regional coordinator for manual confirmation if no HR feed is available**."
+          },
+          {
+            "round": 3,
+            "text": "Automatically update mission affiliation and role changes for delegates when sourced from HR systems, subject to regional coordinator review. Precedence is given to the host government HR feed for posting changes; home ministry HR feeds are advisory. On departure or transfer, retire the record, end mission affiliation, and reassign relationship ownership to the regional coordinator for manual confirmation if no HR feed is available."
+          },
+          {
+            "round": 3,
+            "text": "Automatically update mission affiliation and role changes for delegates when sourced from HR systems, subject to regional coordinator review. Records restricted to a specific project, team, or executive level are excluded from automated updates and must be updated manually. On departure or transfer, retire the record, end mission affiliation, and reassign relationship ownership to the regional coordinator for manual confirmation if no HR feed is available."
+          },
+          {
+            "round": 4,
+            "text": "On departure or transfer, retire the record, end mission affiliation, and reassign relationship ownership to the regional coordinator. If no HR feed is available, the coordinator confirms the reassignment manually."
+          }
+        ]
+      }
+    }
+  ],
+  "scope_out": [
+    {
+      "id": "X1",
+      "text": "Automatic discovery of contacts from email traffic or unofficial channels is out of scope. **Structured notifications from named official government mailboxes or formats (e.g., HR postings, official posting notices) are in scope for ingestion**.",
+      "provenance": {
+        "proposed_round": 1,
+        "answers_challenge": null,
+        "challenged_by": [
+          {
+            "id": "C2",
+            "round": 1
+          }
+        ],
+        "revisions": [
+          {
+            "round": 2,
+            "text": "Automatic discovery of contacts from email traffic or unofficial channels is out of scope. **Structured notifications from named official government mailboxes or formats (e.g., HR postings, official posting notices) are in scope for ingestion**."
+          }
+        ]
+      }
+    },
+    {
+      "id": "X2",
+      "text": "Integration with third-party social networks or external databases beyond official government sources is out of scope.",
+      "provenance": {
+        "proposed_round": 1,
+        "answers_challenge": null,
+        "challenged_by": [],
+        "revisions": []
+      }
+    }
+  ],
+  "assumptions": [
+    {
+      "id": "A1",
+      "text": "Regional coordinators have the authority and capacity to review and publish automated updates, with a cap of 20 drafts per day per coordinator. Operations owns the threshold and confirms capacity pre-deployment.",
+      "fate": "revised"
+    },
+    {
+      "id": "A2",
+      "text": "Authoritative sources (government websites, diplomatic correspondence, HR systems) provide sufficiently accurate and timely data to reduce manual entry volume.",
+      "fate": "accepted"
+    },
+    {
+      "id": "A3",
+      "text": "Host government HR feeds are authoritative for posting changes; home ministry feeds are advisory.",
+      "fate": "accepted"
+    }
+  ],
+  "success_criteria": [
+    {
+      "id": "SC1",
+      "text": "Automated ingestion reduces manual contact updates by at least 40% within 6 months of deployment, **measured as a reduction in total contact-related effort (typing + review minutes) against a pre-deployment baseline owned by Operations, with accuracy measured as the share of drafts published without correction (target: >90%)**."
+    },
+    {
+      "id": "SC2",
+      "text": "Regional coordinators review and resolve 95% of conflict flags within 24 hours of assignment, measured weekly."
+    }
+  ],
+  "rejected": [],
+  "open_questions": [
+    {
+      "challenge_id": "C7",
+      "severity": "minor",
+      "question": "Who owns the 7-day suppression window and the 30-day archive window, and who is accountable when a conflict archived at 30 days turns out to be a real ministry change? Options: assign both windows to Operations alongside the watchlist it already owns, or name a separate owner for archive review. Until you decide, no one is accountable for a real change discarded at archive (S2).",
+      "why_it_matters": "A coordinator rejects a bad HR-feed draft for a delegate's phone number on Monday. On Wednesday the same feed pushes a genuine correction to a different field — the delegate's new posting — and the suppression drops it. The coordinator sees nothing for the rest of the window, and if that source pushes nothing further the correction is never applied. Separately, the 30-day archive sweeps out three conflicts for a country in a quiet quarter, and the record stays quietly wrong against the authoritative source with no trace of the decision.",
+      "deciding_role": "Operations (owner of source demotion, thresholds and the watchlist)",
+      "contested": false,
+      "proposer_position": null,
+      "critic_position": null
+    }
+  ],
+  "key_tensions": [
+    {
+      "challenge_id": "C6",
+      "target": "S2",
+      "critic": "The Ledger's S2 is still only the watchlist sentence — the flagging rule and the restricted-records suppression the Proposer quotes are not in the Ledger, so nothing has landed… the delivery team will implement conflict flagging against default behaviour, i.e. flag every conflict including restricted records, which is exactly the C1 leak.",
+      "proposer": "Flag any conflict between an automated update and existing CRM data for coordinator resolution, except for records restricted to a specific project, team, or executive level; suppress these conflicts and do not flag them.",
+      "outcome": "Resolved: the Proposer revised S2"
+    },
+    {
+      "challenge_id": "C7",
+      "target": "S2",
+      "critic": "neither the 7-day suppression window nor the 30-day archive window names an owner, and the Proposer's claim that ownership is 'previously defined' is not supported by the Ledger — A1 gives Operations the 20-draft cap, not these thresholds.",
+      "proposer": "Demote sources raising >5 unresolved flags in a week to a watchlist owned by Operations for manual review; suppress conflicts for the specific record and field resolved for 7 days, and archive conflicts unresolved after 30 days for surfacing in weekly reports.",
+      "outcome": "Escalated: Operations (owner of source demotion, thresholds and the watchlist) decides"
+    },
+    {
+      "challenge_id": "C3",
+      "target": "S3",
+      "critic": "the home ministry feed publishes a promotion for a delegate in the same week the host government feed publishes her departure; S3 applies both without any precedence, so the same record gets a role-update draft and a retirement/ownership-reassignment draft…",
+      "proposer": "Precedence is given to the host government HR feed for posting changes; home ministry HR feeds are advisory.",
+      "outcome": "Resolved: the Proposer revised S3, adding A3"
+    }
+  ],
+  "delivery_notes": [
+    "The allowlist of what counts as a 'named' official mailbox and how spoofed senders are handled under X1 are build-time details to settle (X1).",
+    "S3 carries no restriction carve-out of its own, so its text must be read together with S1's exclusion or a restricted record's ownership is handed to a regional coordinator (S3, S1).",
+    "With an HR feed present, retirement and reassignment fire with no human confirmation at all, on a feed that A3 makes authoritative (S3, A3).",
+    "The record-and-field suppression and the source-level same-week suppression need a precedence rule (S2).",
+    "The pipeline must be able to recognise a restricted record before it raises a draft or a flag, or the carve-out silently fails on a fuzzy match (S1, S2)."
+  ],
+  "trajectory": [
+    {
+      "round": 1,
+      "score": 7,
+      "delta": null,
+      "proposer_confidence": 0.8,
+      "critic_confidence": 0.55
+    },
+    {
+      "round": 2,
+      "score": 6,
+      "delta": -1,
+      "proposer_confidence": 0.6,
+      "critic_confidence": 0.58
+    },
+    {
+      "round": 3,
+      "score": 4,
+      "delta": -2,
+      "proposer_confidence": 0.9,
+      "critic_confidence": 0.5
+    },
+    {
+      "round": 4,
+      "score": 3,
+      "delta": -1,
+      "proposer_confidence": 0.85,
+      "critic_confidence": 0.5
+    },
+    {
+      "round": 5,
+      "score": 0,
+      "delta": -3,
+      "proposer_confidence": 0.7,
+      "critic_confidence": 0.72
+    }
+  ],
+  "confidence_gaps": [
+    "Proposer Confidence 0.80 contradicts 2 open Blocking Challenges."
+  ],
+  "models": {
+    "proposer": "mistralai/mistral-small-2603",
+    "critic": "deepseek/deepseek-v4.1-flash-1017",
+    "summarizer": "deepseek/deepseek-v4.1-flash-1017"
+  },
+  "run_stats": {
+    "prompt_tokens": 96840,
+    "completion_tokens": 63154,
+    "cost": 0.05312216664,
+    "duration_ms": 423203
+  }
+}

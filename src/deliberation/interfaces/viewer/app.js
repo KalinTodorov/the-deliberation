@@ -68,8 +68,8 @@ async function loadRuns() {
   const runs = await getJson("/api/runs");
   state.runs = runs;
   const groups = [
-    ["Golden runs", runs.filter((r) => r.golden)],
-    ["Local runs", runs.filter((r) => !r.golden)],
+    ["Sample runs", runs.filter((r) => r.sample)],
+    ["Local runs", runs.filter((r) => !r.sample)],
   ];
   picker.replaceChildren();
   for (const [label, members] of groups) {
@@ -343,7 +343,7 @@ try {
   const wanted = decodeURIComponent(location.hash.slice(1));
   const first = runs.find((r) => r.id === wanted) ?? runs[0];
   if (first) await openRun(first.id);
-  else showMessage("No runs yet. Golden runs live in runs/samples/; start one with `deliberation run`.");
+  else showMessage("No runs yet. Sample runs live in runs/samples/; start one with `deliberation run`.");
 } catch (error) {
   showMessage(`Could not reach the demo server: ${error.message}`);
 }

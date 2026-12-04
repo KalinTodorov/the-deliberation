@@ -17,6 +17,7 @@ from deliberation.domain.turns import (
     ItemKind,
     NewChallenge,
     NewItem,
+    ProposerAction,
     ProposerTurn,
     Severity,
 )
@@ -66,6 +67,7 @@ class Challenge:
     deciding_role: str | None = None
     notes: list[str] = field(default_factory=list)
     proposer_argument: str | None = None
+    proposer_action: ProposerAction | None = None
 
 
 def fate_of(status: ItemStatus, challenge_statuses: Collection[ChallengeStatus]) -> Fate:
@@ -214,6 +216,7 @@ class Ledger:
                 )
             ]
         challenge.proposer_argument = response.argument
+        challenge.proposer_action = response.action
         item = self.items.get(challenge.target) if challenge.target else None
         if response.action == "defend":
             # A defence never undoes an earlier revision: revised outranks upheld.

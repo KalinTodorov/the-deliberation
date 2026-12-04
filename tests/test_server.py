@@ -22,7 +22,12 @@ from fakes import ScriptedLlm, run_scripted
 from scripts import CEILING_OF_3, REQUEST, SATISFIED_IN_ROUND_2
 
 ROOT = Path(__file__).resolve().parent.parent
-SETTINGS = load_settings(ROOT / "config" / "engine.yaml")
+# The shipped config, with the default termination rules the scripts are
+# written against (a signal is valid from Round 2).
+_SHIPPED = load_settings(ROOT / "config" / "engine.yaml")
+SETTINGS = replace(
+    _SHIPPED, engine=replace(_SHIPPED.engine, termination=EngineConfig().termination)
+)
 
 
 def server(
@@ -94,6 +99,57 @@ def test_a_live_run_without_a_model_set_uses_the_configured_models(runs_dir: Pat
     assert events[0]["models"] == SETTINGS.engine.models()
 
 
+PAID_CHOICES = {"proposer": ["c/paid", "d/paid"], "critic": ["c/paid", "e/paid"]}
+
+
+def test_the_status_lists_the_models_a_live_run_can_pick(runs_dir: Path):
+    settings = replace(SETTINGS, model_sets={"paid": PAID}, model_choices={"paid": PAID_CHOICES})
+
+    status = server(runs_dir, settings=settings).get("/api/status").json()
+
+    assert status["model_choices"] == {"paid": PAID_CHOICES}
+
+
+def test_a_live_run_deliberates_on_the_proposer_and_critic_it_picked(runs_dir: Path):
+    settings = replace(SETTINGS, model_sets={"paid": PAID}, model_choices={"paid": PAID_CHOICES})
+    client = server(runs_dir, settings=settings)
+
+    started = client.post(
+        "/api/runs",
+        json={
+            "request": REQUEST,
+            "model_set": "paid",
+            "models": {"proposer": "d/paid", "critic": "e/paid"},
+        },
+    )
+    assert started.status_code == 202
+
+    events = stream_events(client, started.json()["run_id"])
+    assert events[0]["models"] == {"proposer": "d/paid", "critic": "e/paid", "summarizer": "c/paid"}
+
+
+@pytest.mark.parametrize(
+    ("body", "detail"),
+    [
+        ({"model_set": "paid", "models": {"critic": "x/other"}}, "not a critic model"),
+        ({"model_set": "paid", "models": {"summarizer": "d/paid"}}, "not a summarizer model"),
+        ({"models": {"critic": "e/paid"}}, "within a model set"),
+    ],
+    ids=["unlisted-model", "unchoosable-role", "no-model-set"],
+)
+def test_a_model_not_listed_for_the_set_starts_no_run(
+    runs_dir: Path, body: dict[str, Any], detail: str
+):
+    settings = replace(SETTINGS, model_sets={"paid": PAID}, model_choices={"paid": PAID_CHOICES})
+    client = server(runs_dir, settings=settings)
+
+    refused = client.post("/api/runs", json={"request": REQUEST, **body})
+
+    assert refused.status_code == 422
+    assert detail in refused.json()["detail"]
+    assert client.get("/api/runs").json() == []
+
+
 def test_an_unknown_model_set_starts_no_run(runs_dir: Path):
     client = server(runs_dir, settings=replace(SETTINGS, model_sets={"free": FREE}))
 
@@ -160,18 +216,18 @@ def test_a_started_run_streams_live_the_same_events_its_trace_holds(runs_dir: Pa
     assert (runs_dir / run_id / "decision.md").is_file()
 
 
-GOLDEN_ID = "20261201-090000-we-need-a-better-way"
+SAMPLE_ID = "20261201-090000-we-need-a-better-way"
 
 
-def golden_run(runs_dir: Path) -> str:
-    """A committed golden run, as runs/samples/ holds them."""
-    run_scripted(SATISFIED_IN_ROUND_2, TraceSink(runs_dir / "samples" / GOLDEN_ID))
-    return GOLDEN_ID
+def sample_run(runs_dir: Path) -> str:
+    """A committed sample run, as runs/samples/ holds them."""
+    run_scripted(SATISFIED_IN_ROUND_2, TraceSink(runs_dir / "samples" / SAMPLE_ID))
+    return SAMPLE_ID
 
 
-def test_without_an_api_key_golden_runs_still_replay(runs_dir: Path):
+def test_without_an_api_key_sample_runs_still_replay(runs_dir: Path):
     client = server(runs_dir, api_key=None)
-    run_id = golden_run(runs_dir)
+    run_id = sample_run(runs_dir)
 
     trace = client.get(f"/api/runs/{run_id}/trace").json()
     assert trace[0]["type"] == "deliberation_started"
@@ -182,8 +238,8 @@ def test_without_an_api_key_golden_runs_still_replay(runs_dir: Path):
     assert "OPENROUTER_API_KEY" in refused.json()["detail"]
 
 
-def test_the_runs_list_shows_golden_and_local_runs_with_their_ending(runs_dir: Path):
-    golden_run(runs_dir)
+def test_the_runs_list_shows_sample_and_local_runs_with_their_ending(runs_dir: Path):
+    sample_run(runs_dir)
     local_id = "20261202-101500-the-crm-should-alert-us"
     config = EngineConfig(termination=replace(EngineConfig().termination, round_ceiling=3))
     with pytest.raises(AssertionError):  # nothing scripted for the Summarizer: run fails
@@ -193,8 +249,8 @@ def test_the_runs_list_shows_golden_and_local_runs_with_their_ending(runs_dir: P
 
     assert runs == [
         {
-            "id": GOLDEN_ID,
-            "golden": True,
+            "id": SAMPLE_ID,
+            "sample": True,
             "request": REQUEST,
             "termination_reason": "satisfied",
             "rounds": 2,
@@ -202,7 +258,7 @@ def test_the_runs_list_shows_golden_and_local_runs_with_their_ending(runs_dir: P
         },
         {
             "id": local_id,
-            "golden": False,
+            "sample": False,
             "request": REQUEST,
             "termination_reason": "ceiling",
             "rounds": 3,
@@ -216,7 +272,7 @@ def test_the_runs_list_shows_golden_and_local_runs_with_their_ending(runs_dir: P
     "run_id", ["%2e%2e", "..%5C..%5Cconfig", "20261201-090000-UPPER", "engine.yaml"]
 )
 def test_a_malformed_run_id_is_rejected(runs_dir: Path, run_id: str, endpoint: str):
-    golden_run(runs_dir)
+    sample_run(runs_dir)
     response = server(runs_dir).get(f"/api/runs/{run_id}/{endpoint}")
 
     assert response.status_code == 400
@@ -226,7 +282,7 @@ def test_a_malformed_run_id_is_rejected(runs_dir: Path, run_id: str, endpoint: s
 @pytest.mark.parametrize("endpoint", ["trace", "stream"])
 @pytest.mark.parametrize("run_id", ["..%2F..%2Fconfig", "20261201-090000-x%2F..%2F..%2Fconfig"])
 def test_a_run_id_holding_a_slash_matches_no_route(runs_dir: Path, run_id: str, endpoint: str):
-    golden_run(runs_dir)
+    sample_run(runs_dir)
     response = server(runs_dir).get(f"/api/runs/{run_id}/{endpoint}")
 
     assert response.status_code == 404

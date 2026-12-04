@@ -93,7 +93,7 @@ def critic_briefing(
     # only fact known now is whether the Round is early enough to forbid it.
     open_ids = ", ".join(c.id for c in ledger.open_challenges()) or "none"
     signal = (
-        "possible this Round"
+        "possible this Round (valid only if you raise no new Challenge)"
         if ledger.round >= config.min_round
         else f"not allowed before Round {config.min_round}"
     )
@@ -124,16 +124,26 @@ def summarizer_briefing(transcript: Sequence[str], ledger: Ledger, termination: 
 
 
 def grader_briefing(
-    request: str, document: str, hidden_ambiguities: Sequence[str], target_question: str
+    request: str,
+    document: str,
+    hidden_ambiguities: Sequence[str],
+    target_question: str,
+    owner: str | None = None,
+    pitfalls: Sequence[str] = (),
 ) -> str:
     """The Feature Request, the rendered Decision Document and the yardstick.
     Never the transcript: what is graded is what reaches the reader."""
-    numbered = "\n".join(f"{n}. {text}" for n, text in enumerate(hidden_ambiguities, start=1))
-    return "\n\n".join(
-        [
-            f"Feature Request:\n{request}",
-            f"Decision Document:\n{document}",
-            f"Hidden Ambiguities:\n{numbered}",
-            f"Target Question:\n{target_question}",
-        ]
-    )
+
+    def numbered(texts: Sequence[str]) -> str:
+        return "\n".join(f"{n}. {text}" for n, text in enumerate(texts, start=1))
+
+    parts = [
+        f"Feature Request:\n{request}",
+        f"Decision Document:\n{document}",
+        f"Hidden Ambiguities:\n{numbered(hidden_ambiguities)}",
+        f"Target Question:\n{target_question}",
+    ]
+    if owner is not None:
+        parts.append(f"Expected Owner of the Target Question:\n{owner}")
+    parts.append(f"Pitfalls:\n{numbered(pitfalls)}" if pitfalls else "Pitfalls:\nnone listed")
+    return "\n\n".join(parts)

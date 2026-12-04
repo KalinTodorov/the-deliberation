@@ -55,6 +55,10 @@ export async function setupLauncher({ dialog, openButton, onStarted }) {
   const models = dialog.querySelector("#live-models");
   const modelSets = dialog.querySelector("#model-sets");
   const modelSetOptions = dialog.querySelector("#model-set-options");
+  const picks = {
+    proposer: dialog.querySelector("#pick-proposer"),
+    critic: dialog.querySelector("#pick-critic"),
+  };
   const error = dialog.querySelector("#launch-error");
   const start = dialog.querySelector("#launch");
 
@@ -71,8 +75,17 @@ export async function setupLauncher({ dialog, openButton, onStarted }) {
 
   const [status, presets] = await Promise.all([getJson("/api/status"), getJson("/api/presets")]);
   // With model sets configured the presenter picks one (the first is
-  // preselected); without, the run uses the configured models, listed.
+  // preselected), then a Proposer and a Critic from its lists; without, the
+  // run uses the configured models, listed.
   const sets = Object.entries(status.model_sets ?? {});
+  const choices = status.model_choices ?? {};
+  const fillPicks = (setName) => {
+    for (const [role, select] of Object.entries(picks)) {
+      const models = choices[setName]?.[role] ?? [status.model_sets[setName][role]];
+      select.replaceChildren(...models.map((model) => new Option(model, model)));
+      select.disabled = models.length < 2;
+    }
+  };
   modelSets.hidden = !sets.length;
   models.textContent = sets.length ? "" : modelsLine(status.models);
   modelSetOptions.replaceChildren(
@@ -82,16 +95,18 @@ export async function setupLauncher({ dialog, openButton, onStarted }) {
       radio.name = "model-set";
       radio.value = name;
       radio.checked = index === 0;
+      radio.addEventListener("change", () => fillPicks(name));
       const label = name[0].toUpperCase() + name.slice(1);
       return el(
         "label",
         "model-set",
         radio,
         el("span", "model-set-name", label),
-        el("span", "model-set-models", modelsLine(setModels)),
+        el("span", "model-set-models", modelsLine({ summarizer: setModels.summarizer })),
       );
     }),
   );
+  if (sets.length) fillPicks(sets[0][0]);
   presetsNode.replaceChildren(
     ...presets.map((preset) => {
       const chip = el("button", "preset", preset.title);
@@ -127,7 +142,7 @@ export async function setupLauncher({ dialog, openButton, onStarted }) {
       const response = await fetch("/api/runs", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ request: text, model_set: form.elements["model-set"]?.value || null }),
+        body: JSON.stringify(launchBody(text, form.elements["model-set"]?.value, picks)),
       });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) return showError(refusal(response, body));
@@ -147,6 +162,15 @@ export async function setupLauncher({ dialog, openButton, onStarted }) {
     (available ? request : cancel).focus();
   }
   return { open };
+}
+
+/** The POST /api/runs body: the request and, with a model set, the picked models. */
+function launchBody(request, modelSet, picks) {
+  if (!modelSet) return { request, model_set: null };
+  const models = Object.fromEntries(
+    Object.entries(picks).map(([role, select]) => [role, select.value]),
+  );
+  return { request, model_set: modelSet, models };
 }
 
 /** "Proposer: a · Critic: b · Summarizer: c" for a role-to-model mapping. */

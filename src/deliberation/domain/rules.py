@@ -20,6 +20,36 @@ class ChallengeRules:
     late_round: int = 3
 
 
+@dataclass(frozen=True)
+class ProposalRules:
+    """How much the Proposer may put on the table. An opening that proposes
+    everything leaves nothing to defend, and an item that grows with every
+    revision turns each answer into a rewrite the model then skips. Over the
+    limit, the turn is asked again once and then accepted as it is."""
+
+    opening_item_limit: int = 10
+    item_word_limit: int = 60
+
+    def problems(self, opening: bool, texts: Sequence[tuple[str, str]]) -> list[str]:
+        """What a Proposer turn must fix: `texts` pairs a label (an item's kind
+        or the Challenge a revision answers) with the text proposed."""
+        found: list[str] = []
+        if opening and len(texts) > self.opening_item_limit:
+            found.append(
+                f"It proposed {len(texts)} items; the opening Proposal holds at most "
+                f"{self.opening_item_limit}. Keep the ones that carry a decision, merge or "
+                "drop the rest."
+            )
+        long = [label for label, text in texts if len(text.split()) > self.item_word_limit]
+        if long:
+            found.append(
+                f"Items over {self.item_word_limit} words ({', '.join(long)}): a Ledger Item "
+                "states one decision briefly. Shorten each, and move a second rule into its "
+                "own item."
+            )
+        return found
+
+
 @dataclass
 class _RuleContext:
     round_number: int

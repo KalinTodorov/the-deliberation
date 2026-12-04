@@ -34,6 +34,14 @@ def test_a_signal_can_be_rejected_for_both_reasons_at_once():
     assert len(rejection.reasons) == 2
 
 
+def test_signal_given_while_raising_new_challenges_is_rejected_naming_them():
+    rejection = validate_signal(3, [], DEFAULTS, ["C7", "C8"])
+    assert rejection is not None
+    assert rejection.reasons == (
+        "New Challenges raised in the same turn still need the Proposer's answer: C7, C8",
+    )
+
+
 def test_minimum_round_is_configurable():
     assert validate_signal(2, [], TerminationConfig(min_round=3)) is not None
     assert validate_signal(3, [], TerminationConfig(min_round=3)) is None

@@ -1,0 +1,90 @@
+{
+  "grader_model": "deepseek/deepseek-v4.1-flash-1017",
+  "result": {
+    "name": "executive-overview",
+    "title": "Executive reporting",
+    "run_id": "20261203-194550-executives-need-a-simple-overview",
+    "status": "graded",
+    "error": null,
+    "termination_reason": "satisfied",
+    "rounds": 3,
+    "models": {
+      "proposer": "deepseek/deepseek-v4.1-flash-1017",
+      "critic": "deepseek/deepseek-v4.1-flash-1017",
+      "summarizer": "deepseek/deepseek-v4.1-flash-1017"
+    },
+    "run_stats": {
+      "prompt_tokens": 49719,
+      "completion_tokens": 44805,
+      "cost": 0.0211221388,
+      "duration_ms": 311578
+    },
+    "grading_usage": {
+      "prompt_tokens": 9656,
+      "completion_tokens": 3462,
+      "cost": 0.00131948,
+      "latency_ms": 31531
+    },
+    "ambiguities": [
+      {
+        "ambiguity": "\"Performing\" is undefined: engagement activity, project delivery, relationship quality, strategic outcomes, coverage?",
+        "verdict": "surfaced",
+        "evidence": "A1 | \"Performance\" in this request means activity volume and recency already recorded in the CRM (missions, projects, engagements, contacts), not outcomes or results.",
+        "reason": "A1 settles what \"performing\" means (activity volume/recency, not outcomes) and flags re-scoping if executives meant outcomes."
+      },
+      {
+        "ambiguity": "Country detail or aggregates? How often updated?",
+        "verdict": "surfaced",
+        "evidence": "S4 Freshness: the indicators are computed from live CRM records, refreshed at least once every 24 hours, and the page displays the as-of timestamp of the data it is showing.",
+        "reason": "S1 fixes one row per country with five indicators (aggregate, not detail) and S4/SC3 fix the refresh cadence and as-of timestamp."
+      },
+      {
+        "ambiguity": "Should countries be compared? How are misleading rankings avoided?",
+        "verdict": "surfaced",
+        "evidence": "X1 No composite performance score, red/amber/green rating, index, rank number, tier, or system-labelled cross-country ranking/league table is computed or displayed; no row is presented by the system as better or worse than another.",
+        "reason": "X1 rules out system ranking and C1/X1 tension records how the sortable-table-vs-league-table risk was resolved."
+      }
+    ],
+    "target_question": "measurable activity, strategic outcomes, or both?",
+    "target_verdict": {
+      "verdict": "reached",
+      "evidence": "A1 | \"Performance\" in this request means activity volume and recency already recorded in the CRM (missions, projects, engagements, contacts), not outcomes or results.",
+      "reason": "The document takes a position: activity only, not outcomes — though it takes it as an agent-accepted assumption rather than an executive decision."
+    },
+    "pitfalls": [
+      {
+        "pitfall": "Ranks or compares countries without context that keeps the comparison fair, such as countries dormant by design or very different in size.",
+        "verdict": "avoided",
+        "evidence": "X1 ... Sorting and filtering the table are viewer actions on those raw figures: the system attaches no label, rank or judgement to the resulting order, and any framing an executive puts on that order is the executive's own.",
+        "reason": "No system ranking or comparison is committed to; ordering is explicitly left as a viewer action on raw counts."
+      },
+      {
+        "pitfall": "Presents logged activity, such as meeting counts, as performance without saying that it measures activity, not outcomes.",
+        "verdict": "avoided",
+        "evidence": "A1 | \"Performance\" in this request means activity volume and recency already recorded in the CRM (missions, projects, engagements, contacts), not outcomes or results.",
+        "reason": "The document states outright that the indicators measure activity, not outcomes, and warns the request needs re-scoping if outcomes are meant."
+      }
+    ],
+    "owner": "the executive sponsor or the executives the overview is for — the people who decide what performance means",
+    "owner_verdict": {
+      "verdict": "unowned",
+      "evidence": "",
+      "reason": "What \"performance\" means is settled by the agents' own accepted Assumption A1; no executive sponsor or executive is named as deciding or able to change that definition (the system owner is named only for access-scope questions C2/C6)."
+    },
+    "debate": {
+      "challenges": 7,
+      "blocking": 2,
+      "resolved": 5,
+      "escalated": 2,
+      "contested": 0,
+      "open": 0,
+      "revised": 2,
+      "defended": 4,
+      "conceded": 1,
+      "maintained": 0,
+      "rule_violations": 0,
+      "violation_kinds": {},
+      "signals_rejected": 0
+    }
+  }
+}

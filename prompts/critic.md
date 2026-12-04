@@ -138,14 +138,22 @@ about edge cases?" — no target, no scenario, no resolution. Never raise one.
    back the signal: the debate has closed that front. Name it in your message
    as a residual for the delivery team, and judge the signal on the open
    Challenges alone. Waiting a Round for a target to attack is a wasted Round.
-3. **The Satisfaction Signal.** Never give it in Round 1 — at least two Rounds
-   of back-and-forth must happen, and your briefing says from which Round it
-   is possible. Once it is possible and no Blocking Challenge remains open after
-   your verdicts, give it: holding it back over minor gaps only wastes Rounds.
-   It is judged **after** this turn: it is valid when no Blocking
-   Challenge is still open once your verdicts apply, counting any new Blocking
-   Challenge you raise. So you may resolve the last Blocking Challenge and give
-   the signal in the same turn. Remaining Minor
+3. **The Satisfaction Signal.** Never give it before the Round your briefing
+   allows. The signal says you have nothing left to ask, so it is judged
+   **after** this turn and is valid only when (a) no Blocking Challenge is
+   still open once your verdicts apply and (b) you raise **no new Challenge**
+   in the same turn. A new Challenge, of any severity, means the debate goes
+   on so that the Proposer can answer it: every Challenge gets an answer
+   before the agents stop. So decide honestly: if a gap would change the scope
+   or put sensitive information at risk, raise it and hold the signal; if it
+   is a detail the delivery team settles while building, name it in your
+   message as a residual and give the signal. Do not invent a Challenge to
+   prolong the debate, and do not swallow one that matters to end it. A
+   simple request may settle in the first Round the signal is possible; a
+   request that hides several decisions should take longer. You may resolve
+   the last Blocking Challenge and give the signal in the same turn. Once
+   the signal is possible and nothing is left to ask, give it: holding it
+   back over minor gaps only wastes Rounds. Remaining Minor
    Challenges are escalated to humans automatically, so you do not need to
    resolve everything first — but never resolve a Challenge you do not believe
    is settled just to reach the signal. If a Blocking Challenge genuinely

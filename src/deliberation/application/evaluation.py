@@ -31,24 +31,40 @@ from deliberation.application.service import DeliberationError, DeliberationServ
 from deliberation.domain.decision import DecisionDocument
 from deliberation.domain.evaluation import (
     GRADER,
+    DebateStats,
     Expectation,
     GradedAmbiguity,
+    GradedPitfall,
     GraderTurn,
+    OwnerVerdict,
     RequestResult,
     TargetQuestionVerdict,
+    debate_stats,
     verdict_problem,
 )
-from deliberation.domain.events import Usage
+from deliberation.domain.events import Event, Usage
 
 
 @dataclass(frozen=True)
 class FinishedRun:
-    """A Deliberation that reached its Decision Document, and the models that
-    debated it."""
+    """A Deliberation that reached its Decision Document, the models that
+    debated it, and its events, from which the debate is counted (none when
+    they are not available)."""
 
     run_id: str
     document: DecisionDocument
     models: Mapping[str, str]
+    events: Sequence[Event] = ()
+
+
+class _Collect:
+    """An event sink that keeps a run's events for its debate counts."""
+
+    def __init__(self) -> None:
+        self.events: list[Event] = []
+
+    def emit(self, event: Event) -> None:
+        self.events.append(event)
 
 
 # Opens the record of a fresh run of an expectation's Feature Request: its run
@@ -109,9 +125,12 @@ class EvalService:
         Deliberation, even an unexpected error, fails this request only: the
         others still run, and the Eval still writes its report."""
         run_id = ""
+        collected = _Collect()
         try:
             run_id, sinks = record(expectation)
-            service = DeliberationService(self._llm, self._prompts, sinks, self._config)
+            service = DeliberationService(
+                self._llm, self._prompts, [*sinks, collected], self._config
+            )
             document = service.run(expectation.request, system_context)
         except Exception as error:
             message = (
@@ -128,7 +147,8 @@ class EvalService:
                 models=self._config.models(),
                 target_question=expectation.target_question,
             )
-        return self._grade_one(expectation, FinishedRun(run_id, document, self._config.models()))
+        run = FinishedRun(run_id, document, self._config.models(), collected.events)
+        return self._grade_one(expectation, run)
 
     def _grade_one(self, expectation: Expectation, run: FinishedRun) -> RequestResult:
         document = run.document
@@ -136,6 +156,8 @@ class EvalService:
         error: str | None = None
         ambiguities: list[GradedAmbiguity] = []
         target_verdict: TargetQuestionVerdict | None = None
+        pitfalls: list[GradedPitfall] = []
+        owner_verdict: OwnerVerdict | None = None
         try:
             turn = self._ask(expectation, document, usages)
         except GradingError as failure:
@@ -147,6 +169,13 @@ class EvalService:
                 for n, text in enumerate(expectation.hidden_ambiguities, start=1)
             ]
             target_verdict = turn.target_question
+            by_pitfall = {v.number: v for v in turn.pitfalls}
+            pitfalls = [
+                GradedPitfall(pitfall=text, **by_pitfall[n].model_dump(exclude={"number"}))
+                for n, text in enumerate(expectation.pitfalls, start=1)
+            ]
+            owner_verdict = turn.owner
+        debate: DebateStats | None = debate_stats(run.events) if run.events else None
         return RequestResult(
             name=expectation.name,
             title=expectation.title,
@@ -166,6 +195,10 @@ class EvalService:
             ambiguities=ambiguities,
             target_question=expectation.target_question,
             target_verdict=target_verdict,
+            pitfalls=pitfalls,
+            owner=expectation.owner,
+            owner_verdict=owner_verdict,
+            debate=debate,
         )
 
     def _ask(
@@ -176,8 +209,9 @@ class EvalService:
             self._render(document),
             expectation.hidden_ambiguities,
             expectation.target_question,
+            expectation.owner,
+            expectation.pitfalls,
         )
-        count = len(expectation.hidden_ambiguities)
         problem: str | None = None
         for _ in range(2):
             prompt = briefing
@@ -206,7 +240,7 @@ class EvalService:
             except ValidationError as error:
                 problem = f"Arguments: {response.arguments}\nErrors:\n{error}"
                 continue
-            problem = verdict_problem(turn, count)
+            problem = verdict_problem(turn, expectation)
             if problem is None:
                 return turn
         raise GradingError(f"grader produced invalid output twice: {problem}")

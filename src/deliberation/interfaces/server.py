@@ -37,8 +37,8 @@ from deliberation.infrastructure.inputs import (
 from deliberation.infrastructure.live_log import LiveEventLog
 from deliberation.infrastructure.run_folder import (
     find_run,
-    is_golden,
     is_run_id,
+    is_sample,
     list_runs,
     new_run_folder,
     read_finished_run,
@@ -71,6 +71,8 @@ class StartRun(BaseModel):
     request: str = Field(min_length=1, max_length=4000)
     # One of the configured model sets; none means the configured models.
     model_set: str | None = None
+    # A Proposer or Critic model picked from the model set's list.
+    models: dict[str, str] = {}
 
 
 class _Ungradable(Exception):
@@ -123,6 +125,7 @@ def create_app(
             "live_available": api_key is not None,
             "models": settings.engine.models(),
             "model_sets": settings.model_sets,
+            "model_choices": settings.model_choices,
         }
 
     @app.get("/api/presets")
@@ -150,11 +153,19 @@ def create_app(
         if not request:
             raise HTTPException(422, "The Feature Request is empty")
         config = settings.engine
+        if body.models and body.model_set is None:
+            raise HTTPException(422, "Models can only be picked within a model set")
         if body.model_set is not None:
             models = settings.model_sets.get(body.model_set)
             if models is None:
                 raise HTTPException(422, f"No model set '{body.model_set}' is configured")
-            config = config.with_models(models)
+            choices = settings.model_choices.get(body.model_set, {})
+            for role, model in body.models.items():
+                if model not in choices.get(role, ()):
+                    raise HTTPException(
+                        422, f"'{model}' is not a {role} model of the '{body.model_set}' set"
+                    )
+            config = config.with_models({**models, **body.models})
         try:
             llm = llm_factory(api_key)
         except Exception as error:
@@ -190,7 +201,7 @@ def create_app(
 
     def grading_target(folder: Path) -> tuple[Expectation, FinishedRun]:
         """The run and its expectation, or _Ungradable with the reason. A
-        golden run's committed grade is never replaced from the viewer."""
+        sample run's committed grade is never replaced from the viewer."""
         run = read_finished_run(folder)
         if run is None:
             raise _Ungradable("This run has no Decision Document to grade.")
@@ -200,8 +211,8 @@ def create_app(
                 "Only runs of the example Feature Requests can be graded: "
                 "they are the ones with Hidden Ambiguities and a Target Question."
             )
-        if is_golden(folder) and read_grade(folder) is not None:
-            raise _Ungradable("This golden run keeps its committed grade.")
+        if is_sample(folder) and read_grade(folder) is not None:
+            raise _Ungradable("This sample run keeps its committed grade.")
         return expectation, run
 
     @app.get("/api/runs/{run_id}/grade")

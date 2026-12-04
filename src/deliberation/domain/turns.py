@@ -72,7 +72,16 @@ class DraftOpenQuestion(BaseModel):
     question: str
 
 
+class DraftTension(BaseModel):
+    challenge_id: str
+    critic: str
+    proposer: str
+
+
 class SummarizerOutput(BaseModel):
+    title: str
     summary: str
-    key_tensions: list[str] = Field(default_factory=list, max_length=3)
+    key_decisions: list[str] = Field(default_factory=list, max_length=5)
+    key_tensions: list[DraftTension] = Field(default_factory=list, max_length=3)
+    delivery_notes: list[str] = Field(default_factory=list, max_length=5)
     open_questions: list[DraftOpenQuestion] = Field(default_factory=list)

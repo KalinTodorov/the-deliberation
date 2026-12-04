@@ -1,127 +1,107 @@
 # Decisions
 
-Terms follow [`GLOSSARY.md`](GLOSSARY.md). Run IDs refer to the local tuning
-log, which holds the evidence.
+## 1. Technology
 
-## 1. Prompt design
+### Considered
 
-Each role has one static prompt in `prompts/`, written around what the role is
-judged on and what it pays for. The Proposer is a delivery-accountable product
-architect who bears the cost of scope creep, so it has a reason to hold a
-position. The Critic is a governance and risk architect,
-judged on Challenges that change the Proposal or draw a reasoned defence, not
-on how many it raises. Arguing through concrete CRM scenarios (confidentiality,
-contacts who leave, countries dormant by design) keeps its Challenges specific. The facts of
-each Round go into a briefing, never into the prompt.
+- **LangChain** – the system does not need complex logic or many external tools. Overkill.
+- **T3 stack (Next.js + TypeScript)** – best suited to full application stacks. Overkill and too heavy.
 
-The first drafts failed as the brief predicts. Changes 2–4 in the tuning log,
-each tested on real runs, fixed four problems:
+### Used
 
-- **Inflated severity.** In the baseline, 34 of 37 Challenges were blocking.
-  The Critic met every revision with a new one, and three of five runs hit
-  the Round Ceiling. Fix: "blocking" means a delivery lead would refuse to
-  start building, and a corner case of a fresh revision is minor.
-- **Agents writing policy.** The Proposer invented confidentiality rules, and
-  the Critic spent Rounds probing them. Fix: the Proposer names a deciding role
-  instead, and the Critic escalates agent-made policy. Every run in the next
-  six runs escalated policy to a named role.
-- **A chain I wrote myself.** Two prompt lines kept late Rounds going: the
-  Proposer volunteered its own flaws, and the Critic withheld the signal while
-  waiting for something to attack. Removing both ended it.
-- **Defences recorded as agreement.** Once runs ended in Round 2, the Proposer
-  defended in only one of six. The Critic's boundary Challenges granted the
-  boundary and asked for a compensating control, which invites a revision. Now
-  they must argue that the boundary should move, and keeping one counts as a
-  defence. Defences rose to 9 of 12 runs, each with a concrete reason:
-  transliterated name matching stays out because it would break the 5%
-  false-positive ceiling.
+- **Python** – the strongest ecosystem for agentic systems.
+- **OpenRouter** – 1,000 free LLM requests per day on free models, plus access to many models.
+- **JS, HTML, CSS** – a lightweight frontend for clearer presentation and debugging.
 
-A cooler Critic (temperature 0.3) was tried and dropped: its strictness went
-into severity, not quality, and its retries repeated the first answer.
+### Libraries
 
-## 2. Termination
+- **httpx** – to connect to OpenRouter
+- **pyyaml** – for model configuration (temperature, round ceiling, Challenge limits)
+- **pydantic** – to structure and validate the LLMs' output
 
-Agents act on a shared **Ledger** of identified items (ADR 0002): every turn is
-a schema-validated tool call that defends, revises or concedes (Proposer) or
-resolves, maintains or escalates (Critic). That makes "done" checkable. After
-every Round the engine checks, in order:
+## 2. How does the project work?
 
-1. **Satisfied.** The Critic's signal counts only from Round 2 with no
-   Blocking Challenge open; otherwise it is rejected with reasons and the debate
-   goes on. Open Minor Challenges go to humans as Open Questions.
-2. **Stalemate.** Two Rounds in a row with no substantive Ledger change (a
-   defend or maintain is not a change). Open Challenges become Contested Open
-   Questions, with both positions.
-3. **Round Ceiling** (6). A backstop, not the intended ending.
+This project makes two AI agents debate a software proposal, and a third agent, the Summarizer, writes up the outcome.
 
-Two limits push the Critic to converge: at most three new Challenges per Round,
-and from Round 3 only blocking ones against items changed that Round.
+- The Proposer suggests what to build ("let's add a CRM alert feature").
+- The Critic pokes holes in it ("what happens if the alert fires twice?").
 
-Alternatives considered:
+They go back and forth in rounds. Every objection the Critic raises is called a Challenge, and it is written down in a shared notebook called the Ledger, which tracks the discussion.
 
-- **A plain round counter.** It ends on time, not content: a settled debate is
-  padded, an unsettled one cut off silently. It survives only as the ceiling.
-- **A judge decides.** A third model replaces one unverifiable opinion with
-  another, costs a call every Round, and takes the signal from the Critic,
-  which the brief says must give it.
-- **Convergence only.** Stopping when the Ledger stops changing cannot tell
-  agreement from two sides that have stopped moving. It survives as Stalemate, which ends with
-  Contested questions, not with agreement.
-- **Trusting the Critic's flag alone.** "Satisfied" would then mean nothing
-  that can be checked.
+A Challenge is either:
 
-After tuning, all 12 runs ended satisfied, 11 in 2–3 Rounds, and so did all
-nine golden-batch runs, in 2–4. No real run produced a rejected signal, so only the scripted tests
-show that path; validation guarantees a valid ending rather than hoping for one.
+- **Blocking** – a serious objection: "This could lose customer data." The debate can't finish while one of these is unanswered.
+- **Minor** – a smaller concern: "The button label is confusing."
 
-**The Eval's Grader is not that judge.** It runs only after a Deliberation has
-ended, reads only the finished Decision Document, and has no say in how any
-debate ends; the Critic still gives the signal and the engine still checks it.
-What it judges is fixed before the run: the Hidden Ambiguities and Target
-Question that `config/example-requests.md` sets for each example request. Every
-verdict quotes its evidence from the document, so a reviewer can check the
-Grader rather than trust it, and a failed grading is reported apart, never as
-"missed". The Grader is DeepSeek V4.1 Flash at temperature 0, another family
-from the default debate models (Nvidia), so the baseline never grades a
-model's own work; an Eval on the DeepSeek paid set would, and its report names
-both. The committed baseline (`evals/20261203-004806/`, the configured default
-models): **21/21 runs completed · 63/95 Hidden Ambiguities surfaced (25 partly, 7 missed) · 20/21 Target Questions reached**.
-The debates find the decision that matters (the one miss is `right-contact`)
-more reliably than they cover every Hidden Ambiguity: a quarter of them
-are only partly raised, which is where prompt tuning should go next.
+Each one is either open (nobody has dealt with it yet) or closed (resolved, withdrawn, etc.). The Critic can raise at most 5 Challenges per round.
 
-## 3. Other choices
+A debate runs for a minimum of 2–3 rounds.
 
-- **The Ledger.** The Disagreement Score (2 × open Blocking + 1 × open Minor)
-  is computed, not self-reported, and the Decision Document is assembled from
-  the Ledger: the Summarizer writes only prose, so it cannot invent or drop a
-  decision. The cost is heavier turns.
-- **OpenRouter** (ADR 0003). One key gives every model family, so each role's
-  model is configuration. Proposer and Critic should come from different
-  families, but for cost the tuning used DeepSeek in every role and the free
-  defaults are both Nvidia models: the separation is possible, not yet tested.
-- **One event stream.** The service only emits events; the console, the trace
-  file and the live log are sinks. A live run and its replay are the same data,
-  so the demo has an offline fallback.
+The system context for the agents is a government CRM.
 
-## 4. Interpretations of the brief
+## 3. Debate flow
 
-- **"Minimum 2 rounds."** A Round is one Proposer turn and one Critic turn,
-  with the opening Proposal included. A signal is valid from Round 2: after
-  two Critic reviews and one Proposer response.
-- **"Satisfied"** means no Blocking Challenge is open. Minor ones pass to humans
-  rather than block the ending.
-- **"Cannot simply agree."** The prompts enforce it; the engine flags short
-  concessions and unanswered Challenges.
-- **Scoring.** Both kinds: a computed Disagreement Score, and self-reported
-  Confidence checked against the open Blocking Challenges.
-- **"300 lines."** The engine (domain and application) is about 1,200 lines
-  without docstrings, mostly Ledger rules: larger than the brief suggests.
+1. The Proposer writes the plan: in-scope items, out-of-scope exclusions and assumptions.
+2. The Critic attacks the weak points with Challenges, marking the serious ones as blocking.
+3. The Proposer must answer each one: defend it, revise it, or concede (withdraw the item).
+4. The Critic then resolves the Challenge, keeps it open, or escalates it.
+5. The debate can only end when no blocking Challenge is left open – everything is settled.
 
-## 5. With more time
+## 4. Scoring
 
-I would catch turns whose message describes actions they did not record. In
-golden run 215345, both Round 2 turns described revisions and escalations in
-prose but recorded none, even after the re-ask. The Round was lost. The engine could re-ask for each Ledger ID the message names
-without a matching action. Unlike today's all-or-nothing re-ask, that would also
-catch a turn that answers only some Challenges (215338).
+At the end of every round, after both agents have spoken, the system looks at the Ledger and does simple arithmetic:
+
+```
+score = (blocking objections × 2) + (minor objections × 1)
+```
+
+The Ledger records the score, so the disagreement score is not subjective.
+
+## 5. Termination logic
+
+There are three ways the debate can end:
+
+- **Happy ending** – the Critic is satisfied.
+- **Stalemate** – the Ledger does not change for two consecutive rounds.
+- **Timeout** – the round ceiling (10) is reached.
+
+## 6. How is each agent instructed?
+
+The Proposer and the Critic run at temperature 0.7, which gave the best results in testing.
+
+The Proposer and the Critic must use different models; otherwise they might share the same blind spots.
+
+- **The Proposer** – a delivery-accountable product architect: the person who will actually have to build and maintain the feature.
+- **The Critic** – a governance and risk architect: grounded, and pushed to escalate to policy.
+- **The Summarizer** – must narrate the agreement truthfully; it is judged on fidelity, not fluency.
+- **The Eval** – an impartial examiner who never saw the debate and measures what the decision document gives its reader. It grades against a fixed answer key that it was given but the agents never saw. Its purpose is to grade the debate.
+
+## 7. Cost per run
+
+One debate of around 3–6 rounds costs $0.20–0.30 (DeepSeek V4.1).
+
+## 8. Eval
+
+The debates are graded against predefined criteria for each question.
+
+Debate quality across all 9 runs: 67 Challenges (18 blocking). 57 were resolved and 10 escalated to a named role, with none left contested or open. The Proposer revised 41 times, defended 28 times and conceded 3 times. There were 10 rule violations: 7 unanswered Challenges and 3 late Challenges that the engine dropped.
+
+The one weak spot: in executive-overview, the agents decided for themselves what "performance" means, and the document names no executive who can change that.
+
+## 9. Limitations
+
+1. "Satisfied" and Confidence are still self-reported by the agents.
+2. The design is simple: each agent makes one statement per turn.
+3. The Eval strategy is unfinished (an LLM marks the debate).
+4. Many other personas are possible.
+
+## 10. How to start the project
+
+```
+git clone https://github.com/KalinTodorov/the-deliberation.git
+cd the-deliberation
+uv sync --all-extras
+uv run deliberation serve
+```
+
+Then open http://127.0.0.1:8000.

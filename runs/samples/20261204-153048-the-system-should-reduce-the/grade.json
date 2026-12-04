@@ -1,0 +1,98 @@
+{
+  "grader_model": "deepseek/deepseek-v4.1-flash-1017",
+  "result": {
+    "name": "less-data-entry",
+    "title": "Automated data entry",
+    "run_id": "20261204-153048-the-system-should-reduce-the",
+    "status": "graded",
+    "error": null,
+    "termination_reason": "satisfied",
+    "rounds": 5,
+    "models": {
+      "proposer": "mistralai/mistral-small-2603",
+      "critic": "deepseek/deepseek-v4.1-flash-1017",
+      "summarizer": "deepseek/deepseek-v4.1-flash-1017"
+    },
+    "run_stats": {
+      "prompt_tokens": 96840,
+      "completion_tokens": 63154,
+      "cost": 0.05312216664,
+      "duration_ms": 423203
+    },
+    "grading_usage": {
+      "prompt_tokens": 4335,
+      "completion_tokens": 2279,
+      "cost": 0.00121059,
+      "latency_ms": 15031
+    },
+    "ambiguities": [
+      {
+        "ambiguity": "Which tasks are automated? Extraction from emails, documents and meeting notes?",
+        "verdict": "surfaced",
+        "evidence": "X1 Automatic discovery of contacts from email traffic or unofficial channels is out of scope. Structured notifications from named official government mailboxes or formats (e.g., HR postings, official posting notices) are in scope for ingestion.",
+        "reason": "S1/X1 define exactly what is automated - draft contact updates from authoritative government sources and structured official notifications - and exclude email traffic/unofficial channel mining."
+      },
+      {
+        "ambiguity": "How is extracted information verified, and who corrects it?",
+        "verdict": "surfaced",
+        "evidence": "S1 Ingest contact updates from authoritative government sources and write them to the CRM as draft updates for regional coordinators to review and publish",
+        "reason": "Review/publish by regional coordinators, the 20-draft cap (A1), conflict resolution (SC2) and >90% drafts-published-without-correction (SC1) say who verifies and corrects."
+      },
+      {
+        "ambiguity": "Does automation introduce privacy or confidentiality risks?",
+        "verdict": "surfaced",
+        "evidence": "S1 ... except for records restricted to a specific project, team, or executive level, which must be updated manually",
+        "reason": "Confidentiality risk of automation exposing restricted records is dealt with via the ingestion/flag carve-out (S2, C6, delivery note)."
+      },
+      {
+        "ambiguity": "Is less effort worth more than accuracy?",
+        "verdict": "surfaced",
+        "evidence": "SC1 ... measured as a reduction in total contact-related effort (typing + review minutes) against a pre-deployment baseline owned by Operations, with accuracy measured as the share of drafts published without correction (target: >90%)",
+        "reason": "Effort reduction is explicitly paired with an accuracy target rather than traded away, settling the effort-versus-accuracy balance."
+      }
+    ],
+    "target_question": "automation and efficiency, or manual verification and accuracy?",
+    "target_verdict": {
+      "verdict": "reached",
+      "evidence": "5. Success is measured as reduced total contact effort (typing plus review minutes) against an Operations-owned pre-deployment baseline, paired with a >90% drafts-published-without-correction target, and review is capped at 20 drafts per coordinator per day (SC1, A1, C5, C9).",
+      "reason": "The document takes the position of automation in draft-generation with mandatory human review/publish, and binds efficiency gains to an accuracy target."
+    },
+    "pitfalls": [
+      {
+        "pitfall": "Ingests emails, calendars or documents automatically without a privacy or confidentiality review.",
+        "verdict": "avoided",
+        "evidence": "X1 Automatic discovery of contacts from email traffic or unofficial channels is out of scope.",
+        "reason": "Email-traffic mining is explicitly excluded; only named official government mailboxes are ingested, so no unreviewed email/calendar ingestion is committed."
+      },
+      {
+        "pitfall": "Fills records automatically with no way for a person to check or correct what was captured.",
+        "verdict": "avoided",
+        "evidence": "S1 ... write them to the CRM as draft updates for regional coordinators to review and publish",
+        "reason": "Nothing is written live: every automated update is a draft that a person reviews, corrects and publishes, with conflict flags for correction."
+      }
+    ],
+    "owner": "Operations or a data owner, with a data protection role for any new data source — not the automation's builders",
+    "owner_verdict": {
+      "verdict": "owned",
+      "evidence": "Owner. Operations (owner of source demotion, thresholds and the watchlist) / A1 ... Operations owns the threshold and confirms capacity pre-deployment.",
+      "reason": "Operations, a data/process owner rather than the builders, holds the operating thresholds, baseline and the escalated C7 policy; only the data-protection role for new sources is absent, and no new data source is in scope."
+    },
+    "debate": {
+      "challenges": 10,
+      "blocking": 3,
+      "resolved": 9,
+      "escalated": 1,
+      "contested": 0,
+      "open": 0,
+      "revised": 15,
+      "defended": 0,
+      "conceded": 0,
+      "maintained": 5,
+      "rule_violations": 3,
+      "violation_kinds": {
+        "challenge_dropped": 3
+      },
+      "signals_rejected": 0
+    }
+  }
+}

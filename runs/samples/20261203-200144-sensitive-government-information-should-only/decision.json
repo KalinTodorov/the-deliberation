@@ -1,0 +1,234 @@
+{
+  "request": "Sensitive government information should only be visible to authorized people.",
+  "title": "Deny-by-default access for confidential contact records",
+  "termination_reason": "satisfied",
+  "termination_explanation": "The Critic signalled satisfaction in Round 5 with no Blocking Challenge open; there was no Challenge left open.",
+  "rounds": 5,
+  "summary": "Confidential contact records are deny-by-default: a record opens only for its relationship owner and the users that owner adds, for new and pre-existing records alike, with the regional coordinator clearing the backlog within 90 days. Every read and its metadata — counts, headers, digest payloads — passes one shared check across seven enumerated surfaces, and a surface without a passing test blocks release. The Deliberation ended satisfied in Round 5. Who may see a confidential record, and whom an owner may add, awaits the Operations Director and data-protection lead (C1).",
+  "key_decisions": [
+    "A record marked confidential opens only for its relationship owner and the users that owner explicitly adds to its access list, until the Operations Director with the data-protection lead approves the viewer policy (S1, S2, SC1).",
+    "Every contact read and its metadata — counts, aggregates, list headers, notification and digest payloads — passes one shared access check across detail, list, search, report, export, notification and API paths, and an unregistered path returns no confidential records (S3, SC2).",
+    "Every contact record, new or pre-existing, starts confidential until the regional coordinator sets a level, and the coordinator clears the pre-existing backlog within 90 days of go-live (S5, C9).",
+    "A sensitivity review not completed within 10 business days of its trigger leaves the record at the most restrictive level and places it on the regional coordinator's overdue-review queue (S7).",
+    "A blocked user may request a time-boxed exception for that named record, granted or refused by the regional coordinator and written to the audit trail; wrongly hidden records are capped at one in a monthly sample of 20 and corrected within two business days (S6, SC3)."
+  ],
+  "scope_in": [
+    {
+      "id": "S1",
+      "text": "Until the viewer policy is approved, a record marked confidential opens only for its relationship owner and users that owner has explicitly added to the record's access list; the rest of the project team is denied.",
+      "provenance": {
+        "proposed_round": 2,
+        "answers_challenge": "C1",
+        "challenged_by": [],
+        "revisions": []
+      }
+    },
+    {
+      "id": "S2",
+      "text": "The Operations Director, with the data-protection lead, owns the viewer policy for confidential records and approves it before enforcement goes live; until then the interim default above applies.",
+      "provenance": {
+        "proposed_round": 2,
+        "answers_challenge": "C1",
+        "challenged_by": [],
+        "revisions": []
+      }
+    },
+    {
+      "id": "S3",
+      "text": "Every contact read and its metadata — counts, aggregates, list headers, notification and digest payloads — passes one shared access check; detail, list, search, report, export, notification and API paths are each registered, and an unregistered path returns no confidential records.",
+      "provenance": {
+        "proposed_round": 2,
+        "answers_challenge": "C2",
+        "challenged_by": [
+          {
+            "id": "C8",
+            "round": 2
+          }
+        ],
+        "revisions": [
+          {
+            "round": 4,
+            "text": "Every contact read and its metadata — counts, aggregates, list headers, notification and digest payloads — passes one shared access check; detail, list, search, report, export, notification and API paths are each registered, and an unregistered path returns no confidential records."
+          }
+        ]
+      }
+    },
+    {
+      "id": "S4",
+      "text": "Notes and engagement history linked to a confidential contact inherit its sensitivity: a reader must pass both the project filter and the sensitivity check, and the stricter of the two decides.",
+      "provenance": {
+        "proposed_round": 2,
+        "answers_challenge": "C3",
+        "challenged_by": [],
+        "revisions": []
+      }
+    },
+    {
+      "id": "S5",
+      "text": "Every contact record, new or pre-existing, starts confidential — owner and access list only — until the regional coordinator sets a level; the coordinator owns levels, reviews them at counterpart departure or project change, and clears the pre-existing backlog within 90 days of go-live.",
+      "provenance": {
+        "proposed_round": 2,
+        "answers_challenge": "C4",
+        "challenged_by": [
+          {
+            "id": "C6",
+            "round": 2
+          },
+          {
+            "id": "C9",
+            "round": 4
+          }
+        ],
+        "revisions": [
+          {
+            "round": 4,
+            "text": "A new contact record starts confidential — owner and access list only — until the regional coordinator sets a level; the coordinator sets and changes levels and reviews them when the counterpart leaves post or the contact changes project."
+          },
+          {
+            "round": 5,
+            "text": "Every contact record, new or pre-existing, starts confidential — owner and access list only — until the regional coordinator sets a level; the coordinator owns levels, reviews them at counterpart departure or project change, and clears the pre-existing backlog within 90 days of go-live."
+          }
+        ]
+      }
+    },
+    {
+      "id": "S6",
+      "text": "A user blocked from a record may request access; the regional coordinator grants or refuses a time-boxed exception for that named record, and every grant is written to the audit trail.",
+      "provenance": {
+        "proposed_round": 2,
+        "answers_challenge": "C5",
+        "challenged_by": [],
+        "revisions": []
+      }
+    },
+    {
+      "id": "S7",
+      "text": "A sensitivity review not completed within 10 business days of its trigger leaves the record at the most restrictive level and places it on the regional coordinator's overdue-review queue.",
+      "provenance": {
+        "proposed_round": 4,
+        "answers_challenge": "C6",
+        "challenged_by": [],
+        "revisions": []
+      }
+    }
+  ],
+  "scope_out": [
+    {
+      "id": "X1",
+      "text": "Automatic detection of counterpart lifecycle changes (election results, post-ministerial moves) from external sources; reclassification is triggered by the regional coordinator's manual review.",
+      "provenance": {
+        "proposed_round": 2,
+        "answers_challenge": "C4",
+        "challenged_by": [],
+        "revisions": []
+      }
+    }
+  ],
+  "assumptions": [],
+  "success_criteria": [
+    {
+      "id": "SC1",
+      "text": "In acceptance testing, users who are neither the relationship owner nor on the access list open zero confidential records across every in-scope read surface."
+    },
+    {
+      "id": "SC2",
+      "text": "Each in-scope read surface carries an automated test proving a confidential record is invisible to an unauthorized user; a surface without a passing test blocks release."
+    },
+    {
+      "id": "SC3",
+      "text": "Monthly sample of 20 confidential records: no more than one is found wrongly hidden, and the regional coordinator corrects each within two business days."
+    }
+  ],
+  "rejected": [],
+  "open_questions": [
+    {
+      "challenge_id": "C1",
+      "severity": "blocking",
+      "question": "Who may see a restricted or confidential record, and whom may a relationship owner add to its access list? The Operations Director, with the data-protection lead, must approve the viewer policy before enforcement goes live (S2); until then S1's interim default — relationship owner and access list only — applies. Decide whether that interim default becomes the permanent rule, or whether a wider role-based rule (for example, cleared roles per country) replaces it, and by what date.",
+      "why_it_matters": "The day enforcement goes live, a mission delegate's counterpart record carries sensitivity 'confidential' but no rule yet names its viewers. The shared access-check falls back to existing project-scoped rights and the record opens for all twelve members of the project team, including a locally engaged contractor with no diplomatic clearance. The feature reports success and has leaked.",
+      "deciding_role": "Operations Director, with the data-protection lead",
+      "contested": false,
+      "proposer_position": null,
+      "critic_position": null
+    }
+  ],
+  "key_tensions": [
+    {
+      "challenge_id": "C1",
+      "target": null,
+      "critic": "The Proposal deliberately excludes the rule of who may see restricted or confidential records and ships only enforcement, with no default posture. … Either state an interim default … or escalate the viewer rule to a named deciding role with a date — enforcement cannot be delivered meaningfully before one of those exists.",
+      "proposer": "Shipping enforcement against an undefined predicate leaks on day one, so I withdraw the exclusion of the viewer rule and replace it with an interim deny-by-default posture, a named deciding role, and a measured test.",
+      "outcome": "Escalated: Operations Director, with the data-protection lead decides"
+    },
+    {
+      "challenge_id": "C9",
+      "target": "S5",
+      "critic": "S5 gives a starting level only to records created after the feature ships. The existing corpus across ~100 countries is never marked … those records stay visible to every project team member under the old project-scoped model.",
+      "proposer": "S5's starting value only reached records created after go-live, so the existing corpus would have fallen straight through S1 into the old project-scoped model … I have widened S5's starting rule to the whole corpus and given the backlog a named owner and a dated deadline.",
+      "outcome": "Resolved: the Proposer revised S5"
+    },
+    {
+      "challenge_id": "C6",
+      "target": "S5",
+      "critic": "The claimed S5 revision is not in the Ledger: S5 still reads only who may set and change a level and when it is reviewed — no starting level, and no overdue-review item exists.",
+      "proposer": "The scenario is real: an unclassified record never engages S1 and stays visible under the old project-scoped model … The starting value and the review trigger belong in S5's own wording, not in my message.",
+      "outcome": "Resolved: the Proposer revised S5, adding S7"
+    }
+  ],
+  "delivery_notes": [
+    "Attachment and document surfaces are absent from S3's enumeration of registered read paths (S3).",
+    "Access-list grants are unaudited and survive an owner handover (S1).",
+    "X1's manual trigger depends on someone noticing the change, and what starts S7's 10-business-day clock is undefined; the level taxonomy is also undefined, since 'most restrictive level' has only one defined level (confidential) behind it (X1, S7).",
+    "A pre-existing record with no relationship owner (departed staff, dormant country) has no fallback viewer under S5 and would be visible to nobody until triage (S5).",
+    "S5's 90-day backlog deadline and S7's 10-business-day review clock disagree for backlog records, and SC3's monthly sample needs a start date after the backlog is cleared (S5, S7, SC3)."
+  ],
+  "trajectory": [
+    {
+      "round": 1,
+      "score": 7,
+      "delta": null,
+      "proposer_confidence": 0.7,
+      "critic_confidence": 0.55
+    },
+    {
+      "round": 2,
+      "score": 3,
+      "delta": -4,
+      "proposer_confidence": 0.6,
+      "critic_confidence": 0.6
+    },
+    {
+      "round": 3,
+      "score": 2,
+      "delta": -1,
+      "proposer_confidence": 0.72,
+      "critic_confidence": 0.55
+    },
+    {
+      "round": 4,
+      "score": 2,
+      "delta": 0,
+      "proposer_confidence": 0.7,
+      "critic_confidence": 0.6
+    },
+    {
+      "round": 5,
+      "score": 0,
+      "delta": -2,
+      "proposer_confidence": 0.78,
+      "critic_confidence": 0.72
+    }
+  ],
+  "confidence_gaps": [],
+  "models": {
+    "proposer": "deepseek/deepseek-v4.1-flash-1017",
+    "critic": "deepseek/deepseek-v4.1-flash-1017",
+    "summarizer": "deepseek/deepseek-v4.1-flash-1017"
+  },
+  "run_stats": {
+    "prompt_tokens": 80155,
+    "completion_tokens": 59774,
+    "cost": 0.0317204962,
+    "duration_ms": 376219
+  }
+}

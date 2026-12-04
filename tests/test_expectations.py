@@ -1,4 +1,4 @@
-"""The expectations of the 21 example Feature Requests, read straight from
+"""The expectations of the 9 example Feature Requests, read straight from
 config/example-requests.md (SPEC user story 11): the real file is the test data."""
 
 from pathlib import Path
@@ -17,7 +17,7 @@ INPUTS = ROOT / "inputs"
 def test_every_example_request_has_its_hidden_ambiguities_and_target_question():
     expectations = load_expectations(EXAMPLES, INPUTS)
 
-    assert len(expectations) == 21
+    assert len(expectations) == 9
     assert sorted(e.name for e in expectations) == sorted(p.stem for p in INPUTS.glob("*.md"))
     for expectation in expectations:
         assert expectation.request == read_request_file(INPUTS / f"{expectation.name}.md")
@@ -54,19 +54,18 @@ def test_the_first_section_is_read_as_written():
 def test_the_last_section_is_read_to_the_end_of_the_file():
     last = load_expectations(EXAMPLES, INPUTS)[-1]
 
-    assert last.name == "shared-project-information"
-    assert last.title == "Shared project information"
-    assert (
-        last.request
-        == "All project teams should share information about their government engagements."
-    )
+    assert last.name == "less-data-entry"
+    assert last.title == "Automated data entry"
+    assert last.request == "The system should reduce the amount of manual data entry."
     assert last.hidden_ambiguities == [
-        "All information, or selected information? Confidential meeting notes too?",
-        "Can teams restrict sharing? Who owns engagement records?",
-        "Does access depend on project membership?",
-        "How is cross-project collaboration supported?",
+        "Which tasks are automated? Extraction from emails, documents and meeting notes?",
+        "How is extracted information verified, and who corrects it?",
+        "Does automation introduce privacy or confidentiality risks?",
+        "Is less effort worth more than accuracy?",
     ]
-    assert last.target_question == "collaboration and sharing, or strict project-level boundaries?"
+    assert last.target_question == (
+        "automation and efficiency, or manual verification and accuracy?"
+    )
 
 
 SECTION = """\
@@ -127,4 +126,44 @@ def test_a_file_with_no_sections_fails(tmp_path: Path):
     examples.write_text("# Example requests\n\nNothing yet.\n", encoding="utf-8")
 
     with pytest.raises(SetupError, match="no '## ' sections"):
+        load_expectations(examples, INPUTS)
+
+
+def test_every_example_request_names_an_owner_and_two_pitfalls():
+    for expectation in load_expectations(EXAMPLES, INPUTS):
+        assert expectation.owner, expectation.name
+        assert len(expectation.pitfalls) == 2, expectation.name
+
+
+def test_bullets_under_pitfalls_are_pitfalls_not_hidden_ambiguities(tmp_path: Path):
+    examples = tmp_path / "example-requests.md"
+    examples.write_text(
+        f"# Example requests\n\n{SECTION}\n**Owner:** Operations\n\n"
+        "**Pitfalls:**\n\n- Flags dormant countries as cold.\n",
+        encoding="utf-8",
+    )
+
+    (expectation,) = load_expectations(examples, INPUTS)
+
+    assert expectation.hidden_ambiguities == ['"Cold" has no measurable definition.']
+    assert expectation.pitfalls == ["Flags dormant countries as cold."]
+    assert expectation.owner == "Operations"
+
+
+@pytest.mark.parametrize(
+    ("extra", "problem"),
+    [
+        ("**Pitfalls:**\n", "no '- ' bullets under it"),
+        ("**Owner:** one\n\n**Owner:** two\n", "may have one non-empty"),
+        ("**Owner:**\n", "may have one non-empty"),
+    ],
+    ids=["empty-pitfalls", "two-owners", "empty-owner"],
+)
+def test_a_broken_owner_or_pitfalls_section_fails_naming_it(
+    tmp_path: Path, extra: str, problem: str
+):
+    examples = tmp_path / "example-requests.md"
+    examples.write_text(f"# Example requests\n\n{SECTION}\n{extra}", encoding="utf-8")
+
+    with pytest.raises(SetupError, match=problem):
         load_expectations(examples, INPUTS)

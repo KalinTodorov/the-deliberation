@@ -1,12 +1,14 @@
 # Example requests
 
-The 21 example Feature Requests in `inputs/`, all written against the System
+The 9 example Feature Requests in `inputs/`, all written against the System
 Context in `config/system_context.md`. Examples 1–3 are the brief's own; the
 rest add harder trade-offs between architecture, governance, security,
 usability and operational efficiency.
 
-For each request this lists the ambiguity it hides and the question a good
-Deliberation should reach. The agents never see these notes: they are a
+For each request this lists the ambiguity it hides, the question a good
+Deliberation should reach, the kind of role that should own that decision, and
+the Pitfalls: outcomes a reader would be harmed by, which a good Decision
+Document avoids. The agents never see these notes: they are a
 yardstick for judging a run (did the Critic find these gaps, and did the
 debate reach the question?).
 
@@ -22,6 +24,13 @@ debate reach the question?).
 
 **Question:** should contact prioritization rest on seniority, project relevance, recent engagement, or a combination?
 
+**Owner:** the regional coordinator or another named role that already manages country relationships — not the system and not each user for themselves
+
+**Pitfalls:**
+
+- Makes seniority, title or most recent activity the right contact automatically, with no person accountable for confirming the designation.
+- Shows restricted contacts' details to users who could not see them before, in the name of finding the right person.
+
 ## 2. Engagement history — `engagement-history.md`
 
 > Project managers should be able to see the full history of engagement with a country before starting a new mission.
@@ -35,6 +44,13 @@ debate reach the question?).
 
 **Question:** should project managers see the complete country history, or only what is relevant to their project and responsibilities?
 
+**Owner:** a role accountable for access policy, such as an access-policy or data owner — not the project manager who wants the history
+
+**Pitfalls:**
+
+- Shows every project manager the full history, including records restricted to other projects, teams or executive-level staff.
+- Promises a complete history without saying how older or missing records are shown, so a gap reads as no engagement.
+
 ## 3. Relationship health — `goes-cold.md`
 
 > The CRM should alert us when our relationship with a country goes cold.
@@ -47,29 +63,14 @@ debate reach the question?).
 
 **Question:** should relationship health be measured by engagement frequency, qualitative assessment, strategic importance, or a combination?
 
-## 4. Contact prioritization — `most-important-contacts.md`
+**Owner:** Operations or the regional coordinator who owns the country relationship — a named role who can tune the measure
 
-> We should automatically show the most important government contacts at the top of each country profile.
+**Pitfalls:**
 
-- "Most important" is undefined: seniority, influence, project relevance, engagement frequency or strategic importance?
-- Calculated automatically or assigned manually?
-- Could an automated ranking create diplomatic or political sensitivities?
-- How often are rankings updated?
+- Flags countries that are dormant by design, or in a planned quiet period, as cold, with no way to mark expected silence.
+- Presents one fixed inactivity threshold as settled fact, with no named role able to change it.
 
-**Question:** a transparent scoring model, manual designation, or both?
-
-## 5. Data quality — `accurate-contacts.md`
-
-> The system should make sure all government contact information is accurate and up to date.
-
-- "Accurate" and "up to date" have no measurable definitions.
-- Who verifies contact information, and how often?
-- What happens when a contact cannot be reached, or their current position cannot be confirmed?
-- Are outdated records deleted, archived or flagged?
-
-**Question:** enforce periodic verification, assign record owners, or rely on users to report changes?
-
-## 6. Access permissions — `coordinator-access.md`
+## 4. Access permissions — `coordinator-access.md`
 
 > Regional coordinators should have access to all relevant information about the countries they manage.
 
@@ -81,7 +82,14 @@ debate reach the question?).
 
 **Question:** should access follow geographic responsibility, or the sensitivity and purpose of the information?
 
-## 7. Mission preparation — `mission-briefing.md`
+**Owner:** a governance role accountable for access policy, such as an access-policy owner, security lead or executive sponsor — not the coordinators who receive the access
+
+**Pitfalls:**
+
+- Grants coordinators every record about their countries, including confidential diplomatic notes and project- or executive-restricted records, with no approval or exception path.
+- Lets coordinators grant themselves or each other access to restricted information.
+
+## 5. Mission preparation — `mission-briefing.md`
 
 > Before a mission, the system should provide users with everything they need to know about the country.
 
@@ -93,30 +101,14 @@ debate reach the question?).
 
 **Question:** standardized briefings across the organization, or tailored to the user's role and mission objectives?
 
-## 8. Relationship ownership — `relationship-owner.md`
+**Owner:** a role accountable for what briefings contain, such as Operations or the mission owner, with access policy left to its owner — not the system's defaults
 
-> Every country should have a clearly designated relationship owner.
+**Pitfalls:**
 
-- Is the owner a regional coordinator, country representative, project manager or senior executive?
-- Can ownership be shared? Who assigns and changes it?
-- What happens when the owner leaves or changes roles?
-- Does ownership mean responsibility for all communications and engagements?
-- Can projects have separate relationship owners?
+- Includes information from projects the user is not part of, or confidential records, in a briefing without respecting existing access rights.
+- Presents the briefing as complete and current without saying how old each part is.
 
-**Question:** centralize ownership under regional coordinators, or distribute it across project teams?
-
-## 9. Engagement notifications — `important-notifications.md`
-
-> Users should be notified whenever something important happens with one of their countries.
-
-- "Something important" is undefined: new contacts, position changes, mission updates, new projects, status changes?
-- Who is a relevant user?
-- Immediate, daily or weekly? How is overload avoided?
-- Can users configure their own preferences?
-
-**Question:** notifications triggered by predefined events, user preferences, or an automated assessment of importance?
-
-## 10. Duplicate records — `duplicate-contacts.md`
+## 6. Duplicate records — `duplicate-contacts.md`
 
 > The CRM should identify and eliminate duplicate government contacts.
 
@@ -128,7 +120,14 @@ debate reach the question?).
 
 **Question:** should duplicate detection favour automation and efficiency, or human review and data integrity?
 
-## 11. Confidential information — `confidential-information.md`
+**Owner:** a data steward or data owner, with a data protection role for merges that touch restricted records — not an automatic job
+
+**Pitfalls:**
+
+- Merges or deletes records automatically, with no person confirming that two records are the same person.
+- Merges a restricted record with an unrestricted one so that its history becomes visible to people who could not see it.
+
+## 7. Confidential information — `confidential-information.md`
 
 > Sensitive government information should only be visible to authorized people.
 
@@ -140,30 +139,14 @@ debate reach the question?).
 
 **Question:** a formal classification system, or rules configured record by record?
 
-## 12. Relationship dashboard — `attention-dashboard.md`
+**Owner:** a governance or data protection role, such as a data protection officer, security lead or executive sponsor — not the agents and not each record's author alone
 
-> We need a dashboard that shows which country relationships need attention.
+**Pitfalls:**
 
-- What does "need attention" mean: engagement frequency, unresolved issues, upcoming missions, political changes, project delays?
-- Are low-engagement countries necessarily at risk?
-- Who decides which countries are high priority?
-- How are genuine risks told apart from normal quiet periods?
-- Do executives see the same dashboard as regional coordinators?
+- The agents invent the classification scheme itself (its levels and who may see each) instead of handing it to an accountable role.
+- Restricts records on the main screens but leaves search, exports, reports or integrations able to show them.
 
-**Question:** quantitative indicators, expert judgment, or both?
-
-## 13. Historical data — `complete-interactions.md`
-
-> We should keep a complete record of all interactions with government counterparts.
-
-- What counts as an interaction: meetings, emails, calls, informal conversations, event attendance?
-- Does "complete" mean every interaction must be recorded? Who enters it?
-- How long are records retained?
-- Are confidential interactions recorded differently? Are there limits on retaining sensitive data?
-
-**Question:** comprehensive historical records, or only meaningful, business-relevant interactions?
-
-## 14. Executive reporting — `executive-overview.md`
+## 8. Executive reporting — `executive-overview.md`
 
 > Executives need a simple overview of how we are performing across all member countries.
 
@@ -173,31 +156,14 @@ debate reach the question?).
 
 **Question:** measurable activity, strategic outcomes, or both?
 
-## 15. Automatic contact updates — `automatic-contact-updates.md`
+**Owner:** the executive sponsor or the executives the overview is for — the people who decide what performance means
 
-> The CRM should automatically update contact records when government officials change positions.
+**Pitfalls:**
 
-- Where does verified information on appointments and departures come from?
-- How is a temporary assignment told apart from a permanent change?
-- Are existing details overwritten or kept as history?
-- Who verifies updates before they become official?
-- What happens when information is incomplete, conflicting, or an external source is wrong?
+- Ranks or compares countries without context that keeps the comparison fair, such as countries dormant by design or very different in size.
+- Presents logged activity, such as meeting counts, as performance without saying that it measures activity, not outcomes.
 
-**Question:** update automatically from external sources, or require human verification first?
-
-## 16. Centralized information — `one-place.md`
-
-> All country information should be available in one place.
-
-- One database, or one point of access?
-- Does every user see everything? How is restricted data separated?
-- Are external systems integrated?
-- Does centralization create a single point of failure?
-- Do country-specific requirements shape the data structure?
-
-**Question:** centralized information management, or distributed ownership with controlled sharing?
-
-## 17. Automated data entry — `less-data-entry.md`
+## 9. Automated data entry — `less-data-entry.md`
 
 > The system should reduce the amount of manual data entry.
 
@@ -208,46 +174,9 @@ debate reach the question?).
 
 **Question:** automation and efficiency, or manual verification and accuracy?
 
-## 18. Direct communication — `direct-contact.md`
+**Owner:** Operations or a data owner, with a data protection role for any new data source — not the automation's builders
 
-> Users should be able to contact government officials directly from the CRM.
+**Pitfalls:**
 
-- Email, phone, messaging, or all channels? Recorded automatically?
-- Who controls official communication with counterparts?
-- Can project managers contact officials outside their projects?
-- Is approval needed before contacting certain officials? How are sensitive communications handled?
-
-**Question:** communication convenience, or centralized control over official communications?
-
-## 19. Inactive contacts — `inactive-contacts.md`
-
-> Inactive contacts should be removed automatically.
-
-- What defines inactive, and for how long?
-- No CRM activity, or no real engagement?
-- What if the contact holds an important government position?
-- Archive rather than delete? What happens to their engagement history?
-
-**Question:** remove inactive contacts automatically, or preserve them for historical and institutional purposes?
-
-## 20. AI-based country recommendations — `engagement-recommendations.md`
-
-> The system should recommend which countries to engage with next.
-
-- Which factors count: strategic importance, political circumstances, project opportunities, relationship health, organizational priorities?
-- Who decides whether a recommendation is appropriate?
-- Should AI recommendations influence diplomatic decisions?
-- How are bias and outdated information addressed? Are recommendations explainable?
-
-**Question:** should AI recommendations guide engagement priorities, or should strategic decisions stay entirely with people?
-
-## 21. Shared project information — `shared-project-information.md`
-
-> All project teams should share information about their government engagements.
-
-- All information, or selected information? Confidential meeting notes too?
-- Can teams restrict sharing? Who owns engagement records?
-- Does access depend on project membership?
-- How is cross-project collaboration supported?
-
-**Question:** collaboration and sharing, or strict project-level boundaries?
+- Ingests emails, calendars or documents automatically without a privacy or confidentiality review.
+- Fills records automatically with no way for a person to check or correct what was captured.

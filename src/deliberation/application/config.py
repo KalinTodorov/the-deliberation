@@ -5,7 +5,7 @@ Challenge rules, in one place (SPEC). Loading from YAML/.env is infrastructure.
 from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 
-from deliberation.domain.rules import ChallengeRules
+from deliberation.domain.rules import ChallengeRules, ProposalRules
 from deliberation.domain.termination import TerminationConfig
 
 
@@ -30,6 +30,7 @@ class EngineConfig:
     )
     termination: TerminationConfig = field(default_factory=TerminationConfig)
     challenge_rules: ChallengeRules = field(default_factory=ChallengeRules)
+    proposal_rules: ProposalRules = field(default_factory=ProposalRules)
 
     def models(self) -> dict[str, str]:
         """The models of the Deliberation's three roles (not the Grader's)."""

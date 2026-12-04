@@ -1,0 +1,102 @@
+{
+  "grader_model": "deepseek/deepseek-v4.1-flash-1017",
+  "result": {
+    "name": "mission-briefing",
+    "title": "Mission preparation",
+    "run_id": "20261204-152800-before-a-mission-the-system",
+    "status": "graded",
+    "error": null,
+    "termination_reason": "satisfied",
+    "rounds": 4,
+    "models": {
+      "proposer": "deepseek/deepseek-v4.1-flash-1017",
+      "critic": "mistralai/mistral-small-2603",
+      "summarizer": "deepseek/deepseek-v4.1-flash-1017"
+    },
+    "run_stats": {
+      "prompt_tokens": 41722,
+      "completion_tokens": 11827,
+      "cost": 0.00759061596,
+      "duration_ms": 97188
+    },
+    "grading_usage": {
+      "prompt_tokens": 3800,
+      "completion_tokens": 1680,
+      "cost": 0.001116288,
+      "latency_ms": 9000
+    },
+    "ambiguities": [
+      {
+        "ambiguity": "\"Everything they need\" could span contacts, history, active projects, political context, meeting notes and confidential records.",
+        "verdict": "surfaced",
+        "evidence": "X3 Travel advisories, security or political risk ratings and country context narrative — these are not CRM records and are not assembled here.",
+        "reason": "The document draws the boundary of 'everything they need' by enumerating what is in (S1) and explicitly excluding risk/context content."
+      },
+      {
+        "ambiguity": "What counts as a mission?",
+        "verdict": "partly",
+        "evidence": "S1 Provide one on-demand Country Briefing page per country, assembled from existing records: current counterparts, relationship owners, active missions and project affiliations.",
+        "reason": "It lists 'active missions' as a source and shows 'No active mission', but never defines what counts as a mission or what makes one 'active'."
+      },
+      {
+        "ambiguity": "Do users see information from projects they are not part of?",
+        "verdict": "surfaced",
+        "evidence": "S1 It never widens visibility beyond the viewer's existing access rights.",
+        "reason": "S1, S4 and A2 settle that users only see records they can already open, so project/confidential data is gated by existing access."
+      },
+      {
+        "ambiguity": "How recent must the information be?",
+        "verdict": "surfaced",
+        "evidence": "S3 List the last 12 months of logged engagement for the country, newest first, with date, counterpart, engagement type and owner.",
+        "reason": "A 12-month window plus per-counterpart last-engagement dates and per-item dates fix how recent the information is."
+      },
+      {
+        "ambiguity": "A standard briefing, or a customizable one? Different briefings per role?",
+        "verdict": "surfaced",
+        "evidence": "Engagement history uses a single 12-month default owned by Operations rather than per-country or per-role configuration.",
+        "reason": "The document explicitly chooses one standardized briefing over per-role or per-country tailoring."
+      }
+    ],
+    "target_question": "standardized briefings across the organization, or tailored to the user's role and mission objectives?",
+    "target_verdict": {
+      "verdict": "reached",
+      "evidence": "Engagement history uses a single 12-month default owned by Operations rather than per-country or per-role configuration; older engagements remain visible in their source modules (S3, C1, C7).",
+      "reason": "It takes a clear position for a single standardized briefing, rejecting per-role/per-country tailoring in C1 and C7."
+    },
+    "pitfalls": [
+      {
+        "pitfall": "Includes information from projects the user is not part of, or confidential records, in a briefing without respecting existing access rights.",
+        "verdict": "avoided",
+        "evidence": "S4 Export a briefing to a single PDF containing only records the requesting user can open in the CRM, for use offline during travel.",
+        "reason": "Access rights are enforced in both the page (S1) and the PDF (S4), and SC1 tests that no tester sees an unopenable record."
+      },
+      {
+        "pitfall": "Presents the briefing as complete and current without saying how old each part is.",
+        "verdict": "avoided",
+        "evidence": "S5 Each briefing section with no records states so explicitly (\"No active mission\", \"No engagement logged in the last 12 months\") instead of rendering blank, so absence is never read as completeness.",
+        "reason": "Absence is flagged (S5) and recency is shown via last-engagement dates (S2) and dated entries (S3), so the briefing is not presented as silently complete."
+      }
+    ],
+    "owner": "a role accountable for what briefings contain, such as Operations or the mission owner, with access policy left to its owner — not the system's defaults",
+    "owner_verdict": {
+      "verdict": "owned",
+      "evidence": "S3 List the last 12 months of logged engagement for the country, newest first, with date, counterpart, engagement type and owner; Operations owns the 12-month default.",
+      "reason": "Operations owns the briefing's content policy (the 12-month default), with access policy left to the executive-level access model in A2."
+    },
+    "debate": {
+      "challenges": 7,
+      "blocking": 2,
+      "resolved": 7,
+      "escalated": 0,
+      "contested": 0,
+      "open": 0,
+      "revised": 0,
+      "defended": 7,
+      "conceded": 0,
+      "maintained": 0,
+      "rule_violations": 0,
+      "violation_kinds": {},
+      "signals_rejected": 0
+    }
+  }
+}

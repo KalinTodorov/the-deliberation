@@ -17,6 +17,7 @@ from scripts import (
     INVALID_TWICE,
     SATISFIED_IN_ROUND_2,
     SIGNAL_REJECTED_IN_ROUND_1,
+    SIGNAL_REJECTED_WHILE_ASKING,
     SIGNAL_REJECTED_WHILE_BLOCKING_OPEN,
     STALEMATE,
 )
@@ -44,6 +45,18 @@ def open_questions(document: DecisionDocument) -> list[tuple[str, str, bool]]:
 # -- Satisfaction Signal --------------------------------------------------------
 
 
+def test_a_signal_given_with_a_new_challenge_is_rejected_until_the_proposer_answers_it():
+    document, sink, _ = run(SIGNAL_REJECTED_WHILE_ASKING)
+
+    [rejection] = rejections(sink)
+    assert rejection.round == 2
+    assert rejection.reasons == [
+        "New Challenges raised in the same turn still need the Proposer's answer: C2"
+    ]
+    assert (document.termination_reason, document.rounds) == ("satisfied", 3)
+    assert open_questions(document) == []
+
+
 def test_a_signal_in_round_1_is_rejected_and_the_deliberation_continues():
     document, sink, _ = run(SIGNAL_REJECTED_IN_ROUND_1)
 
@@ -58,7 +71,10 @@ def test_a_signal_in_round_1_is_rejected_and_the_deliberation_continues():
     ]
     [rejection] = rejections(sink)
     assert rejection.round == 1
-    assert rejection.reasons == ["Round 1 is before the minimum Round 2"]
+    assert rejection.reasons == [
+        "Round 1 is before the minimum Round 2",
+        "New Challenges raised in the same turn still need the Proposer's answer: C1",
+    ]
     assert (document.termination_reason, document.rounds) == ("satisfied", 2)
 
 
@@ -193,6 +209,65 @@ def test_a_proposer_turn_that_answers_no_open_challenge_is_asked_again():
     assert "C1, C2, C3" in retry_note  # the Challenges it still owes an answer
 
 
+def test_the_re_ask_quotes_the_turns_own_message_so_its_decisions_are_recorded():
+    script = [*SATISFIED_IN_ROUND_2[:2], EMPTY_PROPOSER_TURN, *SATISFIED_IN_ROUND_2[2:]]
+    _, _, llm = run(script)
+
+    first_try, retry = llm.calls[2], llm.calls[3]
+    retry_note = retry.briefing.removeprefix(first_try.briefing)
+    assert "I revise S1, defend A2 and concede A1." in retry_note
+    assert "only the tool fields reach the Ledger" in retry_note
+
+
+def test_an_opening_proposal_over_the_item_limit_is_asked_again():
+    opening = SATISFIED_IN_ROUND_2[0]
+    crowded = {**opening, "new_items": opening["new_items"] * 2}  # 12 items, limit 10
+    document, _, llm = run([crowded, *SATISFIED_IN_ROUND_2])
+
+    assert document.termination_reason == "satisfied"
+    first_try, retry = llm.calls[0], llm.calls[1]
+    assert "It proposed 12 items" in retry.briefing.removeprefix(first_try.briefing)
+
+
+def test_a_revision_over_the_word_limit_is_asked_again_and_then_accepted():
+    # Round 2 Proposer: its C1 revision rewritten at 70 words, twice.
+    long_text = " ".join(["word"] * 70)
+    answer = SATISFIED_IN_ROUND_2[2]
+    responses = [
+        {**r, "replacement": long_text} if r.get("replacement") else r for r in answer["responses"]
+    ]
+    rambling = {**answer, "responses": responses}
+    script = [*SATISFIED_IN_ROUND_2[:2], rambling, rambling, *SATISFIED_IN_ROUND_2[3:]]
+    document, sink, llm = run(script)
+
+    assert "run_failed" not in sink.types
+    retry_note = llm.calls[3].briefing.removeprefix(llm.calls[2].briefing)
+    assert "Items over 60 words (revision for C1)" in retry_note
+    [s1] = [e for e in document.scope_in if e.id == "S1"]
+    assert s1.text == long_text  # accepted as it is after the one re-ask
+
+
+def test_a_re_ask_for_length_that_comes_back_empty_keeps_the_original_turn():
+    # The first answer records its actions but one revision runs long; the
+    # retry drops every action. The usable first answer must stand.
+    long_text = " ".join(["word"] * 70)
+    answer = SATISFIED_IN_ROUND_2[2]
+    responses = [
+        {**r, "replacement": long_text} if r.get("replacement") else r for r in answer["responses"]
+    ]
+    script = [
+        *SATISFIED_IN_ROUND_2[:2],
+        {**answer, "responses": responses},
+        EMPTY_PROPOSER_TURN,
+        *SATISFIED_IN_ROUND_2[3:],
+    ]
+    document, sink, _ = run(script)
+
+    assert not [e for e in sink.events if e.type == "rule_violation"]
+    [s1] = [e for e in document.scope_in if e.id == "S1"]
+    assert s1.text == long_text
+
+
 def test_an_opening_proposal_with_no_items_is_asked_again():
     document, _, llm = run([EMPTY_PROPOSER_TURN, *SATISFIED_IN_ROUND_2])
 
@@ -221,9 +296,10 @@ def test_an_opening_review_that_raises_no_challenge_is_asked_again():
     assert "new_challenges" in retry.briefing.removeprefix(first_try.briefing)
 
 
-def test_a_turn_still_missing_its_actions_after_the_retry_is_accepted():
+def test_a_turn_still_missing_its_actions_after_two_re_asks_is_accepted():
     script = [
         *SATISFIED_IN_ROUND_2[:2],
+        EMPTY_PROPOSER_TURN,
         EMPTY_PROPOSER_TURN,
         EMPTY_PROPOSER_TURN,
         *SATISFIED_IN_ROUND_2[3:],

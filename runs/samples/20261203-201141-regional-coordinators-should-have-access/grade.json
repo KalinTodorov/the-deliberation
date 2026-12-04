@@ -1,0 +1,102 @@
+{
+  "grader_model": "deepseek/deepseek-v4.1-flash-1017",
+  "result": {
+    "name": "coordinator-access",
+    "title": "Access permissions",
+    "run_id": "20261203-201141-regional-coordinators-should-have-access",
+    "status": "graded",
+    "error": null,
+    "termination_reason": "satisfied",
+    "rounds": 3,
+    "models": {
+      "proposer": "deepseek/deepseek-v4.1-flash-1017",
+      "critic": "deepseek/deepseek-v4.1-flash-1017",
+      "summarizer": "deepseek/deepseek-v4.1-flash-1017"
+    },
+    "run_stats": {
+      "prompt_tokens": 36918,
+      "completion_tokens": 30999,
+      "cost": 0.012524126640000001,
+      "duration_ms": 213125
+    },
+    "grading_usage": {
+      "prompt_tokens": 4329,
+      "completion_tokens": 1377,
+      "cost": 0.001220715,
+      "latency_ms": 8922
+    },
+    "ambiguities": [
+      {
+        "ambiguity": "\"Relevant information\" is undefined.",
+        "verdict": "surfaced",
+        "evidence": "A2 | \"Relevant information\" means the records the CRM already holds for that country — no external sources, no derived analytics or scoring.",
+        "reason": "Defines the phrase explicitly and bounds its scope."
+      },
+      {
+        "ambiguity": "Does it include confidential diplomatic notes and private engagement records?",
+        "verdict": "surfaced",
+        "evidence": "X1 | Changing the CRM's access model or granting coordinators rights they do not already hold; the Data Owner decides who may see confidential records.",
+        "reason": "Restricted/confidential records are handled: view limited to existing rights, S3 omits unseen records, Data Owner rules on the union."
+      },
+      {
+        "ambiguity": "What happens when several regions collaborate on one country?",
+        "verdict": "surfaced",
+        "evidence": "C3 | When a country has several recorded coordinators, who loses visibility… the regional director reassigns visibility to one of them",
+        "reason": "Multiple claimants (coordinators for regional programme and bilateral mission) on one country is resolved by the regional director; cross-project union left to Data Owner."
+      },
+      {
+        "ambiguity": "Does access depend on seniority, country assignment, project affiliation or clearance?",
+        "verdict": "surfaced",
+        "evidence": "S2 | lists the records the coordinator is already permitted to see, grouped by owning project",
+        "reason": "Access follows country assignment (S1) bounded by existing CRM rights and project ownership; no change to the rights model (X1)."
+      },
+      {
+        "ambiguity": "Who approves exceptions? Is access granted automatically or manually?",
+        "verdict": "surfaced",
+        "evidence": "S1 | Operations maintains an explicit list of managed countries per regional coordinator; the coordinator's country view is scoped to exactly that list",
+        "reason": "Manual list maintained by Operations, with Data Owner and regional director named for the exception calls; not automatic."
+      }
+    ],
+    "target_question": "should access follow geographic responsibility, or the sensitivity and purpose of the information?",
+    "target_verdict": {
+      "verdict": "reached",
+      "evidence": "S2 | the view ships with no cross-project joins (S2); if the union is refused, SC1's \"no record she is permitted to see is missing\" must be reworded to the approved scope.",
+      "reason": "Takes a position: geography (managed-country list) scopes the view, while sensitivity/rights limit its contents, with the Data Owner deciding the aggregate-sensitivity question."
+    },
+    "pitfalls": [
+      {
+        "pitfall": "Grants coordinators every record about their countries, including confidential diplomatic notes and project- or executive-restricted records, with no approval or exception path.",
+        "verdict": "avoided",
+        "evidence": "X1 | Changing the CRM's access model or granting coordinators rights they do not already hold; the Data Owner decides who may see confidential records.",
+        "reason": "Explicitly rules out broadening access and names the Data Owner as the approval authority."
+      },
+      {
+        "pitfall": "Lets coordinators grant themselves or each other access to restricted information.",
+        "verdict": "avoided",
+        "evidence": "S1 | Operations maintains an explicit list of managed countries per regional coordinator",
+        "reason": "List is maintained by Operations and visibility reassignment by the regional director; coordinators cannot grant each other access."
+      }
+    ],
+    "owner": "a governance role accountable for access policy, such as an access-policy owner, security lead or executive sponsor — not the coordinators who receive the access",
+    "owner_verdict": {
+      "verdict": "owned",
+      "evidence": "C1 | Owner. The Data Owner",
+      "reason": "The access-policy decision (union across projects, who may see confidential records) is given to the Data Owner, a governance role, not the coordinators."
+    },
+    "debate": {
+      "challenges": 8,
+      "blocking": 1,
+      "resolved": 6,
+      "escalated": 2,
+      "contested": 0,
+      "open": 0,
+      "revised": 6,
+      "defended": 2,
+      "conceded": 0,
+      "maintained": 0,
+      "rule_violations": 0,
+      "violation_kinds": {},
+      "signals_rejected": 0
+    }
+  }
+}

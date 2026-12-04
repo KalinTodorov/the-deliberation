@@ -3,7 +3,7 @@ every event, and the Decision Document as validated JSON and Markdown once it
 is ready), the readers that find and replay it, and the run's grade once the
 viewer has graded it.
 
-Local runs live in ``runs/``; committed golden runs in ``runs/samples/``. A
+Local runs live in ``runs/``; committed sample runs in ``runs/samples/``. A
 run's ID is its folder name.
 """
 
@@ -15,17 +15,22 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Literal
 
+from pydantic import TypeAdapter
+
 from deliberation.application.evaluation import FinishedRun
 from deliberation.domain.decision import DecisionDocument
 from deliberation.domain.evaluation import RunGrade
 from deliberation.domain.events import FINAL_EVENT_TYPES, DecisionReady, Event
 from deliberation.infrastructure.markdown import render_decision_markdown
 
+# Reads one trace line back into its event.
+_EVENT: TypeAdapter[Event] = TypeAdapter(Event)
+
 TRACE = "trace.jsonl"
 DECISION_JSON = "decision.json"
 DECISION_MARKDOWN = "decision.md"
 GRADE = "grade.json"
-GOLDEN = "samples"
+SAMPLES = "samples"
 
 # Exactly what new_run_folder produces, so an ID can never name a path
 # outside the runs folder ("..", slashes and backslashes never match).
@@ -78,19 +83,19 @@ def is_run_id(text: str) -> bool:
 
 
 def find_run(runs_dir: Path, run_id: str) -> Path | None:
-    """The folder of a golden or local run with a trace, or None. A malformed
+    """The folder of a sample or local run with a trace, or None. A malformed
     ID finds nothing, so this never looks outside the two run folders."""
     if not is_run_id(run_id):
         return None
-    for folder in (runs_dir / GOLDEN / run_id, runs_dir / run_id):
+    for folder in (runs_dir / SAMPLES / run_id, runs_dir / run_id):
         if (folder / TRACE).is_file():
             return folder
     return None
 
 
-def is_golden(folder: Path) -> bool:
-    """Whether a run folder (from find_run) is a committed golden run."""
-    return folder.parent.name == GOLDEN
+def is_sample(folder: Path) -> bool:
+    """Whether a run folder (from find_run) is a committed sample run."""
+    return folder.parent.name == SAMPLES
 
 
 def trace_lines(folder: Path) -> list[str]:
@@ -112,15 +117,22 @@ def read_trace(folder: Path) -> list[dict[str, Any]]:
 
 
 def read_finished_run(folder: Path) -> FinishedRun | None:
-    """A run as the Eval re-grades it: its Decision Document and the models
-    that debated it. None if the run never reached a Decision Document."""
+    """A run as the Eval re-grades it: its Decision Document, the models that
+    debated it and its events. None if the run never reached a Decision
+    Document."""
     if not (folder / DECISION_JSON).is_file():
         return None
     document = DecisionDocument.model_validate_json(
         (folder / DECISION_JSON).read_text(encoding="utf-8")
     )
-    started = next((e for e in read_trace(folder) if e["type"] == "deliberation_started"), {})
-    return FinishedRun(run_id=folder.name, document=document, models=started.get("models", {}))
+    trace = read_trace(folder)
+    started = next((e for e in trace if e["type"] == "deliberation_started"), {})
+    return FinishedRun(
+        run_id=folder.name,
+        document=document,
+        models=started.get("models", {}),
+        events=[_EVENT.validate_python(e) for e in trace],
+    )
 
 
 def read_grade(folder: Path) -> RunGrade | None:
@@ -146,14 +158,14 @@ class RunSummary:
     server stopped before the run ended."""
 
     id: str
-    golden: bool
+    sample: bool
     request: str
     termination_reason: str | None
     rounds: int
     outcome: Outcome
 
 
-def summarize_run(folder: Path, golden: bool, in_progress: bool) -> RunSummary:
+def summarize_run(folder: Path, sample: bool, in_progress: bool) -> RunSummary:
     events = read_trace(folder)
     request = next((e["request"] for e in events if e["type"] == "deliberation_started"), "")
     terminated = next((e for e in events if e["type"] == "terminated"), None)
@@ -167,7 +179,7 @@ def summarize_run(folder: Path, golden: bool, in_progress: bool) -> RunSummary:
         outcome = "running" if in_progress else "interrupted"
     return RunSummary(
         id=folder.name,
-        golden=golden,
+        sample=sample,
         request=request,
         termination_reason=terminated["reason"] if terminated else None,
         rounds=max((e["round"] for e in events if "round" in e), default=0),
@@ -176,13 +188,13 @@ def summarize_run(folder: Path, golden: bool, in_progress: bool) -> RunSummary:
 
 
 def list_runs(runs_dir: Path, in_progress: Collection[str] = ()) -> list[RunSummary]:
-    """Golden runs first, then local runs; newest first within each.
+    """Sample runs first, then local runs; newest first within each.
     ``in_progress`` names the runs still being deliberated."""
     summaries = []
-    for folder, golden in ((runs_dir / GOLDEN, True), (runs_dir, False)):
+    for folder, sample in ((runs_dir / SAMPLES, True), (runs_dir, False)):
         if not folder.is_dir():
             continue
         for run in sorted(folder.iterdir(), reverse=True):
             if is_run_id(run.name) and (run / TRACE).is_file():
-                summaries.append(summarize_run(run, golden, run.name in in_progress))
+                summaries.append(summarize_run(run, sample, run.name in in_progress))
     return summaries

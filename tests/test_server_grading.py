@@ -54,10 +54,10 @@ def server(
     return TestClient(app)
 
 
-def finished_run(runs_dir: Path, run_id: str = RUN_ID, golden: bool = False) -> str:
+def finished_run(runs_dir: Path, run_id: str = RUN_ID, sample: bool = False) -> str:
     """A finished run of the example request, with its Decision Document:
-    local, or golden as runs/samples/ holds them."""
-    folder = runs_dir / "samples" / run_id if golden else runs_dir / run_id
+    local, or sample as runs/samples/ holds them."""
+    folder = runs_dir / "samples" / run_id if sample else runs_dir / run_id
     run_scripted(SATISFIED_IN_ROUND_2, TraceSink(folder), DecisionSink(folder))
     return run_id
 
@@ -155,10 +155,10 @@ def test_a_failed_grader_call_is_reported_as_a_grading_failure(runs_dir: Path):
     assert client.get(f"/api/runs/{run_id}/grade").json()["grade"] == graded.json()
 
 
-def test_a_golden_run_keeps_its_committed_grade(runs_dir: Path):
-    run_id = finished_run(runs_dir, golden=True)
+def test_a_sample_run_keeps_its_committed_grade(runs_dir: Path):
+    run_id = finished_run(runs_dir, sample=True)
     first = server(runs_dir, [answer("surfaced", "partly")])
-    # A golden run without a grade can be graded once, to commit the result.
+    # A sample run without a grade can be graded once, to commit the result.
     graded = first.post(f"/api/runs/{run_id}/grade").json()
     kept = runs_dir / "samples" / run_id / "grade.json"
     committed = kept.read_text(encoding="utf-8")
@@ -166,7 +166,7 @@ def test_a_golden_run_keeps_its_committed_grade(runs_dir: Path):
     client = server(runs_dir, [answer("missed", "missed")])
     shown = client.get(f"/api/runs/{run_id}/grade").json()
     assert shown["gradable"] is False
-    assert "golden" in shown["reason"]
+    assert "sample" in shown["reason"]
     assert shown["grade"] == graded
 
     refused = client.post(f"/api/runs/{run_id}/grade")

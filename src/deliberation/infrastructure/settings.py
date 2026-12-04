@@ -11,10 +11,10 @@ import os
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Annotated, Any
 
 import yaml
-from pydantic import BaseModel, ConfigDict, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from deliberation.application.config import EngineConfig
 from deliberation.infrastructure.errors import SetupError
@@ -27,23 +27,50 @@ class Settings:
     """Where the System Context and prompts live, the engine's own
     configuration, validated against the domain's types, and the named model
     sets a live run started from the viewer, or an Eval, may choose instead of
-    the configured models (each names a model for every role)."""
+    the configured models (each names a model for every role). A set may list
+    several models for the Proposer or the Critic: the first is the set's
+    model, the rest are what a live run may pick instead (``model_choices``)."""
 
     system_context: Path
     prompts: Path
     engine: EngineConfig
     model_sets: Mapping[str, Mapping[str, str]] = field(default_factory=dict)
+    model_choices: Mapping[str, Mapping[str, Sequence[str]]] = field(default_factory=dict)
 
 
 PATH_KEYS = ("system_context", "prompts")
 NON_ENGINE_KEYS = (*PATH_KEYS, "model_sets")
 
 
+# The roles whose model a live run may pick from its model set's list.
+CHOOSABLE_ROLES = ("proposer", "critic")
+
+
+def _first(model: str | list[str]) -> str:
+    return model if isinstance(model, str) else model[0]
+
+
 class _ModelSet(BaseModel):
+    """One model per role; the Proposer and the Critic may list several, the
+    first being the set's model."""
+
     model_config = ConfigDict(extra="forbid")
-    proposer: str
-    critic: str
+    proposer: str | Annotated[list[str], Field(min_length=1)]
+    critic: str | Annotated[list[str], Field(min_length=1)]
     summarizer: str
+
+    def models(self) -> dict[str, str]:
+        return {
+            "proposer": _first(self.proposer),
+            "critic": _first(self.critic),
+            "summarizer": self.summarizer,
+        }
+
+    def choices(self) -> dict[str, list[str]]:
+        return {
+            role: [model] if isinstance(model, str) else list(model)
+            for role, model in (("proposer", self.proposer), ("critic", self.critic))
+        }
 
 
 class _ModelSets(BaseModel):
@@ -85,7 +112,7 @@ def _apply_model_set(data: dict[str, Any], name: str) -> None:
     for role, model in models.items():
         role_section = data.setdefault(role, {})
         if isinstance(role_section, dict):
-            role_section["model"] = model
+            role_section["model"] = model[0] if isinstance(model, list) and model else model
 
 
 def load_settings(
@@ -127,7 +154,8 @@ def load_settings(
         system_context=base / data["system_context"],
         prompts=base / data["prompts"],
         engine=engine,
-        model_sets={name: models.model_dump() for name, models in model_sets.items()},
+        model_sets={name: models.models() for name, models in model_sets.items()},
+        model_choices={name: models.choices() for name, models in model_sets.items()},
     )
 
 

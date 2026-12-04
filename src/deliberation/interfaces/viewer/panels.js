@@ -170,52 +170,104 @@ export function renderDecision(container, panels) {
     container.replaceChildren(el("div", "panel-empty decision-empty", el("p", null, note)));
     return;
   }
+  const pending = doc.open_questions.length;
+  const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+  const outcome =
+    doc.termination_reason === "satisfied"
+      ? pending
+        ? `Agreed: ${plural(pending, "decision")} for a named owner`
+        : "Agreed: no decision left open"
+      : doc.termination_reason === "stalemate"
+        ? `Not agreed: stalemate, ${plural(pending, "decision")} contested`
+        : `Not agreed: stopped at the Round Ceiling, ${plural(pending, "decision")} open`;
+  const facts = [
+    ["Feature request", doc.request],
+    ["Outcome", outcome],
+    ["Deliberation", `${plural(doc.rounds, "Round")} between Proposer and Critic`],
+    [
+      "Scope",
+      `${doc.scope_in.length} in · ${doc.scope_out.length} out · ` +
+        `${plural(doc.assumptions.length, "assumption")} · ${doc.success_criteria.length} success criteria`,
+    ],
+  ];
   container.replaceChildren(
     el(
       "header",
       "doc-header",
-      el("div", "eyebrow", "Decision Document"),
-      el("h1", null, doc.request),
-      el(
-        "p",
-        `doc-ending ${doc.termination_reason}`,
-        el("strong", null, `${REASON_LABELS[doc.termination_reason] ?? doc.termination_reason} after ${doc.rounds} ${doc.rounds === 1 ? "Round" : "Rounds"}. `),
-        doc.termination_explanation,
-      ),
+      el("div", "eyebrow", "Decision Record"),
+      el("h1", null, doc.title || doc.request),
+      el("dl", `doc-facts ${doc.termination_reason}`, facts.map(([k, v]) => [el("dt", null, k), el("dd", null, v)])),
     ),
-    docSection("Summary", el("p", "prose", doc.summary)),
     docSection(
-      "Scope",
+      "1. Executive summary",
+      el("p", "prose", doc.summary),
+      doc.key_decisions?.length
+        ? [el("h3", null, "Key decisions"), el("ol", "prose-list decisions", doc.key_decisions.map((d) => el("li", null, d)))]
+        : null,
+    ),
+    docSection(
+      "2. Decisions required",
+      orNone(doc.open_questions, (list) => el("div", "questions", list.map(openQuestion))),
+    ),
+    docSection(
+      "3. Agreed scope",
       el("h3", null, "In scope"),
       entries(doc.scope_in, scopeEntry),
       el("h3", null, "Out of scope"),
       entries(doc.scope_out, scopeEntry),
     ),
     docSection(
-      "Assumptions",
-      entries(doc.assumptions, (a) => entry(a.id, a.text, el("span", `chip ${a.fate}`, a.fate))),
+      "4. Assumptions",
+      entries(doc.assumptions, (a) => entry(a.id, a.text, el("span", `chip ${a.fate}`, FATE_LABELS[a.fate] ?? a.fate))),
     ),
-    docSection("Success Criteria", entries(doc.success_criteria, (c) => entry(c.id, c.text))),
+    docSection("5. Success criteria", entries(doc.success_criteria, (c) => entry(c.id, c.text))),
     docSection(
-      "Rejected",
+      "6. Rejected during the Deliberation",
       entries(doc.rejected, (r) => entry(r.id, r.text, null, el("div", "provenance", r.reason))),
     ),
+    docSection("7. Key tensions and how they ended", orNone(doc.key_tensions, (list) => el("div", "tensions", list.map(tension)))),
+    docSection("8. Notes for the delivery team", bullets(doc.delivery_notes ?? [])),
     docSection(
-      "Open Questions",
-      orNone(doc.open_questions, (list) => el("div", "questions", list.map(openQuestion))),
+      "Appendix A. Deliberation record",
+      el("p", `doc-ending ${doc.termination_reason}`, el("strong", null, `${REASON_LABELS[doc.termination_reason] ?? doc.termination_reason}. `), doc.termination_explanation),
+      trajectoryTable(doc.trajectory),
+      el("h3", null, "Confidence gaps"),
+      bullets(doc.confidence_gaps),
     ),
-    docSection("Key Tensions", bullets(doc.key_tensions)),
-    docSection("Trajectory", trajectoryTable(doc.trajectory)),
-    docSection("Confidence Gaps", bullets(doc.confidence_gaps)),
     docSection(
-      "Run Stats",
+      "Appendix B. Run details",
       el(
         "p",
         null,
+        Object.entries(doc.models ?? {}).map(([role, model]) => `${ROLE_LABELS[role] ?? role}: ${model} · `),
         `${count(doc.run_stats.prompt_tokens)} prompt and ${count(doc.run_stats.completion_tokens)} completion tokens · `,
         `${dollars(doc.run_stats.cost)} · ${seconds(doc.run_stats.duration_ms)}`,
       ),
     ),
+  );
+}
+
+const FATE_LABELS = {
+  accepted: "accepted",
+  upheld: "upheld after challenge",
+  revised: "revised after challenge",
+  escalated: "escalated",
+  contested: "contested",
+  withdrawn: "withdrawn",
+};
+
+/** A quoted disagreement and, from the Ledger, how it ended. Documents from
+ * before tensions were structured hold a plain line. */
+function tension(t) {
+  if (typeof t === "string" || !t.challenge_id) {
+    return el("p", "prose", typeof t === "string" ? t : t.critic);
+  }
+  return el(
+    "article",
+    "tension",
+    el("div", "question-head", el("span", "ledger-id", t.challenge_id), t.target ? el("span", "muted", `against ${t.target}`) : null),
+    el("blockquote", null, el("p", null, el("strong", null, "Critic: "), t.critic), el("p", null, el("strong", null, "Proposer: "), t.proposer)),
+    el("p", "tension-outcome", t.outcome),
   );
 }
 
@@ -260,7 +312,7 @@ function openQuestion(q) {
     el("dl", null,
       el("dt", null, "Why it matters"),
       el("dd", null, q.why_it_matters),
-      el("dt", null, "Deciding role"),
+      el("dt", null, "Owner"),
       el("dd", null, q.deciding_role),
       q.contested ? [el("dt", null, "Proposer's position"), el("dd", null, q.proposer_position ?? "None recorded")] : null,
       q.contested ? [el("dt", null, "Critic's position"), el("dd", null, q.critic_position ?? "None recorded")] : null,
@@ -269,16 +321,25 @@ function openQuestion(q) {
 }
 
 function trajectoryTable(trajectory) {
+  const conf = (c) => (c === null || c === undefined ? "–" : c.toFixed(2));
   const change = (d) => (d === null || d === undefined ? "–" : d > 0 ? `+${d}` : String(d));
   return el(
     "table",
     "stats trajectory",
-    el("thead", null, el("tr", null, el("th", null, "Round"), el("th", null, "Disagreement Score"), el("th", null, "Change"))),
+    el("thead", null, el("tr", null, ["Round", "Disagreement Score", "Change", "Proposer confidence", "Critic confidence"].map((h) => el("th", null, h)))),
     el(
       "tbody",
       null,
       trajectory.map((t) =>
-        el("tr", null, el("td", null, t.round), el("td", "number", t.score), el("td", "number", change(t.delta))),
+        el(
+          "tr",
+          null,
+          el("td", null, t.round),
+          el("td", "number", t.score),
+          el("td", "number", change(t.delta)),
+          el("td", "number", conf(t.proposer_confidence)),
+          el("td", "number", conf(t.critic_confidence)),
+        ),
       ),
     ),
   );

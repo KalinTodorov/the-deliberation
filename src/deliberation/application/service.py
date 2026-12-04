@@ -6,7 +6,7 @@ cleanly; a failed model call aborts it the same way.
 
 import time
 from collections.abc import Callable, Sequence
-from dataclasses import asdict
+from dataclasses import asdict, dataclass
 from typing import TypeVar
 
 from pydantic import BaseModel, ValidationError
@@ -40,6 +40,7 @@ from deliberation.domain.events import (
     Usage,
 )
 from deliberation.domain.ledger import Ledger, RuleViolation
+from deliberation.domain.rules import ProposalRules
 from deliberation.domain.scoring import RoundScore, score_round
 from deliberation.domain.termination import Termination, decide_termination, validate_signal
 from deliberation.domain.turns import (
@@ -112,22 +113,27 @@ class DeliberationService:
         schema: type[T],
         briefing: str,
         usages: list[Usage],
-        missing: Callable[[T], str | None] | None = None,
+        missing: Callable[[T], "Shortfall"] | None = None,
     ) -> T:
         """Ask a role for its turn. Invalid output is re-asked once with the
-        problem attached; a second failure, or a failed call, aborts. A valid
-        turn that leaves out actions it owes (``missing`` names them) is also
-        re-asked once, but the turn is then accepted, from the retry or, if
-        the retry is invalid, from the first try: the Ledger flags what it left
-        unanswered."""
+        problem attached; a second failure, or a failed call, aborts.
+
+        A valid turn can still fall short (``missing`` says how). Actions it
+        owes but wrote only in its message are a hard shortfall, re-asked up to
+        twice; more or longer items than the rules allow are soft, re-asked
+        once. The best turn is then accepted: one that records its actions
+        always beats one that does not, so a re-ask never replaces a usable
+        turn with a worse one, and the Ledger flags whatever is left."""
         role_config = {
             "proposer": self._config.proposer,
             "critic": self._config.critic,
             "summarizer": self._config.summarizer,
         }[role]
         problem: str | None = None
-        incomplete: T | None = None
-        for attempt in range(2):
+        best: T | None = None
+        best_is_hard = True
+        invalid = 0
+        for attempt in range(3):
             prompt = briefing
             if problem is not None:
                 prompt = (
@@ -145,6 +151,9 @@ class DeliberationService:
             except InvalidOutputError as error:
                 usages.append(error.usage)
                 problem = str(error)
+                invalid += 1
+                if invalid == 2 or best is not None:
+                    break
                 continue
             except LlmError as error:
                 raise DeliberationError(f"{role}: {error}") from error
@@ -153,13 +162,20 @@ class DeliberationService:
                 turn = schema.model_validate(response.arguments)
             except ValidationError as error:
                 problem = f"Arguments: {response.arguments}\nErrors:\n{error}"
+                invalid += 1
+                if invalid == 2 or best is not None:
+                    break
                 continue
-            shortfall = missing(turn) if missing is not None and attempt == 0 else None
-            if shortfall is None:
+            shortfall = missing(turn) if missing is not None else Shortfall()
+            if not shortfall:
                 return turn
-            incomplete, problem = turn, shortfall
-        if incomplete is not None:
-            return incomplete
+            if best is None or best_is_hard or not shortfall.hard:
+                best, best_is_hard = turn, bool(shortfall.hard)
+            if not best_is_hard and attempt >= 1:
+                break  # soft problems get one re-ask; a usable turn is kept
+            problem = _repair_note(turn, shortfall)
+        if best is not None:
+            return best
         raise DeliberationError(f"{role} produced invalid output twice: {problem}")
 
     def run(self, request: str, system_context: str) -> DecisionDocument:
@@ -198,7 +214,7 @@ class DeliberationService:
                 ProposerTurn,
                 proposer_briefing(system_context, request, ledger, last_critic_turn),
                 usages,
-                missing=lambda turn: _missing_proposer_actions(turn, ledger),
+                missing=lambda turn: _proposer_shortfall(turn, ledger, self._config.proposal_rules),
             )
             self._emit_violations(round_number, ledger.apply_proposer_turn(proposer_turn))
             new_items = ledger.items_proposed_in(round_number)
@@ -227,7 +243,7 @@ class DeliberationService:
                     self._config.challenge_rules.per_round_limit,
                 ),
                 usages,
-                missing=lambda turn: _missing_critic_actions(turn, ledger),
+                missing=lambda turn: _critic_shortfall(turn, ledger),
             )
             violations = ledger.apply_verdicts(critic_turn.verdicts)
             admission = ledger.admit_challenges(
@@ -256,6 +272,7 @@ class DeliberationService:
                     round_number,
                     [c.id for c in ledger.open_blocking()],
                     self._config.termination,
+                    [c.id for c in admission.admitted],
                 )
                 if rejection is not None:
                     self._emit(SignalRejected(round=round_number, reasons=list(rejection.reasons)))
@@ -314,38 +331,82 @@ class DeliberationService:
             termination=termination,
             usages=usages,
             duration_ms=int((time.monotonic() - start) * 1000),
+            models=self._config.models(),
         )
         self._emit(DecisionReady(document=document.model_dump()))
         return document
 
 
-def _missing_proposer_actions(turn: ProposerTurn, ledger: Ledger) -> str | None:
-    """The actions a Proposer turn owes but left out entirely, if any."""
-    if not ledger.items and not turn.new_items:
-        return (
+@dataclass(frozen=True)
+class Shortfall:
+    """What a valid turn still owes. ``hard``: actions it recorded only in its
+    message. ``soft``: more or longer items than the rules allow."""
+
+    hard: tuple[str, ...] = ()
+    soft: tuple[str, ...] = ()
+
+    def __bool__(self) -> bool:
+        return bool(self.hard or self.soft)
+
+
+def _repair_note(turn: BaseModel, shortfall: Shortfall) -> str:
+    """The re-ask for a usable turn that fell short. It quotes the turn's own
+    message, so the model records the decisions it already made instead of
+    writing a new turn that can fail the same way."""
+    message = getattr(turn, "message", "")
+    lines = [*shortfall.hard, *shortfall.soft]
+    if message:
+        lines.append(f'Your message read:\n"""\n{message}\n"""')
+    if shortfall.hard:
+        lines.append(
+            "The message alone records nothing: only the tool fields reach the Ledger. "
+            "Turn every decision the message states into its tool entry, keep the "
+            "decisions themselves, and send the complete tool call again with the message."
+        )
+    return "\n".join(lines)
+
+
+def _proposer_shortfall(turn: ProposerTurn, ledger: Ledger, rules: ProposalRules) -> Shortfall:
+    """What a Proposer turn left out or overdid: actions it owes but recorded
+    only in its message (hard), or more or longer items than the rules allow
+    (soft)."""
+    opening = not ledger.items
+    hard: list[str] = []
+    if opening and not turn.new_items:
+        hard.append(
             "It proposed no Ledger Items: put the opening Proposal's items in "
             "`new_items`, not only in the message."
         )
     owed = [c.id for c in ledger.open_challenges()]
     if owed and not turn.responses:
-        return (
+        hard.append(
             f"It answered none of the open Challenges ({', '.join(owed)}): put one "
             "response per Challenge in `responses`, not only in the message."
         )
-    return None
+    texts: list[tuple[str, str]] = [(item.kind, item.text) for item in turn.new_items]
+    texts += [
+        (f"revision for {r.challenge_id}", r.replacement)
+        for r in turn.responses
+        if r.action == "revise" and r.replacement
+    ]
+    return Shortfall(tuple(hard), tuple(rules.problems(opening, texts)))
 
 
-def _missing_critic_actions(turn: CriticTurn, ledger: Ledger) -> str | None:
-    """The actions a Critic turn owes but left out entirely, if any."""
+def _critic_shortfall(turn: CriticTurn, ledger: Ledger) -> Shortfall:
+    """The actions a Critic turn owes but recorded only in its message."""
     if not ledger.challenges and not turn.new_challenges:
-        return (
-            "Its opening review raised no Challenge: put the Challenges in "
-            "`new_challenges`, not only in the message."
+        return Shortfall(
+            (
+                "Its opening review raised no Challenge: put the Challenges in "
+                "`new_challenges`, not only in the message.",
+            )
         )
     owed = [c.id for c in ledger.open_challenges()]
     if owed and not turn.verdicts:
-        return (
-            f"It gave no verdict on the open Challenges ({', '.join(owed)}): put one "
-            "verdict per Challenge in `verdicts`, not only in the message."
+        return Shortfall(
+            (
+                f"It gave no verdict on the open Challenges ({', '.join(owed)}): put one "
+                "verdict per Challenge in `verdicts`, not only in the message.",
+            )
         )
-    return None
+    return Shortfall()
