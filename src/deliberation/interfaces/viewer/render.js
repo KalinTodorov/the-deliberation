@@ -24,7 +24,7 @@ export function el(tag, className, ...children) {
   // Children may be nested arrays (a mapped list); null and false are skipped.
   const node = document.createElement(tag);
   if (className) node.className = className;
-  for (const child of children.flat()) {
+  for (const child of children.flat(Infinity)) {
     if (child === null || child === undefined || child === false) continue;
     node.append(child instanceof Node ? child : document.createTextNode(String(child)));
   }
