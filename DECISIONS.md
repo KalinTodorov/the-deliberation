@@ -78,7 +78,7 @@ The Proposer and the Critic must use different models; otherwise they might shar
 
 ## 7. Cost per run
 
-One debate of around 3–6 rounds costs $0.20–0.30 (DeepSeek V4.1).
+One debate of around 3–6 rounds costs about $0.02–0.03 (DeepSeek V4.1 Flash). The nine sample runs ranged from $0.008 to $0.053.
 
 ## 8. Eval
 

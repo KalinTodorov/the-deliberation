@@ -10,8 +10,9 @@ against a DeepSeek Critic over 5 Rounds, the Disagreement Score falling
 7 → 6 → 4 → 3 → 0, and the final Ledger with its revised
 items](assets/viewer-sample-run.png)
 
-See [`DECISIONS.md`](DECISIONS.md) for why it is built this way and
-[`GLOSSARY.md`](GLOSSARY.md) for the vocabulary.
+See [`DECISIONS.md`](DECISIONS.md) for why it is built this way,
+[`GLOSSARY.md`](GLOSSARY.md) for the vocabulary, and
+[`TUNING-LOG.md`](TUNING-LOG.md) for what each prompt change did on real runs.
 
 ## Quickstart
 
@@ -67,10 +68,15 @@ lists the ambiguity each one hides.
 
 The debate ends in one of three ways:
 
-- **Satisfied**: the Critic is satisfied from Round 3 onwards, with no
-  blocking Challenge open.
+- **Satisfied**: the Critic signals satisfaction from Round 3 onwards, with no
+  blocking Challenge open and no new Challenge raised in that turn. The engine
+  checks the signal against the Ledger and rejects it otherwise. Any minor
+  Challenge still open is escalated to a human.
 - **Stalemate**: the Ledger does not change for two consecutive rounds.
 - **Timeout**: the round ceiling (10) is reached.
+
+The engine checks these in that order after every round. On a stalemate or a
+timeout, every Challenge still open is recorded as a contested Open Question.
 
 A third agent, the **Summarizer**, then writes up the outcome. It only writes
 the prose: every scope item, owner and outcome is assembled from the Ledger, so
@@ -113,6 +119,42 @@ step, and nothing loaded from the internet.
 | httpx, pyyaml, pydantic | The engine's only libraries: the HTTP client, the config file, and validating the models' output. FastAPI and uvicorn serve the viewer. |
 | No LangChain or T3 stack | No complex chains or many external tools are needed; both would be overkill. |
 
+Dependencies point inward only. Two [import-linter](.importlinter) contracts
+enforce this in CI (`uv run lint-imports`):
+
+| Contract | Rule |
+| --- | --- |
+| Layer order | `interfaces` → `infrastructure` → `application` → `domain`, never upward |
+| No I/O in the core | `domain` and `application` may not import `httpx`, `requests`, `fastapi`, `uvicorn` or `yaml` |
+
+The service only emits events, and sinks decide what to do with them:
+
+```
+                         ┌──▶ TraceSink      runs/<id>/trace.jsonl
+ DeliberationService ────┼──▶ DecisionSink   runs/<id>/decision.json, decision.md
+   (emits events)        ├──▶ ConsoleSink    the terminal
+                         └──▶ LiveEventLog   (server only) ──▶ /api/runs/<id>/stream
+```
+
+A replay is the viewer reading `trace.jsonl`. A live run is the same events
+arriving over server-sent events. The viewer renders both with one timeline,
+so a live run and its replay look the same.
+
+### Where to change what
+
+| To change | Edit |
+| --- | --- |
+| How an agent behaves | `prompts/<role>.md` |
+| What an agent sees each Round | `application/briefings.py` |
+| Models, temperatures, termination and Challenge limits | `config/engine.yaml`, or `--set` for one run |
+| What may end a Deliberation | `domain/termination.py` |
+| Which new Challenges are admitted | `domain/rules.py` (one function per rule) |
+| What the Decision Document contains | `domain/decision.py`, rendered by `infrastructure/markdown.py` |
+| A new model gateway | a new `LlmClient` adapter, wired in `interfaces/composition.py` |
+| A new output (a file, a webhook) | a new `EventSink`, passed to the service |
+| How the Grader judges a run | `prompts/grader.md` |
+| What a request should bring out | its section in `config/example-requests.md` |
+
 ## The viewer
 
 ![The Decision Document tab for the same run: title, outcome, the executive
@@ -153,7 +195,9 @@ decisions owned**. Across those runs the Critic raised 67 Challenges (18
 blocking): 57 were resolved and 10 escalated to a named role, with none left
 contested or open.
 
-A debate of 3–6 rounds costs about $0.20–0.30 on DeepSeek V4.1.
+A debate of 3–6 rounds costs about $0.02–0.03 on DeepSeek V4.1 Flash (the nine
+sample runs ranged from $0.008 to $0.053; each Decision Document records its
+own cost).
 
 ## Limitations
 

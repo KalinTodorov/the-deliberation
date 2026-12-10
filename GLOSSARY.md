@@ -76,21 +76,21 @@ The **Critic**'s act of handing a **Challenge** to humans, turning it into an **
 _Avoid_: Deferral, parking
 
 **Satisfaction Signal**:
-The **Critic**'s explicit declaration that the **Deliberation** may conclude. It counts only from **Round** 2 onward, with no **Blocking Challenge** open and every remaining **Challenge** resolved or **Escalated**.
+The **Critic**'s explicit declaration that the **Deliberation** may conclude. The engine checks it against the **Ledger** rather than taking it on trust: it is valid only from the configured minimum **Round** (Round 3 in `config/engine.yaml`), with no **Blocking Challenge** open and no new **Challenge** raised in the same turn, since every **Challenge** must get at least one answer from the **Proposer**. Any **Minor Challenge** still open is then **Escalated** automatically. An invalid signal is rejected and the debate continues.
 _Avoid_: Approval, done flag, agreement
 
 ## Ending a deliberation
 
 **Termination Reason**:
-Why a **Deliberation** ended: a valid **Satisfaction Signal**, a **Stalemate**, or the **Round Ceiling**.
+Why a **Deliberation** ended: a valid **Satisfaction Signal**, a **Stalemate**, or the **Round Ceiling**. The engine checks them in that order after every **Round**. On a satisfied ending any open **Minor Challenge** is **Escalated**. On a **Stalemate** or at the **Round Ceiling** every open **Challenge** becomes a **Contested** **Open Question**.
 _Avoid_: Exit code, status
 
 **Stalemate**:
-Two consecutive **Rounds** that make no substantive change to the **Ledger**: no new item, revision, concession, new **Challenge**, resolution or **Escalation**. Defending and maintaining do not count.
+Two consecutive **Rounds** (the configured quiet Rounds) that make no substantive change to the **Ledger**: no new item, revision, concession, new **Challenge**, resolution or **Escalation**. Defending and maintaining do not count.
 _Avoid_: Deadlock, impasse, loop
 
 **Round Ceiling**:
-The configured maximum number of **Rounds**, a safety backstop rather than the intended way to end.
+The configured maximum number of **Rounds** (10 in `config/engine.yaml`), a safety backstop rather than the intended way to end.
 _Avoid_: Max iterations, timeout
 
 **Disagreement Score**:
